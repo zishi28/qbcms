@@ -1,0 +1,13 @@
+<!-- pagination.html - 分页模板片段
+     P0 阶段：使用预渲染完整 HTML 变量
+     控制器已注入：
+       {raw:pagination_prev} 上一页按钮HTML
+       {raw:pagination_numbers} 页码按钮HTML  
+       {raw:pagination_next} 下一页按钮HTML
+     P1 阶段引入 if/foreach 后，可改用控制结构循环渲染页码
+-->
+<div class="pagination">
+    {raw:pagination_prev}
+    {raw:pagination_numbers}
+    {raw:pagination_next}
+</div>
