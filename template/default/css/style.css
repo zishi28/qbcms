@@ -229,10 +229,16 @@ img { max-width: 100%; height: auto; }
     border-bottom: 1px solid #e8e8e8;
 }
 .breadcrumb {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
     font-size: 13px;
     color: #666;
 }
 .breadcrumb a {
+    flex: none;
     color: #1a73e8;
 }
 .breadcrumb a:hover {
@@ -240,6 +246,14 @@ img { max-width: 100%; height: auto; }
 }
 .breadcrumb span {
     color: #999;
+}
+.breadcrumb .breadcrumb-current {
+    display: inline-block;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 /* section */

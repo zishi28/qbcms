@@ -126,24 +126,44 @@ if (!function_exists('status_text')) {
         </form>
         <form method="post" action="<?php echo admin_url('Article', 'batchFlag'); ?>" class="batch-form" onsubmit="return confirmBatch(this, '置顶');">
             <input type="hidden" name="ids" id="batchTopIds" value="">
+            <input type="hidden" name="cid" value="<?php echo (int)$cid; ?>">
+            <input type="hidden" name="topic_id" value="<?php echo (int)$topicId; ?>">
+            <input type="hidden" name="keyword" value="<?php echo e($keyword); ?>">
+            <input type="hidden" name="page" value="<?php echo (int)$page; ?>">
+            <input type="hidden" name="pageSize" value="<?php echo (int)$pageSize; ?>">
             <input type="hidden" name="flag" value="is_top">
             <input type="hidden" name="value" value="1">
             <button type="submit" class="btn-batch btn-batch-hide">批量置顶</button>
         </form>
         <form method="post" action="<?php echo admin_url('Article', 'batchFlag'); ?>" class="batch-form" onsubmit="return confirmBatch(this, '推荐');">
             <input type="hidden" name="ids" id="batchRecommendIds" value="">
+            <input type="hidden" name="cid" value="<?php echo (int)$cid; ?>">
+            <input type="hidden" name="topic_id" value="<?php echo (int)$topicId; ?>">
+            <input type="hidden" name="keyword" value="<?php echo e($keyword); ?>">
+            <input type="hidden" name="page" value="<?php echo (int)$page; ?>">
+            <input type="hidden" name="pageSize" value="<?php echo (int)$pageSize; ?>">
             <input type="hidden" name="flag" value="is_recommend">
             <input type="hidden" name="value" value="1">
             <button type="submit" class="btn-batch btn-batch-show">批量推荐</button>
         </form>
         <form method="post" action="<?php echo admin_url('Article', 'batchFlag'); ?>" class="batch-form" onsubmit="return confirmBatch(this, '取消置顶');">
             <input type="hidden" name="ids" id="batchUntopIds" value="">
+            <input type="hidden" name="cid" value="<?php echo (int)$cid; ?>">
+            <input type="hidden" name="topic_id" value="<?php echo (int)$topicId; ?>">
+            <input type="hidden" name="keyword" value="<?php echo e($keyword); ?>">
+            <input type="hidden" name="page" value="<?php echo (int)$page; ?>">
+            <input type="hidden" name="pageSize" value="<?php echo (int)$pageSize; ?>">
             <input type="hidden" name="flag" value="is_top">
             <input type="hidden" name="value" value="0">
             <button type="submit" class="btn-batch">取消置顶</button>
         </form>
         <form method="post" action="<?php echo admin_url('Article', 'batchFlag'); ?>" class="batch-form" onsubmit="return confirmBatch(this, '取消推荐');">
             <input type="hidden" name="ids" id="batchUnrecommendIds" value="">
+            <input type="hidden" name="cid" value="<?php echo (int)$cid; ?>">
+            <input type="hidden" name="topic_id" value="<?php echo (int)$topicId; ?>">
+            <input type="hidden" name="keyword" value="<?php echo e($keyword); ?>">
+            <input type="hidden" name="page" value="<?php echo (int)$page; ?>">
+            <input type="hidden" name="pageSize" value="<?php echo (int)$pageSize; ?>">
             <input type="hidden" name="flag" value="is_recommend">
             <input type="hidden" name="value" value="0">
             <button type="submit" class="btn-batch">取消推荐</button>
@@ -242,13 +262,19 @@ if (!function_exists('status_text')) {
                                 <input type="hidden" name="topic_id" value="<?php echo (int)$topicId; ?>">
                                 <input type="hidden" name="keyword" value="<?php echo e($keyword); ?>">
                                 <input type="hidden" name="page" value="<?php echo (int)$page; ?>">
+                                <input type="hidden" name="pageSize" value="<?php echo (int)$pageSize; ?>">
                                 <button type="submit" class="btn-mini<?php echo $stOn ? ' btn-flag-on' : ''; ?>"
                                         title="<?php echo $stOn ? '当前为显示，点击隐藏（转为草稿）' : '当前为隐藏（草稿），点击显示'; ?>"
                                         aria-label="<?php echo $stOn ? '当前为显示，点击隐藏' : '当前为隐藏，点击显示'; ?>"><?php echo $stOn ? '显示' : '隐藏'; ?></button>
                             </form>
                             <form method="post" action="<?php echo admin_url('Article', 'batchFlag'); ?>">
                                 <input type="hidden" name="ids" value="<?php echo (int)$row['id']; ?>">
-                                <input type="hidden" name="flag" value="is_top">
+                                <input type="hidden" name="cid" value="<?php echo (int)$cid; ?>">
+            <input type="hidden" name="topic_id" value="<?php echo (int)$topicId; ?>">
+            <input type="hidden" name="keyword" value="<?php echo e($keyword); ?>">
+            <input type="hidden" name="page" value="<?php echo (int)$page; ?>">
+            <input type="hidden" name="pageSize" value="<?php echo (int)$pageSize; ?>">
+            <input type="hidden" name="flag" value="is_top">
                                 <input type="hidden" name="value" value="<?php echo !empty($row['is_top']) ? '0' : '1'; ?>">
                                 <button type="submit" class="btn-mini<?php echo !empty($row['is_top']) ? ' btn-flag-on' : ''; ?>"
                                         title="<?php echo !empty($row['is_top']) ? '取消置顶' : '置顶'; ?>"
@@ -256,7 +282,12 @@ if (!function_exists('status_text')) {
                             </form>
                             <form method="post" action="<?php echo admin_url('Article', 'batchFlag'); ?>">
                                 <input type="hidden" name="ids" value="<?php echo (int)$row['id']; ?>">
-                                <input type="hidden" name="flag" value="is_recommend">
+                                <input type="hidden" name="cid" value="<?php echo (int)$cid; ?>">
+            <input type="hidden" name="topic_id" value="<?php echo (int)$topicId; ?>">
+            <input type="hidden" name="keyword" value="<?php echo e($keyword); ?>">
+            <input type="hidden" name="page" value="<?php echo (int)$page; ?>">
+            <input type="hidden" name="pageSize" value="<?php echo (int)$pageSize; ?>">
+            <input type="hidden" name="flag" value="is_recommend">
                                 <input type="hidden" name="value" value="<?php echo !empty($row['is_recommend']) ? '0' : '1'; ?>">
                                 <button type="submit" class="btn-mini<?php echo !empty($row['is_recommend']) ? ' btn-flag-on' : ''; ?>"
                                         title="<?php echo !empty($row['is_recommend']) ? '取消推荐' : '推荐'; ?>"

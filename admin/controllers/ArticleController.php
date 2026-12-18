@@ -271,11 +271,15 @@ public function batchStatus() {
         $cid     = (int)input('cid', 0, 'post');
         $topicId = (int)input('topic_id', 0, 'post');
         $keyword = trim((string)input('keyword', '', 'post'));
-        $page    = (int)input('page', 1, 'post');
+        $page     = (int)input('page', 1, 'post');
+        $pageSize = (int)input('pageSize', 0, 'post');
         if ($cid > 0) { $back['cid'] = $cid; }
         if ($topicId > 0) { $back['topic_id'] = $topicId; }
         if ($keyword !== '') { $back['keyword'] = $keyword; }
         if ($page > 1) { $back['page'] = $page; }
+        if (in_array($pageSize, [10, 20, 50, 100], true) && $pageSize !== (int)get_admin_pagesize('article')) {
+            $back['pageSize'] = $pageSize;
+        }
         $backUrl = admin_url('Article', 'index', $back);
 
         $articleModel = $this->model('Article');
@@ -309,17 +313,33 @@ public function batchFlag() {
             redirect(admin_url('Article'));
         }
 
+        // 回跳保留列表当前的栏目 / 专题 / 关键词 / 页码 / 每页条数
+        $back = [];
+        $cid      = (int)input('cid', 0, 'post');
+        $topicId  = (int)input('topic_id', 0, 'post');
+        $keyword  = trim((string)input('keyword', '', 'post'));
+        $page     = (int)input('page', 1, 'post');
+        $pageSize = (int)input('pageSize', 0, 'post');
+        if ($cid > 0) { $back['cid'] = $cid; }
+        if ($topicId > 0) { $back['topic_id'] = $topicId; }
+        if ($keyword !== '') { $back['keyword'] = $keyword; }
+        if ($page > 1) { $back['page'] = $page; }
+        if (in_array($pageSize, [10, 20, 50, 100], true) && $pageSize !== (int)get_admin_pagesize('article')) {
+            $back['pageSize'] = $pageSize;
+        }
+        $backUrl = admin_url('Article', 'index', $back);
+
         $idsStr = input('ids', '', 'post');
         $flag   = input('flag', '', 'post');
         $value  = (int)input('value', 0, 'post');
         $ids = array_filter(array_map('intval', explode(',', $idsStr)));
         if (empty($ids)) {
-            redirect(admin_url('Article') . '&error=' . urlencode('未选择任何文章'));
+            redirect($backUrl . '&error=' . urlencode('未选择任何文章'));
         }
 
         // 字段白名单
         if (!in_array($flag, ['is_top', 'is_recommend'], true)) {
-            redirect(admin_url('Article') . '&error=' . urlencode('无效的操作类型'));
+            redirect($backUrl . '&error=' . urlencode('无效的操作类型'));
         }
         $value = $value ? 1 : 0;
 
@@ -349,7 +369,7 @@ public function batchFlag() {
         // 属性变化会影响首页/栏目页模板缓存，必须同步清除
         $this->clearTplCache();
 
-        redirect(admin_url('Article') . '&saved=' . count($ids));
+        redirect($backUrl . '&saved=' . count($ids));
     }
 
 /**

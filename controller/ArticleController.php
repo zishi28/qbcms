@@ -43,21 +43,27 @@ class ArticleController extends Controller
         $category = $catModel->findById($article['category_id']);
         $navCats = $catModel->getChildren(0);
 
-        // 面包屑导航（HTML + JSON-LD）
-        $breadcrumbHtml = '<a href="/">首页</a> &raquo; ';
+        // 面包屑导航（HTML + JSON-LD）：可见标题可关闭/截断，结构化数据始终保留完整标题
+        $breadcrumbParts = ['<a href="/">首页</a>'];
         $schemaItems = [['name' => '首页', 'url' => '/']];
         if ($category) {
             $breadcrumb = $catModel->getBreadcrumb($category['id']);
             foreach ($breadcrumb as $cat) {
-                $breadcrumbHtml .= '<a href="' . list_url($cat['id']) . '">' . e($cat['name']) . '</a>';
+                $breadcrumbParts[] = '<a href="' . list_url($cat['id']) . '">' . e($cat['name']) . '</a>';
                 $schemaItems[] = ['name' => $cat['name'], 'url' => list_url($cat['id'])];
-                if ($cat['id'] != $category['id']) {
-                    $breadcrumbHtml .= ' &raquo; ';
-                }
             }
-            $breadcrumbHtml .= ' &raquo; ';
         }
-        $breadcrumbHtml .= '<span>' . e($article['title']) . '</span>';
+        if (site_config('breadcrumb_show_title', '1') === '1') {
+            $fullTitle = (string)$article['title'];
+            $maxTitle = max(0, min(200, (int)site_config('breadcrumb_title_max', '30')));
+            $displayTitle = $fullTitle;
+            if ($maxTitle > 0 && mb_strlen($fullTitle, 'UTF-8') > $maxTitle) {
+                $displayTitle = mb_substr($fullTitle, 0, $maxTitle, 'UTF-8') . '…';
+            }
+            $breadcrumbParts[] = '<span class="breadcrumb-current" title="' . e($fullTitle) . '" aria-current="page">'
+                . e($displayTitle) . '</span>';
+        }
+        $breadcrumbHtml = implode(' &raquo; ', $breadcrumbParts);
         $schemaItems[] = ['name' => $article['title'], 'url' => ''];
         $breadcrumbSchema = breadcrumb_schema($schemaItems);
 

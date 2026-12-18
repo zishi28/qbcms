@@ -210,6 +210,9 @@ if (!function_exists('cm_cell_text')) {
                 <?php echo csrf_field(); ?>
                 <input type="hidden" name="ids" id="cmBatchIds" value="">
                 <input type="hidden" name="status" id="cmBatchStatus" value="">
+                <input type="hidden" name="category_id" value="<?php echo (int)$categoryId; ?>">
+                <input type="hidden" name="keyword" value="<?php echo e($keyword); ?>">
+                <input type="hidden" name="page" value="<?php echo (int)$page; ?>">
                 <input type="hidden" name="flag" id="cmBatchFlag" value="">
                 <input type="hidden" name="value" id="cmBatchValue" value="">
                 <input type="hidden" name="target_cid" id="cmBatchTarget" value="">
@@ -306,6 +309,9 @@ if (!function_exists('cm_cell_text')) {
                             <?php endif; ?>
                             <?php if ($featureTop): $topOn = !empty($row['is_top']); ?>
                             <form method="post" action="<?php echo admin_url('ContentModel', 'contentFlag', ['name' => $modelName, 'id' => $rid]); ?>">
+                                <input type="hidden" name="category_id" value="<?php echo (int)$categoryId; ?>">
+                                <input type="hidden" name="keyword" value="<?php echo e($keyword); ?>">
+                                <input type="hidden" name="page" value="<?php echo (int)$page; ?>">
                                 <input type="hidden" name="flag" value="is_top">
                                 <button type="submit" class="btn-mini<?php echo $topOn ? ' btn-flag-on' : ''; ?>"
                                         title="<?php echo $topOn ? '取消置顶' : '置顶'; ?>"
@@ -315,6 +321,9 @@ if (!function_exists('cm_cell_text')) {
                             <?php endif; ?>
                             <?php if ($featureRec): $recOn = !empty($row['is_recommend']); ?>
                             <form method="post" action="<?php echo admin_url('ContentModel', 'contentFlag', ['name' => $modelName, 'id' => $rid]); ?>">
+                                <input type="hidden" name="category_id" value="<?php echo (int)$categoryId; ?>">
+                                <input type="hidden" name="keyword" value="<?php echo e($keyword); ?>">
+                                <input type="hidden" name="page" value="<?php echo (int)$page; ?>">
                                 <input type="hidden" name="flag" value="is_recommend">
                                 <button type="submit" class="btn-mini<?php echo $recOn ? ' btn-flag-on' : ''; ?>"
                                         title="<?php echo $recOn ? '取消推荐' : '推荐'; ?>"

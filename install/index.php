@@ -1563,7 +1563,7 @@ define(\'SITE_URL\', \'\');
 define(\'CORE_PATH\', APP_PATH . \'/Core\');
 
 // 当前版本号（语义化版本：主版本.次版本.修订号）
-define(\'QBCMS_VERSION\', \'1.11.0\');
+define(\'QBCMS_VERSION\', \'1.11.1\');
 
 // ===== URL 伪静态配置 =====
 // 开启后，url() 等函数生成伪静态格式（需在 IIS/Apache/Nginx 配置对应 Rewrite 规则）
@@ -1732,6 +1732,8 @@ if (!$hasExistingData) {
         'site_status' => '1',
         'site_close_reason' => '网站正在维护中，请稍后再来访问...',
         'site_stats_code' => '',
+        'breadcrumb_show_title' => '1', // 文章面包屑默认显示当前标题
+        'breadcrumb_title_max' => '30', // 可见标题默认最多 30 字；0=不截断，JSON-LD 始终完整
         'captcha_admin_login'   => '1', // 后台登录验证码
         'captcha_member_login'  => '1', // 会员登录验证码
         'captcha_comment'       => '1', // 评论验证码

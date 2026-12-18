@@ -247,6 +247,7 @@ class SettingsController extends Controller
             'guestbook_audit',
             'site_stats_code',
             'editor_type',
+            'breadcrumb_title_max',
             // 支付设置：渠道接入参数（私钥/密钥类单独处理，不回显、留空不修改）
             'pay_wechat_appid',
             'pay_wechat_mchid',
@@ -338,6 +339,11 @@ class SettingsController extends Controller
 
         // 会员投稿是否可使用编辑器: 勾选=1, 未勾选=0（默认 1，保持既有行为）
         $data['member_contribution_editor'] = (input('member_contribution_editor', '', 'post') === '1') ? '1' : '0';
+
+        // 文章面包屑：显示开关 + 可见标题最大字数（0=不截断，默认 30，上限 200）
+        $data['breadcrumb_show_title'] = (input('breadcrumb_show_title', '', 'post') === '1') ? '1' : '0';
+        $breadcrumbTitleMax = (int)($data['breadcrumb_title_max'] ?? 30);
+        $data['breadcrumb_title_max'] = (string)max(0, min(200, $breadcrumbTitleMax));
 
         // 验证码开关: 勾选=1, 未勾选=0
         $data['captcha_admin_login']    = (input('captcha_admin_login', '', 'post')    === '1') ? '1' : '0';

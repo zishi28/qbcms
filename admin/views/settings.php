@@ -1268,6 +1268,30 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
 
 <div class="tab-panel <?php echo $activeTab === 'system' ? 'active' : ''; ?>" data-panel="system">
             <div class="panel">
+                <div class="panel-header"><h3>文章面包屑</h3></div>
+                <div class="panel-body">
+                    <div class="form-group is-checkbox">
+                        <label>当前文章标题</label>
+                        <div class="checkbox-group">
+                            <label>
+                                <input type="checkbox" name="breadcrumb_show_title" value="1"
+                                       <?php echo ($settings['breadcrumb_show_title'] ?? '1') === '1' ? 'checked' : ''; ?>>
+                                在文章页面包屑中显示当前文章标题
+                            </label>
+                        </div>
+                        <div class="hint">关闭后仅显示“首页 / 栏目”，文章标题本身及 SEO 结构化数据不受影响。</div>
+                    </div>
+                    <div class="form-group">
+                        <label>标题最大显示字数</label>
+                        <input type="number" name="breadcrumb_title_max" min="0" max="200" step="1"
+                               value="<?php echo (int)setting_value($settings, 'breadcrumb_title_max', 30); ?>"
+                               class="form-control" style="max-width: 220px;">
+                        <div class="hint">默认 30 字，超出后显示省略号，悬停可查看完整标题；0 = 不截断，最大 200。仅控制可见文字，JSON-LD 始终保留完整标题。静态 HTML 站点保存后需重建文章静态页。</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
                 <div class="panel-header"><h3>编辑器设置</h3></div>
                 <div class="panel-body">
                     <div class="form-group">

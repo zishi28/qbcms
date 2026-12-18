@@ -1229,7 +1229,15 @@ class ContentModelController extends Controller
             $flag = (string)input('flag', '', 'get');
         }
 
-        $backUrl = admin_url('ContentModel', 'content', ['name' => $name]);
+        // 回跳保留列表当前的栏目 / 搜索 / 页码，避免切换特性后回到第一页
+        $back = ['name' => $name];
+        $backCat = (int)input('category_id', 0, 'post');
+        $backKw  = trim((string)input('keyword', '', 'post'));
+        $backPg  = (int)input('page', 1, 'post');
+        if ($backCat > 0) { $back['category_id'] = $backCat; }
+        if ($backKw !== '') { $back['keyword'] = $backKw; }
+        if ($backPg > 1) { $back['page'] = $backPg; }
+        $backUrl = admin_url('ContentModel', 'content', $back);
 
         $opts = (isset($def['options']) && is_array($def['options'])) ? $def['options'] : [];
         $allowed = [];
@@ -1496,7 +1504,14 @@ class ContentModelController extends Controller
     {
         list($name, $def) = $this->batchContext();
         if ($name === '') { return; }
-        $backUrl = admin_url('ContentModel', 'content', ['name' => $name]);
+        $back = ['name' => $name];
+        $backCat = (int)input('category_id', 0, 'post');
+        $backKw  = trim((string)input('keyword', '', 'post'));
+        $backPg  = (int)input('page', 1, 'post');
+        if ($backCat > 0) { $back['category_id'] = $backCat; }
+        if ($backKw !== '') { $back['keyword'] = $backKw; }
+        if ($backPg > 1) { $back['page'] = $backPg; }
+        $backUrl = admin_url('ContentModel', 'content', $back);
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect($backUrl);
         }
