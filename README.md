@@ -387,6 +387,15 @@ web/
 - **对外接口**：新增对外接口动作时，在 `controller\OpenapiController` 中调用 `ApiGateway::guard($scope)` 完成鉴权，保持统一的签名与限流语义；
 - **数据库**：统一通过 `Database::getInstance()` 取得 PDO 单例，SQL 兼容 MySQL 与 SQLite，多库 SQL 注意使用 `{PREFIX}` 风格或按数据库类型分支；结构变更可通过 `DDL` / `ModelSchema` 声明，由安装与升级流程自动同步；业务、管理员昵称、办理环节的结构自愈分别在 `BusinessSchema`、`AdminSchema`、`StageSchema`。
 
+## 发布规则
+
+本仓库只承载**标准版（开源）**源码树，官网版产物一律不进仓库。发版前须阅读并遵守 [`RELEASE-RULES.md`](RELEASE-RULES.md)，要点：
+
+- 仓库内不出现官网版发布树、官网版升级包、官网专属配置与部署脚本，也不出现发布产物压缩包；
+- Release 说明与标签只写标准包，不写官网版包名、大小、MD5/SHA256 或下载地址；
+- 提交与发版前执行 `powershell -ExecutionPolicy Bypass -File tools/check-release-guard.ps1`，0 错误才允许继续；
+- 双远程（GitHub / Gitee）推送同一提交，tag 只打在标准版提交上。
+
 ## 许可与声明
 
 QBCMS 永久免费、开源，可免授权用于商业项目。
