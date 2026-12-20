@@ -1,11 +1,24 @@
 // ===== 详情页公共交互：点赞/收藏/分享/评论（多态 target=article|model） =====
 (function() {
-    var root = document.getElementById('articleActions');
-    if (!root) return;
-    var targetId  = parseInt(root.getAttribute('data-article-id')) || 0;
-    var target    = root.getAttribute('data-target') || 'article';
-    var modelName = root.getAttribute('data-model') || '';
-    if (!targetId) return;
+    var root     = document.getElementById('articleActions');
+    var commentForm = document.getElementById('commentForm');
+
+    // 互动按钮区仅文章/部分模型详情有；无该容器时（product/download/job）仍需绑定评论提交。
+    // 目标参数优先取 articleActions；缺失时从评论表单隐藏字段兜底读取。
+    var targetId  = root ? (parseInt(root.getAttribute('data-article-id')) || 0) : 0;
+    var target    = root ? (root.getAttribute('data-target') || 'article') : 'article';
+    var modelName = root ? (root.getAttribute('data-model') || '') : '';
+    if (!targetId && commentForm) {
+        var idField = commentForm.querySelector('input[name="id"]');
+        var targetField = commentForm.querySelector('input[name="target"]');
+        var nameField = commentForm.querySelector('input[name="name"]');
+        targetId  = idField ? (parseInt(idField.value, 10) || 0) : 0;
+        target    = (targetField && targetField.value) ? targetField.value : 'article';
+        modelName = nameField ? nameField.value : '';
+    }
+
+    // 既无互动容器、也无评论表单：本页无需本脚本
+    if (!root && !commentForm) return;
 
     // 通用查询串：id + 可选 target/name
     var query = 'id=' + targetId
@@ -186,17 +199,16 @@
     };
 
     // 评论提交（拦截原生表单，改走 JSON 接口，避免向静态 .html POST）
-    var form = document.getElementById('commentForm');
-    if (form) {
-        form.addEventListener('submit', function(e) {
+    if (commentForm) {
+        commentForm.addEventListener('submit', function(e) {
             e.preventDefault();
             var data = {};
-            var fd = new FormData(form);
+            var fd = new FormData(commentForm);
             fd.forEach(function(v, k) { data[k] = v; });
             post('/index.php?c=Article&a=comment', data, function(res) {
                 if (res.success) {
                     toast(res.message || '评论已提交', 'success');
-                    form.reset();
+                    commentForm.reset();
                     window.refreshCaptcha();
                 } else {
                     toast(res.message || '提交失败', 'error');

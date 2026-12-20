@@ -106,6 +106,22 @@ $errorMsg = input('error', '', 'get');
                 </div>
             </div>
 
+            <?php if (!(new \qbcms\Core\ArticleSlug())->schemaReady()): ?>
+            <div class="alert" style="background:#fff8e6;border:1px solid #f0d59a;color:#7a5b12;">
+                <strong>注意：</strong>数据库尚未完成 1.12.0 升级，URL 别名暂不可用（系统已尝试自动补齐未成功，通常是数据库账号缺少 ALTER 权限）。可重新访问安装向导完成升级，或用 CLI 脚本 <code>install/upgrade/1.12.0_article_alias.php</code>。
+            </div>
+            <?php endif; ?>
+            <!-- URL 别名（v1.12.0） -->
+            <div class="af-line">
+                <label class="af-label">URL 别名</label>
+                <div class="af-input-wrap">
+                    <input type="text" name="alias" id="article-alias"
+                           value="<?php echo art_val($article, 'alias'); ?>"
+                           placeholder="如：my-article-title，留空则用文章ID">
+                </div>
+                <span class="af-hint">小写字母、数字、连字符，最长80；留空使用文章ID。全站唯一，撞名会提示更换，保存时自动归一化</span>
+            </div>
+
             <!-- SEO 标题 -->
             <div class="af-line">
                 <label class="af-label">SEO 标题</label>

@@ -313,40 +313,6 @@ function toggleReplyForm(id) {
 .page-info { margin-left: 12px; font-size: 13px; color: #999; }
 
 /* 批量操作栏 */
-.batch-bar { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #f7f9fc; border-bottom: 1px solid #e8e8e8; flex-wrap: wrap; }
-.batch-bar .batch-count { font-size: 13px; color: #666; margin-right: 8px; }
-.batch-form { display: inline; }
-.btn-batch {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 6px 14px;
-    font-size: 13px;
-    border-radius: 4px;
-    border: 1px solid #ddd;
-    background: #fff;
-    color: #555;
-    cursor: pointer;
-    transition: all 0.2s;
-}
-.btn-batch:hover {
-    opacity: 0.85;
-}
-.btn-batch-show {
-    border-color: #b7eb8f;
-    color: #389e0d;
-    background: #f0fff0;
-}
-.btn-batch-hide {
-    border-color: #ffd591;
-    color: #d48806;
-    background: #fffbe6;
-}
-.btn-batch-delete {
-    border-color: #ffccc7;
-    color: #cf1322;
-    background: #fff2f0;
-}
 .btn-success { background: #52c41a; border-color: #389e0d; color: #fff; }
 </style>
 

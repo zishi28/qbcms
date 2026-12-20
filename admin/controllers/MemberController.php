@@ -31,9 +31,10 @@ class MemberController extends Controller
 
         $result = $memberModel->getAdminList($page, $pageSize);
 
-        // 为每个会员获取栏目权限数量
+        // 为每个会员获取栏目权限数量（角色授权 ∪ 个人追加，一次查询避免 N+1）
+        $catCountMap = $memberModel->mapCategoryCounts();
         foreach ($result['list'] as &$row) {
-            $row['category_count'] = count($memberModel->getCategories($row['id']));
+            $row['category_count'] = isset($catCountMap[(int)$row['id']]) ? $catCountMap[(int)$row['id']] : 0;
         }
 
         $this->adminDisplay('member_index', [
@@ -220,8 +221,8 @@ class MemberController extends Controller
             }
         }
 
-        // GET: 显示编辑表单
-        $selectedCats = $memberModel->getCategories($id);
+        // GET: 显示编辑表单（表单勾选的是个人追加授权，不含角色批量授权）
+        $selectedCats = $memberModel->getPersonalCategories($id);
 
         $this->adminDisplay('member_form', [
             'categories'  => $categories,
@@ -257,12 +258,145 @@ class MemberController extends Controller
 
         // 删除会员的栏目权限
         $memberModel->setCategories($id, []);
+        // 清理头像文件与社交登录绑定，避免残留孤儿文件/绑定
+        $this->cleanupMemberAssets($member);
 
         // 删除会员
         $memberModel->deleteById($id);
 
         Log::record('member', 'delete', $id, $member['username'] ?? '');
         redirect(admin_url('Member') . '&deleted=1');
+    }
+
+    /**
+     * 批量追加投稿栏目授权（v1.12.0）
+     *
+     * 给勾选的多个会员统一「追加」个人栏目授权（并集，不覆盖已有授权）。
+     * 仅保留可投稿栏目（栏目开关 && 模型开关），脏 ID 过滤。强制 POST。
+     */
+    public function batchSetCategories() {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            redirect(admin_url('Member'));
+        }
+        $ids = $this->parseBatchIds();
+
+        $cats = input('batch_cats', [], 'post');
+        if (!is_array($cats)) $cats = [];
+
+        $catModel = $this->model('Category');
+        $cats = $this->filterPostableCategoryIds($catModel, $cats);
+
+        $count = 0;
+        if (!empty($ids) && !empty($cats)) {
+            $memberModel = $this->model('Member');
+            foreach ($ids as $mid) {
+                if ($mid <= 0) continue;
+                $existing = $memberModel->getPersonalCategories($mid);
+                $merged = array_values(array_unique(array_merge($existing, $cats)));
+                $memberModel->setCategories($mid, $merged);
+                $count++;
+            }
+        }
+        Log::record('member', 'batch_categories', 0, 'members=' . count($ids) . ',cats=' . implode(',', $cats));
+        $msg = $count > 0 ? ('已为 ' . $count . ' 名会员追加投稿栏目') : '未选择会员或栏目';
+        redirect(admin_url('Member') . '&batchcats=' . $count . '&batchmsg=' . urlencode($msg));
+    }
+
+    /**
+     * 批量删除会员（v1.12.0）
+     *
+     * 与单条 delete() 同口径：先清空个人投稿栏目授权，再删除会员，逐个记日志。
+     * 强制 POST、脏 ID 过滤、不存在的 ID 跳过。
+     */
+    public function batchDelete() {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            redirect(admin_url('Member'));
+        }
+        $ids = $this->parseBatchIds();
+        if (empty($ids)) {
+            redirect(admin_url('Member') . '&error=' . urlencode('未选择任何会员'));
+        }
+        $page = (int)input('page', 1, 'post');
+        if ($page < 1) $page = 1;
+
+        $memberModel = $this->model('Member');
+        $count = 0;
+        foreach ($ids as $id) {
+            $member = $memberModel->findById($id);
+            if (!$member) continue;
+            // 删除会员的栏目权限（与 delete() 一致）
+            $memberModel->setCategories($id, []);
+            $this->cleanupMemberAssets($member);
+            $memberModel->deleteById($id);
+            Log::record('member', 'batch_delete', $id, $member['username'] ?? '');
+            $count++;
+        }
+        // 删除后当前页可能超出总页数：回落到最后一页，避免停在空列表
+        $pageSize = get_admin_pagesize('member');
+        $total = (int)$memberModel->count('1=1');
+        $lastPage = max(1, (int)ceil($total / max(1, $pageSize)));
+        if ($page > $lastPage) {
+            $page = $lastPage;
+        }
+        redirect(admin_url('Member') . '&deleted=' . $count . '&page=' . $page);
+    }
+
+    /**
+     * 删除会员前清理附属资源：头像文件目录 + 社交登录绑定
+     *
+     * 投稿、评论、留言等业务记录按产品口径保留（只解除会员关联，不删内容）。
+     */
+    private function cleanupMemberAssets($member) {
+        $id = (int)(isset($member['id']) ? $member['id'] : 0);
+        if ($id <= 0) {
+            return;
+        }
+
+        $uploads = realpath(dirname(__DIR__, 2) . '/uploads');
+        if ($uploads !== false) {
+            // 头像按会员归属存放在 uploads/avatar/{id}/，整目录清理
+            $avatarDir = $uploads . '/avatar/' . $id;
+            $real = realpath($avatarDir);
+            if ($real !== false && strpos($real, $uploads) === 0 && is_dir($real)) {
+                foreach ((array)glob($real . '/*') as $file) {
+                    $fileReal = realpath($file);
+                    if ($fileReal !== false && strpos($fileReal, $uploads) === 0 && is_file($fileReal)) {
+                        @unlink($fileReal);
+                    }
+                }
+                @rmdir($real);
+            }
+            // 兼容 avatar 字段直接存相对路径的历史数据
+            $avatar = trim((string)(isset($member['avatar']) ? $member['avatar'] : ''));
+            if ($avatar !== '') {
+                $file = realpath($uploads . '/' . ltrim($avatar, '/'));
+                if ($file !== false && strpos($file, $uploads) === 0 && is_file($file)) {
+                    @unlink($file);
+                }
+            }
+        }
+
+        // 社交登录绑定：插件存在时清理，避免孤儿绑定导致「该微信账号已被其他会员绑定」
+        try {
+            $ddl = new \qbcms\Core\Db\DDL($this->db);
+            foreach (['social_login_bind', 'member_social_bind'] as $table) {
+                if ($ddl->hasTable($table)) {
+                    $this->db->query('DELETE FROM ' . $this->db->table($table) . ' WHERE member_id = ?', [$id]);
+                }
+            }
+        } catch (\Throwable $e) {
+            // 绑定表不存在或权限不足时忽略，不阻断会员删除
+        }
+    }
+
+    /**
+     * 解析批量操作的会员 ID：兼容隐藏字段逗号串（项目惯例）与 checkbox 数组
+     * @return int[]
+     */
+    private function parseBatchIds() {
+        $raw = input('ids', [], 'post');
+        if (!is_array($raw)) $raw = explode(',', (string)$raw);
+        return array_values(array_unique(array_filter(array_map('intval', $raw))));
     }
 
     /**

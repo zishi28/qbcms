@@ -282,11 +282,154 @@ class MemberModel extends Model
     }
 
     /**
-     * 获取会员可投稿的栏目 ID 列表
+     * 获取会员可投稿的栏目 ID 列表（角色授权 ∪ 个人追加）
+     *
+     * v1.12.0：会员最终可投栏目 = 所属角色的栏目授权（member_role_categories）
+     *   ∪ 个人追加授权（member_categories）。角色作基线、个人只能加不能减；
+     *   收回栏目须改角色授权或调整会员角色归属。实时查库，不写 session，
+     *   保证后台改角色/个人授权后会员下次请求立即生效。
+     *
      * @param int $memberId
      * @return array [category_id, ...]
      */
     public function getCategories($memberId) {
+        $memberId = (int)$memberId;
+        $ids = [];
+
+        // 个人追加授权
+        $table = $this->db->table('member_categories');
+        $rows = $this->db->fetchAll(
+            "SELECT category_id FROM {$table} WHERE member_id = ?",
+            [$memberId]
+        );
+        foreach ($rows as $row) {
+            $ids[(int)$row['category_id']] = true;
+        }
+
+        // 角色授权：先取会员 role_id，再取该角色授权的栏目（表可能尚未升级，异常时安全跳过）
+        $roleId = 0;
+        $memberRow = $this->db->fetch(
+            "SELECT role_id FROM " . $this->getTable() . " WHERE id = ?",
+            [$memberId]
+        );
+        if ($memberRow) {
+            $roleId = (int)$memberRow['role_id'];
+        }
+        if ($roleId > 0) {
+            foreach ($this->getCategoriesByRole($roleId) as $cid) {
+                $ids[(int)$cid] = true;
+            }
+        }
+
+        return array_values(array_keys($ids));
+    }
+
+    /**
+     * 获取某角色授权的投稿栏目 ID 列表
+     *
+     * 表未升级（旧站尚未执行 1.12.0 迁移脚本）时返回空数组，安全降级。
+     *
+     * @param int $roleId
+     * @return array [category_id, ...]
+     */
+    public function getCategoriesByRole($roleId) {
+        $roleId = (int)$roleId;
+        if ($roleId <= 0) {
+            return [];
+        }
+        try {
+            // 旧站缺表时先运行期幂等补齐，避免「角色已授权但读不到」的假空白
+            $this->ensureRoleCategoryTable();
+            $table = $this->db->table('member_role_categories');
+            $rows = $this->db->fetchAll(
+                "SELECT category_id FROM {$table} WHERE role_id = ?",
+                [$roleId]
+            );
+        } catch (\Throwable $e) {
+            return [];
+        }
+        $ids = [];
+        foreach ($rows as $row) {
+            $ids[] = (int)$row['category_id'];
+        }
+        return $ids;
+    }
+
+    /**
+     * 设置某角色的投稿栏目授权（先清空后写入）
+     *
+     * v1.12.0 修复：旧站未跑 1.12.0 迁移脚本时 member_role_categories 表可能不存在，
+     * 直接对不存在的表 DELETE/INSERT 会抛异常导致后台保存报 500。
+     * 这里按项目运行期自愈惯例幂等补表 + 补索引后再写入，并用 try/catch 兜底，
+     * 保证自愈/写入异常时也不阻断角色其它字段保存（与读方法缺表降级口径一致）。
+     *
+     * @param int   $roleId
+     * @param array $categoryIds
+     * @return void
+     */
+    public function setRoleCategories($roleId, array $categoryIds) {
+        $roleId = (int)$roleId;
+        if ($roleId <= 0) {
+            return;
+        }
+        try {
+            $this->ensureRoleCategoryTable();
+            $table = $this->db->table('member_role_categories');
+            $this->db->query("DELETE FROM {$table} WHERE role_id = ?", [$roleId]);
+            $seen = [];
+            foreach ($categoryIds as $cid) {
+                $cid = (int)$cid;
+                if ($cid > 0 && !isset($seen[$cid])) {
+                    $seen[$cid] = true;
+                    $this->db->query(
+                        "INSERT INTO {$table} (role_id, category_id) VALUES (?, ?)",
+                        [$roleId, $cid]
+                    );
+                }
+            }
+        } catch (\Throwable $e) {
+            // 自愈/写入异常时不阻断角色名称/权限/状态等其它字段保存，但要留痕供排查
+            error_log('[qbcms] setRoleCategories failed (role_id=' . $roleId . '): ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * 运行期幂等补齐 member_role_categories 表及索引（双库一致）
+     *
+     * 新装由 install/index.php 建表，旧站由 CLI 脚本 install/upgrade/1.12.0_role_post_categories.php 迁移；
+     * 此处为运行期兜底：未迁移站点在后台保存「角色投稿栏目」时自动补表，避免写操作因缺表报错。
+     * 结构与安装脚本保持一致，仅建表/建索引、不触碰既有数据；重复调用安全。
+     *
+     * @return void
+     */
+    private function ensureRoleCategoryTable() {
+        static $ensured = false;
+        if ($ensured) {
+            return;
+        }
+        $ddl = new \qbcms\Core\Db\DDL($this->db);
+        if (!$ddl->hasTable('member_role_categories')) {
+            $ddl->createTable('member_role_categories', [
+                'id'          => ['type' => 'int', 'auto_increment' => true],
+                'role_id'     => ['type' => 'int', 'default' => 0],
+                'category_id' => ['type' => 'int', 'default' => 0],
+            ], ['primary_key' => 'id']);
+        }
+        // 索引名不带前缀，DDL 内部自动补 DB_PREFIX，与安装脚本/迁移脚本命名一致；按名预检幂等
+        $ddl->createIndex('member_role_categories', ['role_id', 'category_id'], true, 'member_role_categories_role_cat_idx');
+        $ddl->createIndex('member_role_categories', ['role_id'], false, 'member_role_categories_role_idx');
+        $ensured = true;
+    }
+
+    /**
+     * 获取会员「个人追加」投稿栏目 ID（不含角色授权）
+     *
+     * 后台会员表单回显用：表单勾选的是个人追加授权，不应把角色的批量授权也算进来。
+     *
+     * @param int $memberId
+     * @return array [category_id, ...]
+     */
+    public function getPersonalCategories($memberId) {
         $memberId = (int)$memberId;
         $table = $this->db->table('member_categories');
         $rows = $this->db->fetchAll(
@@ -298,6 +441,46 @@ class MemberModel extends Model
             $ids[] = (int)$row['category_id'];
         }
         return $ids;
+    }
+
+    /**
+     * 批量统计会员最终可投稿栏目数（后台列表用，避免逐会员查询 N+1）
+     *
+     * 结果口径与 getCategories() 一致：角色授权 ∪ 个人追加。
+     *
+     * @return array [member_id => 栏目数]
+     */
+    public function mapCategoryCounts() {
+        $map = [];
+        $out = [];
+
+        // 角色授权：role_id => 栏目集合
+        $roleCats = [];
+        try {
+            foreach ($this->db->fetchAll("SELECT role_id, category_id FROM " . $this->db->table('member_role_categories')) as $r) {
+                $roleCats[(int)$r['role_id']][(int)$r['category_id']] = true;
+            }
+        } catch (\Throwable $e) {
+        }
+
+        // 个人追加：member_id => 栏目集合
+        foreach ($this->db->fetchAll("SELECT member_id, category_id FROM " . $this->db->table('member_categories')) as $r) {
+            $map[(int)$r['member_id']][(int)$r['category_id']] = true;
+        }
+
+        // 会员 role_id
+        foreach ($this->db->fetchAll("SELECT id, role_id FROM " . $this->getTable()) as $m) {
+            $mid = (int)$m['id'];
+            $catSet = isset($map[$mid]) ? $map[$mid] : [];
+            $rid = (int)$m['role_id'];
+            if ($rid > 0 && isset($roleCats[$rid])) {
+                foreach ($roleCats[$rid] as $cid => $_) {
+                    $catSet[$cid] = true;
+                }
+            }
+            $out[$mid] = count($catSet);
+        }
+        return $out;
     }
 
     /**

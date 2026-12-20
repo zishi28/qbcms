@@ -38,6 +38,25 @@ foreach ((isset($roles) && is_array($roles)) ? $roles : [] as $roleRow) {
         || in_array('contribution', $rolePerms, true);
 }
 $contribBlockVisible = !empty($roleHasContribution[(int)$roleId]);
+
+// v1.12.0：角色级投稿栏目授权（按角色批量）。会员最终可投 = 角色授权 ∪ 个人追加。
+// 视图只读展示「所选角色已授权哪些栏目」，真正的并集在 MemberModel::getCategories() 前台生效。
+$roleGrantedCats = [];
+foreach ((isset($roles) && is_array($roles)) ? $roles : [] as $roleRow) {
+    $roleGrantedCats[(int)$roleRow['id']] = (new \model\MemberModel())->getCategoriesByRole((int)$roleRow['id']);
+}
+// 每个角色已授权栏目的名称列表，供 JS 切换角色时更新提示
+$roleGrantedNames = [];
+foreach ($roleGrantedCats as $rid => $grantedIds) {
+    $names = [];
+    foreach ($categories as $cat) {
+        if (in_array((int)$cat['id'], $grantedIds, true)) {
+            $names[] = e($cat['name']);
+        }
+    }
+    $roleGrantedNames[(int)$rid] = $names;
+}
+$currentRoleGrantedNames = isset($roleGrantedNames[(int)$roleId]) ? $roleGrantedNames[(int)$roleId] : [];
 ?>
 
 <?php if (!empty($error)): ?>
@@ -198,7 +217,12 @@ $contribBlockVisible = !empty($roleHasContribution[(int)$roleId]);
     <div class="panel" id="contribCatsPanel"<?php echo $contribBlockVisible ? '' : ' style="display:none;"'; ?>>
         <div class="panel-body">
             <h3 class="section-title">投稿栏目权限</h3>
-            <p class="section-desc">勾选该会员可以投稿的栏目（不勾选则无法投稿）</p>
+            <p class="section-desc">此处为<strong>个人追加</strong>授权；会员最终可投稿栏目 = 所属角色授权栏目 ∪ 此处勾选。按角色批量授权请到「会员角色管理 → 投稿栏目授权」设置。</p>
+            <?php if (!empty($currentRoleGrantedNames)): ?>
+            <div class="role-granted-hint" id="roleGrantedHint">当前角色已授权：<?php echo implode('、', $currentRoleGrantedNames); ?>（这些栏目无需在此重复勾选）</div>
+            <?php else: ?>
+            <div class="role-granted-hint" id="roleGrantedHint">当前角色未授权投稿栏目。</div>
+            <?php endif; ?>
 
             <div class="category-checkbox-list">
                 <?php if (empty($categories)): ?>
@@ -252,8 +276,16 @@ $contribBlockVisible = !empty($roleHasContribution[(int)$roleId]);
     var panel = document.getElementById('contribCatsPanel');
     if (!roleSel || !panel) { return; }
     var map = <?php echo json_encode($roleHasContribution, JSON_UNESCAPED_UNICODE); ?>;
+    var granted = <?php echo json_encode($roleGrantedNames, JSON_UNESCAPED_UNICODE); ?>;
+    var hint = document.getElementById('roleGrantedHint');
     function sync() {
         panel.style.display = map[String(roleSel.value)] ? '' : 'none';
+        if (hint) {
+            var names = granted[String(roleSel.value)] || [];
+            hint.textContent = names.length
+                ? '当前角色已授权：' + names.join('、') + '（这些栏目无需在此重复勾选）'
+                : '当前角色未授权投稿栏目。';
+        }
     }
     roleSel.addEventListener('change', sync);
     sync();
@@ -291,6 +323,7 @@ $contribBlockVisible = !empty($roleHasContribution[(int)$roleId]);
 
 .section-title { font-size: 16px; color: #333; margin-bottom: 8px; }
 .section-desc { font-size: 13px; color: #999; margin-bottom: 16px; }
+.role-granted-hint { font-size: 13px; color: #1a73e8; background: #f0f6ff; border: 1px solid #d6e4ff; border-radius: 4px; padding: 8px 12px; margin-bottom: 14px; }
 
 .category-checkbox-list { display: flex; flex-wrap: wrap; gap: 12px; }
 .category-checkbox-item { display: inline-flex; align-items: center; padding: 8px 14px; border: 1px solid #e8e8e8; border-radius: 4px; cursor: pointer; font-size: 14px; }

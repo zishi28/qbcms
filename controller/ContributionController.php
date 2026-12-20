@@ -98,14 +98,20 @@ class ContributionController extends Controller
         $memberData = $memberModel->findById($member['id']);
         $catModel = $this->model('Category');
 
-        // Get member's allowed category IDs
+        // 会员可投栏目（角色授权 ∪ 个人追加，实时查库）
         $allowedIds = $memberModel->getCategories($member['id']);
 
-        // If no categories assigned, show message
+        // 可投稿栏目树：栏目开关 + 模型开关共同决定
+        $tree = $this->postableCategoryTree($catModel);
+
+        // 三种无栏目场景分别提示（v1.12.0）：
+        //   ① 无任何栏目授权 → 管理员未按角色/个人授权栏目
+        //   ② 有授权但授权栏目均未开放投稿 → 栏目开关或模型开关未开
+        //   ③ 正常：有授权且至少一栏目可投 → 继续渲染表单
         if (empty($allowedIds)) {
             $this->display('member/contribution/message', [
-                'title'   => '暂无投稿权限',
-                'message' => '您尚未被分配可投稿的栏目，请联系管理员开通权限。',
+                'title'   => '暂无可投稿栏目',
+                'message' => '您的账号尚未被授权任何投稿栏目。请联系管理员为您的会员角色开通「投稿栏目授权」，或为您个人追加栏目权限。',
                 'back_url'=> member_url('dashboard'),
                 'back_text' => '返回会员中心',
                 'confirm_link' => '',
@@ -113,9 +119,21 @@ class ContributionController extends Controller
             ]);
             return;
         }
-
-// 可投稿栏目：栏目开关 + 模型开关共同决定，再按会员授权过滤
-        $tree = $this->postableCategoryTree($catModel);
+        $openableAllowed = array_values(array_intersect(
+            array_map('intval', $allowedIds),
+            array_map('intval', array_column($tree, 'id'))
+        ));
+        if (empty($openableAllowed)) {
+            $this->display('member/contribution/message', [
+                'title'   => '投稿栏目暂未开放',
+                'message' => '您已获授权的栏目当前均未开放投稿（栏目或内容模型投稿开关关闭）。请联系管理员开放相应栏目。',
+                'back_url'=> member_url('dashboard'),
+                'back_text' => '返回会员中心',
+                'confirm_link' => '',
+                'member_sidebar' => member_sidebar('create', $memberData),
+            ]);
+            return;
+        }
         // 已选栏目（切换栏目走 GET、提交失败回显走 POST）：下拉要回选，避免刷新后看起来"跳回选栏目"
         $selCatId = (int)input('category_id', 0, 'post');
         if ($selCatId <= 0) {
@@ -1014,10 +1032,12 @@ $allowedIds = $memberModel->getCategories($member['id']);
             if (!in_array((int)$cat['id'], $allowedIds)) {
                 continue;
             }
-            $prefix = $cat['level_prefix'];
+            // 2026-12-20：前台投稿下拉显示「父栏目 / 子栏目」完整路径，
+            // 只选到子栏目时也能看出它挂在哪个父栏目下（原来只输出「|--子栏目名」）。
+            $label = !empty($cat['path']) ? (string)$cat['path'] : (string)$cat['name'];
             $sel = ((int)$cat['id'] === $selectedId) ? ' selected' : '';
             $html .= '<option value="' . (int)$cat['id'] . '"' . $sel . '>'
-                   . e($prefix . $cat['name'])
+                   . e($label)
                    . '</option>';
         }
         return $html;
@@ -1030,14 +1050,41 @@ $allowedIds = $memberModel->getCategories($member['id']);
      * @return array 按层级平铺、含 level / level_prefix
      */
     private function postableCategoryTree($catModel) {
+        // 可见栏目决定可选范围（与原口径一致），全量树只用于回溯父栏目名拼路径，
+        // 这样父栏目本身不可投稿（如入口型栏目）时仍能显示「父栏目 / 子栏目」。
+        $visible = $catModel->getTree();
+        $all = $catModel->getTree(0, 0, false);
+        $byId = [];
+        foreach ($all as $cat) {
+            $byId[(int)$cat['id']] = $cat;
+        }
         $out = [];
-        foreach ($catModel->getTree() as $cat) {
+        foreach ($visible as $cat) {
             if (!$this->categoryPostable($cat)) {
                 continue;
             }
+            $cat['path'] = $this->categoryPath((int)$cat['id'], $byId);
             $out[] = $cat;
         }
         return $out;
+    }
+
+    /**
+     * 拼栏目完整路径（父 / 子 …），用于前台投稿下拉的可读标签
+     *
+     * @param int   $id        栏目 ID
+     * @param array $byId      全量栏目 [id => 行]，需含 parent_id / name
+     * @param int   $maxDepth  防环上限
+     * @return string
+     */
+    private function categoryPath($id, array $byId, $maxDepth = 20) {
+        $parts = [];
+        $guard = 0;
+        while ($id > 0 && isset($byId[$id]) && $guard++ < $maxDepth) {
+            array_unshift($parts, (string)$byId[$id]['name']);
+            $id = (int)(isset($byId[$id]['parent_id']) ? $byId[$id]['parent_id'] : 0);
+        }
+        return $parts ? implode(' / ', $parts) : '';
     }
 
     /**

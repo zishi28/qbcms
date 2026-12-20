@@ -13,7 +13,7 @@ use qbcms\Core\Database;
  *    → 清缓存 → 更新 config.php 中 QBCMS_VERSION → 失败自动回滚
  * 3. 升级日志：写入 qbcms_updates 表
  *
- * 兼容 PHP 7.0+，不依赖命令行工具；解压依赖 ZipArchive 扩展（缺失时自动升级禁用并提示）。
+ * 兼容 PHP 7.3+（与系统运行环境要求一致），不依赖命令行工具；解压依赖 ZipArchive 扩展（缺失时自动升级禁用并提示）。
  */
 class Updater
 {

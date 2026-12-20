@@ -180,42 +180,51 @@ if (!function_exists('cm_cell_text')) {
         </form>
     </div>
 <div class="panel-body">
-        <div class="cm-batch" id="cmBatchBar">
+        <div class="batch-bar" id="cmBatchBar" style="display:none;">
             <label class="cm-batch-all"><input type="checkbox" id="cmCheckAll"> 全选本页</label>
-            <span class="cm-batch-count" id="cmBatchCount">已选 0 条</span>
-            <span class="cm-batch-sep"></span>
+            <span class="batch-count">已选 <strong id="cmBatchCount">0</strong> 项</span>
             <?php if ($hasStatus): ?>
-            <button type="button" class="btn-mini" onclick="cmBatchStatus(1)">批量显示</button>
-            <button type="button" class="btn-mini" onclick="cmBatchStatus(0)">批量隐藏</button>
+            <form method="post" action="<?php echo admin_url('ContentModel', 'batchStatus', ['name' => $modelName]); ?>" class="batch-form" data-action="修改显示状态" onsubmit="return cmConfirmBatch(this, event);">
+                <input type="hidden" name="ids" value="">
+                <button type="submit" name="status" value="1" class="btn-batch btn-batch-show">批量显示</button>
+                <button type="submit" name="status" value="0" class="btn-batch btn-batch-hide">批量隐藏</button>
+            </form>
             <?php endif; ?>
-            <?php if ($featureTop): ?>
-            <button type="button" class="btn-mini" onclick="cmBatchFlag('is_top', 1)">批量置顶</button>
-            <button type="button" class="btn-mini" onclick="cmBatchFlag('is_top', 0)">取消置顶</button>
-            <?php endif; ?>
-            <?php if ($featureRec): ?>
-            <button type="button" class="btn-mini" onclick="cmBatchFlag('is_recommend', 1)">批量推荐</button>
-            <button type="button" class="btn-mini" onclick="cmBatchFlag('is_recommend', 0)">取消推荐</button>
-            <?php endif; ?>
-            <?php if (!empty($moveCats)): ?>
-            <select id="cmBatchCid" class="cm-batch-select">
-                <option value="0">-- 移动到栏目 --</option>
-                <?php foreach ($moveCats as $cat): ?>
-                <option value="<?php echo (int)$cat['id']; ?>"><?php echo e((isset($cat['level_prefix']) ? $cat['level_prefix'] : '') . (string)$cat['name']); ?></option>
-                <?php endforeach; ?>
-            </select>
-            <button type="button" class="btn-mini" onclick="cmBatchMove()">移动</button>
-            <?php endif; ?>
-            <button type="button" class="btn-mini btn-danger-mini" onclick="cmBatchDelete()">批量删除</button>
-            <form method="post" id="cmBatchForm" style="display: none;">
-                <?php echo csrf_field(); ?>
-                <input type="hidden" name="ids" id="cmBatchIds" value="">
-                <input type="hidden" name="status" id="cmBatchStatus" value="">
+            <?php if ($featureTop || $featureRec): ?>
+            <form method="post" action="<?php echo admin_url('ContentModel', 'batchFlag', ['name' => $modelName]); ?>" class="batch-form" data-action="设置置顶/推荐" onsubmit="return cmConfirmBatch(this, event);">
+                <input type="hidden" name="ids" value="">
+                <input type="hidden" name="value" value="1">
                 <input type="hidden" name="category_id" value="<?php echo (int)$categoryId; ?>">
                 <input type="hidden" name="keyword" value="<?php echo e($keyword); ?>">
                 <input type="hidden" name="page" value="<?php echo (int)$page; ?>">
-                <input type="hidden" name="flag" id="cmBatchFlag" value="">
-                <input type="hidden" name="value" id="cmBatchValue" value="">
-                <input type="hidden" name="target_cid" id="cmBatchTarget" value="">
+                <?php if ($featureTop): ?><button type="submit" name="flag" value="is_top" class="btn-batch btn-batch-hide">批量置顶</button><?php endif; ?>
+                <?php if ($featureRec): ?><button type="submit" name="flag" value="is_recommend" class="btn-batch btn-batch-show">批量推荐</button><?php endif; ?>
+            </form>
+            <form method="post" action="<?php echo admin_url('ContentModel', 'batchFlag', ['name' => $modelName]); ?>" class="batch-form" data-action="取消置顶/推荐" onsubmit="return cmConfirmBatch(this, event);">
+                <input type="hidden" name="ids" value="">
+                <input type="hidden" name="value" value="0">
+                <input type="hidden" name="category_id" value="<?php echo (int)$categoryId; ?>">
+                <input type="hidden" name="keyword" value="<?php echo e($keyword); ?>">
+                <input type="hidden" name="page" value="<?php echo (int)$page; ?>">
+                <?php if ($featureTop): ?><button type="submit" name="flag" value="is_top" class="btn-batch">取消置顶</button><?php endif; ?>
+                <?php if ($featureRec): ?><button type="submit" name="flag" value="is_recommend" class="btn-batch">取消推荐</button><?php endif; ?>
+            </form>
+            <?php endif; ?>
+            <?php if (!empty($moveCats)): ?>
+            <form method="post" action="<?php echo admin_url('ContentModel', 'batchMove', ['name' => $modelName]); ?>" class="batch-form" onsubmit="return cmConfirmBatchMove(this);">
+                <input type="hidden" name="ids" value="">
+                <select name="target_cid" id="cmBatchCid" class="cm-batch-select">
+                    <option value="0">-- 移动到栏目 --</option>
+                    <?php foreach ($moveCats as $cat): ?>
+                    <option value="<?php echo (int)$cat['id']; ?>"><?php echo e((isset($cat['level_prefix']) ? $cat['level_prefix'] : '') . (string)$cat['name']); ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <button type="submit" class="btn-batch btn-batch-move">批量移动</button>
+            </form>
+            <?php endif; ?>
+            <form method="post" action="<?php echo admin_url('ContentModel', 'batchDelete', ['name' => $modelName]); ?>" class="batch-form" data-action="批量删除" onsubmit="return cmConfirmBatch(this, event);">
+                <input type="hidden" name="ids" value="">
+                <button type="submit" class="btn-batch btn-batch-delete">批量删除</button>
             </form>
         </div>
         <div class="cm-table-scroll">
@@ -437,33 +446,34 @@ if (!function_exists('cm_cell_text')) {
 .page-link.active { background: #4A6CF7; border-color: #4A6CF7; color: #fff; }
 .page-info { font-size: 13px; color: #999; margin-left: 8px; }
 
-/* 批量操作栏：只在列表上方占一条，默认全部按钮可见，未勾选时点击会提示 */
-.cm-batch { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 16px; border-bottom: 1px solid #f0f0f0; background: #fafbfc; }
+/* 批量操作栏复用 admin.css 的 .batch-bar/.btn-batch，仅保留内容列表专属的“全选本页”与目标栏目下拉 */
 .cm-batch-all { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #555; cursor: pointer; }
-.cm-batch-count { font-size: 13px; color: #999; }
-.cm-batch-sep { display: inline-block; width: 1px; height: 16px; background: #e8e8e8; margin: 0 2px; }
-.cm-batch-select { padding: 4px 8px; font-size: 12px; border: 1px solid #ddd; border-radius: 3px; background: #fff; max-width: 200px; }
-.cm-batch .btn-mini { margin-right: 0; }
+.cm-batch-select { padding: 5px 10px; font-size: 13px; border: 1px solid #ddd; border-radius: 4px; background: #fff; max-width: 200px; }
+.batch-bar .batch-form { display: inline-flex; align-items: center; gap: 8px; }
 
 /* 表格外层横向滚动容器：窗口较窄时左右滚动查看全部列与操作按钮，不裁切内容 */
 .cm-table-scroll { width: 100%; overflow-x: auto; }
 </style>
 
 <script>
-/* 批量操作：勾选 → 组装 ids → 提交到对应后端动作（真实 POST，后端逐条校验与写日志） */
+/* 批量操作：勾选后显示批量栏，把勾选 ID 同步到各表单的隐藏 ids；提交走原生 POST（一动作一表单，后端逐条校验与写日志） */
 (function () {
     var boxes = Array.prototype.slice.call(document.querySelectorAll('.cm-check'));
     var allTop = document.getElementById('cmCheckAllTop');
     var allBar = document.getElementById('cmCheckAll');
+    var bar = document.getElementById('cmBatchBar');
     var countEl = document.getElementById('cmBatchCount');
 
     function selected() {
         return boxes.filter(function (b) { return b.checked; }).map(function (b) { return b.value; });
     }
     function refresh() {
-        var n = selected().length;
-        if (countEl) { countEl.textContent = '已选 ' + n + ' 条'; }
-        var allOn = (boxes.length > 0 && n === boxes.length);
+        var ids = selected();
+        var idsStr = ids.join(',');
+        Array.prototype.forEach.call(document.querySelectorAll('#cmBatchBar input[name="ids"]'), function (el) { el.value = idsStr; });
+        if (countEl) { countEl.textContent = ids.length; }
+        if (bar) { bar.style.display = ids.length > 0 ? 'flex' : 'none'; }
+        var allOn = (boxes.length > 0 && ids.length === boxes.length);
         if (allTop) { allTop.checked = allOn; }
         if (allBar) { allBar.checked = allOn; }
     }
@@ -475,44 +485,21 @@ if (!function_exists('cm_cell_text')) {
     if (allTop) { allTop.addEventListener('change', function () { setAll(allTop.checked); }); }
     if (allBar) { allBar.addEventListener('change', function () { setAll(allBar.checked); }); }
 
-    function post(url, data) {
-        var ids = selected();
-        if (!ids.length) { alert('请先勾选要操作的内容'); return; }
-        var f = document.getElementById('cmBatchForm');
-        if (!f) { return; }
-        f.action = url;
-        document.getElementById('cmBatchIds').value = ids.join(',');
-        document.getElementById('cmBatchStatus').value = (data.status === undefined ? '' : data.status);
-        document.getElementById('cmBatchFlag').value = (data.flag || '');
-        document.getElementById('cmBatchValue').value = (data.value === undefined ? '' : data.value);
-        document.getElementById('cmBatchTarget').value = (data.target_cid || '');
-        f.submit();
-    }
-
-    window.CM_BATCH_URLS = {
-        status: <?php echo json_encode(admin_url('ContentModel', 'batchStatus', ['name' => $modelName])); ?>,
-        flag: <?php echo json_encode(admin_url('ContentModel', 'batchFlag', ['name' => $modelName])); ?>,
-        move: <?php echo json_encode(admin_url('ContentModel', 'batchMove', ['name' => $modelName])); ?>,
-        del: <?php echo json_encode(admin_url('ContentModel', 'batchDelete', ['name' => $modelName])); ?>
+    window.cmConfirmBatch = function (form, e) {
+        var ids = form.querySelector('input[name="ids"]').value;
+        if (!ids) { alert('请先勾选要操作的内容'); return false; }
+        var n = ids.split(',').length;
+        var btn = (e && e.submitter && e.submitter.textContent) ? e.submitter.textContent.trim() : (form.getAttribute('data-action') || '批量操作');
+        var extra = btn.indexOf('删除') >= 0 ? '\n删除后不可恢复！' : '';
+        return confirm('确定要「' + btn + '」选中的 ' + n + ' 条内容吗？' + extra);
     };
-
-    window.cmBatchStatus = function (status) {
-        post(window.CM_BATCH_URLS.status, { status: status });
-    };
-    window.cmBatchFlag = function (flag, value) {
-        post(window.CM_BATCH_URLS.flag, { flag: flag, value: value });
-    };
-    window.cmBatchMove = function () {
-        var sel = document.getElementById('cmBatchCid');
-        var cid = sel ? parseInt(sel.value, 10) : 0;
-        if (!cid) { alert('请先选择目标栏目'); return; }
-        post(window.CM_BATCH_URLS.move, { target_cid: cid });
-    };
-    window.cmBatchDelete = function () {
-        var ids = selected();
-        if (!ids.length) { alert('请先勾选要操作的内容'); return; }
-        if (!confirm('确定批量删除选中的 ' + ids.length + ' 条内容吗？\n删除后不可恢复！')) { return; }
-        post(window.CM_BATCH_URLS.del, {});
+    window.cmConfirmBatchMove = function (form) {
+        var ids = form.querySelector('input[name="ids"]').value;
+        if (!ids) { alert('请先勾选要操作的内容'); return false; }
+        var sel = form.querySelector('select[name="target_cid"]');
+        if (!sel || !sel.value || sel.value === '0') { alert('请先选择目标栏目'); if (sel) sel.focus(); return false; }
+        var targetName = sel.options[sel.selectedIndex].text.replace(/^\s*(\|--)+\s*/, '').trim();
+        return confirm('确定要把选中的 ' + ids.split(',').length + ' 条内容移动到「' + targetName + '」吗？');
     };
     refresh();
 })();

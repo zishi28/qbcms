@@ -933,6 +933,69 @@ class MediaPicker
         document.head.appendChild(style);
     }
 
+    // 上传反馈：在控件下方显示“正在上传 / 已上传 / 失败”状态与进度条
+    function ensureStatusStyle() {
+        if (document.getElementById('__mediaPickerStatusStyle')) { return; }
+        var css = ''
+            + '.media-picker-status{display:none;align-items:center;gap:6px;margin:6px 0 0;font-size:12px;line-height:1.5;color:#4A6CF7;flex-wrap:wrap;}'
+            + '.media-picker-status.is-on{display:flex;}'
+            + '.media-picker-status.is-ok{color:#389e0d;}'
+            + '.media-picker-status.is-err{color:#cf1322;}'
+            + '.media-picker-spin{width:12px;height:12px;flex:none;border:2px solid #c9d6ff;border-top-color:#4A6CF7;border-radius:50%;animation:mp-status-spin .8s linear infinite;}'
+            + '.media-picker-status.is-ok .media-picker-spin,.media-picker-status.is-err .media-picker-spin{display:none;}'
+            + '.media-picker-bar{flex:none;width:120px;height:4px;background:#e8eeff;border-radius:2px;overflow:hidden;}'
+            + '.media-picker-bar>i{display:block;height:100%;width:0;background:#4A6CF7;transition:width .2s;}'
+            + '.media-picker-status.is-ok .media-picker-bar,.media-picker-status.is-err .media-picker-bar{display:none;}'
+            + '@keyframes mp-status-spin{to{transform:rotate(360deg)}}';
+        var style = document.createElement('style');
+        style.id = '__mediaPickerStatusStyle';
+        style.appendChild(document.createTextNode(css));
+        document.head.appendChild(style);
+    }
+
+    function statusEl(box) {
+        ensureStatusStyle();
+        var el = box.__mpStatus;
+        if (el && el.parentNode) { return el; }
+        el = document.createElement('div');
+        el.className = 'media-picker-status';
+        el.innerHTML = '<span class="media-picker-spin"></span>'
+            + '<span class="media-picker-status-text"></span>'
+            + '<span class="media-picker-bar"><i></i></span>';
+        if (box.parentNode) { box.parentNode.insertBefore(el, box.nextSibling); }
+        box.__mpStatus = el;
+        return el;
+    }
+
+    function showStatus(box, text, state, percent) {
+        var el = statusEl(box);
+        var cls = 'media-picker-status is-on';
+        if (state === 'ok') { cls += ' is-ok'; }
+        if (state === 'err') { cls += ' is-err'; }
+        el.className = cls;
+        var label = el.querySelector('.media-picker-status-text');
+        if (label) {
+            label.textContent = (text && text.length > 120) ? (text.slice(0, 117) + '…') : text;
+        }
+        var fill = el.querySelector('.media-picker-bar > i');
+        if (fill && typeof percent === 'number' && percent >= 0) {
+            fill.style.width = Math.max(0, Math.min(100, percent)) + '%';
+        } else if (fill && state !== 'busy') {
+            fill.style.width = '0';
+        }
+    }
+
+    function hideStatusLater(box, delay) {
+        var el = box.__mpStatus;
+        if (!el) { return; }
+        clearTimeout(el.__hideTimer);
+        el.__hideTimer = setTimeout(function () {
+            el.className = 'media-picker-status';
+            var label = el.querySelector('.media-picker-status-text');
+            if (label) { label.textContent = ''; }
+        }, delay || 3000);
+    }
+
     function setValue(box, url) {
         var selector = attr(box, 'data-input-selector');
         var input = selector ? document.querySelector(selector) : document.getElementById(attr(box, 'data-input'));
@@ -949,7 +1012,7 @@ class MediaPicker
         }
     }
 
-    function uploadOne(box, file, done) {
+    function uploadOne(box, file, done, onProgress) {
         var settled = false;
         function finish(error, url) {
             if (settled) { return; }
@@ -960,6 +1023,11 @@ class MediaPicker
         fd.append('imgFile', file);
         var xhr = new XMLHttpRequest();
         xhr.open('POST', attr(box, 'data-endpoint'), true);
+        if (typeof onProgress === 'function' && xhr.upload) {
+            xhr.upload.onprogress = function (e) {
+                if (e.lengthComputable) { onProgress(e.loaded, e.total); }
+            };
+        }
         xhr.onload = function () {
             var json;
             try { json = JSON.parse(xhr.responseText); }
@@ -988,18 +1056,50 @@ class MediaPicker
         if (attr(box, 'data-multiple') !== '1') { list = list.slice(0, 1); }
         if (!list.length) { return; }
         var button = box.querySelector('.media-picker-btn');
+        var browse = box.querySelector('.media-picker-browse-btn');
         if (button) { button.disabled = true; }
+        if (browse) { browse.disabled = true; }
+        var total = list.length;
         var urls = [];
+        var failed = [];
         var index = 0;
-        function next() {
-            if (index >= list.length) {
-                if (button) { button.disabled = false; }
-                deliver(box, urls);
+        function tip(current, name) {
+            var prefix = (total > 1) ? ('正在上传 ' + current + '/' + total + '…') : '正在上传…';
+            return name ? (prefix + ' ' + name) : prefix;
+        }
+        function shortName(file) {
+            var name = (file && file.name) ? String(file.name) : '';
+            return (name.length > 28) ? (name.slice(0, 25) + '…') : name;
+        }
+        showStatus(box, tip(0, ''), 'busy', 0);
+        function finishAll() {
+            if (button) { button.disabled = false; }
+            if (browse) { browse.disabled = false; }
+            deliver(box, urls);
+            if (failed.length) {
+                showStatus(box, '上传完成：成功 ' + urls.length + ' 张，失败 ' + failed.length + ' 张。' + failed[0], 'err');
                 return;
             }
-            uploadOne(box, list[index++], function (error, url) {
-                if (error) { alert(error); } else { urls.push(url); }
+            showStatus(box, (total > 1) ? ('已上传 ' + urls.length + ' 张') : '上传成功', 'ok');
+            hideStatusLater(box, 3000);
+        }
+        function next() {
+            if (index >= list.length) { finishAll(); return; }
+            var current = index;
+            var file = list[index++];
+            var name = shortName(file);
+            showStatus(box, tip(current + 1, name), 'busy', 0);
+            uploadOne(box, file, function (error, url) {
+                if (error) { failed.push(String(error)); } else { urls.push(url); }
                 next();
+            }, function (loaded, size) {
+                var percent = size ? Math.round(loaded * 100 / size) : -1;
+                if (percent >= 100) {
+                    // 字节已发完，等待服务端压缩/落盘返回，避免进度条满格却无提示
+                    showStatus(box, '已上传，服务器处理中…' + (name ? (' ' + name) : ''), 'busy', 100);
+                    return;
+                }
+                showStatus(box, tip(current + 1, name), 'busy', percent);
             });
         }
         next();

@@ -58,6 +58,7 @@ unset($role);
         $role = null;
         $selectedPerms = [];
         $isSuper = false;
+        $selectedPostCats = [];
 
         if ($id > 0) {
             $role = $roleModel->getById($id);
@@ -66,13 +67,65 @@ unset($role);
             }
             $selectedPerms = MemberRoleModel::parsePermissions($role['permissions']);
             $isSuper = in_array('*', $selectedPerms);
+            $memberModel = new MemberModel();
+            $selectedPostCats = $memberModel->getCategoriesByRole($id);
+        }
+
+        // v1.12.0：可投稿栏目（栏目开关 && 模型开关），供角色批量授权勾选
+        $catModel = $this->model('Category');
+        $postableCats = $this->postableCategories($catModel);
+        $postableIds = [];
+        foreach ($postableCats as $c) {
+            $postableIds[(int)$c['id']] = true;
+        }
+
+        // 2026-12-20：全栏目树（含不可投稿栏目），供表单弹窗展示「父栏目 > 子栏目」结构；
+        // 可投稿正常显示，不可投稿置灰并标注原因（栏目停用 / 未开启投稿 / 模型不允许）。
+        $catTree = [];
+        $stack = [];
+        foreach ($catModel->getTree(0, 0, false) as $cat) {
+            $level = (int)$cat['level'];
+            $stack[$level] = (string)$cat['name'];
+            $pathParts = [];
+            for ($i = 0; $i <= $level; $i++) {
+                if (isset($stack[$i])) {
+                    $pathParts[] = $stack[$i];
+                }
+            }
+            $statusOn  = (int)(isset($cat['status']) ? $cat['status'] : 1) === 1;
+            $memberPost = (int)(isset($cat['member_post']) ? $cat['member_post'] : 0) === 1;
+            $modelKey  = strtolower(trim((string)(isset($cat['model']) ? $cat['model'] : 'article')));
+            $postable  = isset($postableIds[(int)$cat['id']]);
+            $reason    = '';
+            if (!$postable) {
+                if (!$statusOn) {
+                    $reason = '栏目已停用';
+                } elseif (!$memberPost) {
+                    $reason = '未开启会员投稿';
+                } elseif (!$this->modelAllowsMemberPost($modelKey)) {
+                    $reason = '所属模型不允许前台投稿';
+                } else {
+                    $reason = '不可投稿';
+                }
+            }
+            $catTree[] = [
+                'id'       => (int)$cat['id'],
+                'name'     => (string)$cat['name'],
+                'level'    => $level,
+                'path'     => implode(' / ', $pathParts),
+                'postable' => $postable,
+                'reason'   => $reason,
+            ];
         }
 
 $this->adminDisplay('member_role_form', [
-            'role'           => $role,
-            'permMap'        => $permMap,
-            'selectedPerms'  => $selectedPerms,
-            'isSuper'        => $isSuper,
+            'role'            => $role,
+            'permMap'         => $permMap,
+            'selectedPerms'   => $selectedPerms,
+            'isSuper'         => $isSuper,
+            'postableCats'    => $postableCats,
+            'catTree'         => $catTree,
+            'selectedPostCats'=> $selectedPostCats,
             'defaultRoleId'  => (int)site_config('member_register_default_role', 1),
             'admin'         => $this->getAdmin(),
         ]);
@@ -113,7 +166,12 @@ $this->adminDisplay('member_role_form', [
             'status'      => $status,
         ];
 
-if ($id > 0) {
+        // v1.12.0：角色投稿栏目授权（只保留可投稿栏目，脏 ID 过滤）
+        $postCats = input('post_cats', [], 'post');
+        if (!is_array($postCats)) $postCats = [];
+        $postCats = $this->filterPostableCategoryIds($this->model('Category'), $postCats);
+
+        if ($id > 0) {
             // 编辑：内置角色（id=1）保护名称与启用状态（权限集合可自由配置）；
             // 注册默认角色由系统设置的 member_register_default_role 决定，与此保护逻辑无关
             if ($id == 1) {
@@ -121,14 +179,70 @@ if ($id > 0) {
                 $data['status'] = 1;
             }
             $roleModel->updateRole($id, $data);
+            (new MemberModel())->setRoleCategories($id, $postCats);
             Log::record('member_role', 'edit', $id, $name);
             redirect(admin_url('MemberRole') . '&success=1');
         } else {
             $data['create_time'] = time();
             $newId = $roleModel->createRole($data);
+            (new MemberModel())->setRoleCategories($newId, $postCats);
             Log::record('member_role', 'add', $newId, $name);
             redirect(admin_url('MemberRole') . '&success=2');
         }
+    }
+
+    /**
+     * 可投稿栏目清单：栏目「允许会员投稿」开启，且所属模型「允许前台投稿」开启
+     *
+     * @param mixed $catModel
+     * @return array
+     */
+    private function postableCategories($catModel)
+    {
+        $rows = $catModel->findAll('*', 'status = 1', [], 'sort_order ASC, id ASC');
+        $out  = [];
+        foreach ($rows as $row) {
+            if ((int)(isset($row['member_post']) ? $row['member_post'] : 0) !== 1) {
+                continue;
+            }
+            $model = strtolower(trim((string)(isset($row['model']) ? $row['model'] : 'article')));
+            if (!$this->modelAllowsMemberPost($model)) {
+                continue;
+            }
+            $out[] = $row;
+        }
+        return $out;
+    }
+
+    /**
+     * 模型是否允许前台投稿（异常时按 article 默认口径兜底）
+     */
+    private function modelAllowsMemberPost($model)
+    {
+        try {
+            return \qbcms\Core\ModelRegistry::instance()->allowsMemberPost((string)$model);
+        } catch (\Throwable $e) {
+            return ((string)$model === 'article');
+        }
+    }
+
+    /**
+     * 过滤提交上来的栏目 ID：只保留「可投稿」栏目
+     */
+    private function filterPostableCategoryIds($catModel, array $categoryIds)
+    {
+        $allowed = [];
+        foreach ($this->postableCategories($catModel) as $row) {
+            $allowed[(int)$row['id']] = true;
+        }
+        $out = [];
+        foreach ($categoryIds as $cid) {
+            $cid = (int)$cid;
+            if ($cid > 0 && isset($allowed[$cid])) {
+                $out[] = $cid;
+            }
+        }
+        return array_values(array_unique($out));
     }
 
     /**

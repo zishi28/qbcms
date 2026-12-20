@@ -1072,6 +1072,7 @@ class ModelRegistry
                     'source'      => ['type' => 'text',     'label' => '来源'],
                     'seo_title'   => ['type' => 'text',     'label' => 'SEO 标题'],
                     'keywords'    => ['type' => 'text',     'label' => '关键词', 'searchable' => true],
+                    'alias'       => ['type' => 'text',     'label' => 'URL 别名', 'index' => 'unique'], // v1.12.0 可空，NULL 不参与唯一约束
                     'category_id' => ['type' => 'int',      'label' => '栏目ID', 'index' => 'index'],
                     'topic_id'    => ['type' => 'int',      'label' => '专题ID', 'index' => 'index'],
                     'member_id'   => ['type' => 'int',      'label' => '会员ID'],

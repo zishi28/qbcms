@@ -14,7 +14,27 @@
 $created  = (int)input('created', 0, 'get');
 $updated  = (int)input('updated', 0, 'get');
 $deleted  = (int)input('deleted', 0, 'get');
+$batchCats = (int)input('batchcats', -1, 'get');
+$batchMsg = input('batchmsg', '', 'get');
 $errorMsg = input('error', '', 'get');
+
+// v1.12.0：批量补录栏目用的可投稿栏目清单
+$postableCatsForBatch = [];
+try {
+    $catModelForBatch = new \model\CategoryModel();
+    $allCats = $catModelForBatch->findAll('*', 'status = 1', [], 'sort_order ASC, id ASC');
+    $allowsPost = function ($model) {
+        try { return \qbcms\Core\ModelRegistry::instance()->allowsMemberPost((string)$model); }
+        catch (\Throwable $e) { return ((string)$model === 'article'); }
+    };
+    foreach ($allCats as $c) {
+        if ((int)($c['member_post'] ?? 0) === 1 && $allowsPost(strtolower(trim((string)($c['model'] ?? 'article'))))) {
+            $postableCatsForBatch[] = $c;
+        }
+    }
+} catch (\Throwable $e) {
+    $postableCatsForBatch = [];
+}
 
 if (!function_exists('member_page_url')) {
     function member_page_url($page, $pageSize = 0) {
@@ -32,10 +52,15 @@ if (!function_exists('member_page_url')) {
 <div class="alert alert-success"><strong>✓ 更新成功！</strong> 会员资料已更新。</div>
 <?php endif; ?>
 <?php if (!empty($deleted)): ?>
-<div class="alert alert-success"><strong>✓ 删除成功！</strong> 会员已删除。</div>
+<div class="alert alert-success"><strong>✓ 删除成功！</strong> <?php echo $deleted > 1 ? ('已删除 ' . (int)$deleted . ' 名会员。') : '会员已删除。'; ?></div>
+<?php elseif (isset($_GET['deleted']) && (int)$_GET['deleted'] === 0): ?>
+<div class="alert" style="background:#fff8e6;border:1px solid #f0d59a;color:#7a5b12;">所选会员已不存在，本次未删除任何会员。</div>
 <?php endif; ?>
 <?php if (!empty($errorMsg)): ?>
 <div class="alert alert-error"><strong>操作失败：</strong><?php echo e($errorMsg); ?></div>
+<?php endif; ?>
+<?php if ($batchCats >= 0): ?>
+<div class="alert alert-success"><strong>✓</strong> <?php echo e($batchMsg); ?></div>
 <?php endif; ?>
 
 <div class="page-header">
@@ -60,10 +85,51 @@ if (!function_exists('member_page_url')) {
 </div>
 
 <div class="panel">
+    <!-- 批量操作栏：与文章/内容列表同款，勾选会员后显示；追加栏目与删除各用独立 form -->
+    <div class="batch-bar" id="memberBatchBar" style="display:none;">
+        <span class="batch-count">已选 <strong id="memberBatchCount">0</strong> 名会员</span>
+        <?php if (!empty($postableCatsForBatch)): ?>
+        <form method="post" action="<?php echo admin_url('Member', 'batchSetCategories'); ?>" class="batch-form" id="memberCatForm" onsubmit="return cmBatchConfirm(this);">
+            <input type="hidden" name="ids" id="memberCatIds" value="">
+            <div class="batch-cat-picker" id="batchCatPicker">
+                <button type="button" class="btn-batch-ghost" id="batchCatBtn" onclick="bcpToggle(event)">
+                    选择栏目<span class="bcp-badge" id="batchCatCount">0</span>
+                </button>
+                <div class="batch-cat-panel" id="batchCatPanel">
+                    <div class="bcp-head">
+                        <input type="text" class="bcp-search" id="bcpSearch" placeholder="搜索栏目…" oninput="bcpFilter()" autocomplete="off">
+                        <label class="bcp-all"><input type="checkbox" id="bcpAll" onchange="bcpToggleAll(this)"> 全选</label>
+                    </div>
+                    <div class="bcp-list" id="bcpList">
+                        <?php foreach ($postableCatsForBatch as $c): ?>
+                        <label class="bcp-item">
+                            <input type="checkbox" name="batch_cats[]" value="<?php echo (int)$c['id']; ?>">
+                            <span><?php echo e($c['name']); ?></span>
+                        </label>
+                        <?php endforeach; ?>
+                        <div class="bcp-empty" id="bcpEmpty" style="display:none;">无匹配栏目</div>
+                    </div>
+                    <div class="bcp-foot">
+                        <span>已选 <b id="bcpSelCount">0</b> 个栏目</span>
+                        <button type="button" class="btn-batch-ghost" onclick="bcpClose()">完成</button>
+                    </div>
+                </div>
+            </div>
+            <button type="submit" class="btn-batch">追加投稿栏目</button>
+        </form>
+        <?php endif; ?>
+        <span class="batch-sep" aria-hidden="true"></span>
+        <form method="post" action="<?php echo admin_url('Member', 'batchDelete'); ?>" class="batch-form batch-form-delete" onsubmit="return cmBatchDeleteConfirm(this);">
+            <input type="hidden" name="ids" id="memberDelIds" value="">
+            <input type="hidden" name="page" value="<?php echo (int)$page; ?>">
+            <button type="submit" class="btn-batch btn-batch-delete">批量删除</button>
+        </form>
+    </div>
     <div class="panel-body" style="padding: 0;">
         <table class="data-table">
             <thead>
                 <tr>
+                    <th style="width: 36px;"><input type="checkbox" id="checkAll" title="全选"></th>
                     <th style="width: 50px;">ID</th>
                     <th style="width: 50px;">头像</th>
                     <th style="width: 120px;">用户名</th>
@@ -84,13 +150,14 @@ if (!function_exists('member_page_url')) {
             <tbody>
                 <?php if (empty($list)): ?>
                 <tr>
-                    <td colspan="15" style="text-align: center; padding: 40px; color: #999;">
+                    <td colspan="17" style="text-align: center; padding: 40px; color: #999;">
                         暂无会员，点击「添加会员」创建
                     </td>
                 </tr>
                 <?php else: ?>
                     <?php foreach ($list as $row): ?>
                     <tr>
+                        <td style="text-align: center;"><input type="checkbox" class="row-check" value="<?php echo (int)$row['id']; ?>"></td>
                         <td style="text-align: center;"><?php echo (int)$row['id']; ?></td>
                         <td style="text-align: center;">
                             <?php if (!empty($row['avatar'])): ?>
@@ -190,7 +257,8 @@ if (!function_exists('member_page_url')) {
 .alert-success { background: #f0fff0; border: 1px solid #b7eb8f; color: #389e0d; }
 .alert-error { background: #fff2f0; border: 1px solid #ffccc7; color: #cf1322; }
 
-.panel { background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
+/* 不设 overflow:hidden：批量栏的栏目浮层需向下溢出 panel 显示 */
+.panel { background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; margin-bottom: 20px; }
 .panel-body { padding: 0; }
 
 .data-table { width: 100%; border-collapse: collapse; }
@@ -216,4 +284,138 @@ if (!function_exists('member_page_url')) {
 .page-link:hover { border-color: #4A6CF7; color: #4A6CF7; }
 .page-link.active { background: #4A6CF7; color: #fff; border-color: #4A6CF7; }
 .page-info { margin-left: 12px; font-size: 13px; color: #999; }
+
+/* 批量栏复用 admin.css 公共 .batch-bar/.batch-count/.btn-batch/.btn-batch-delete，
+   这里只补会员列表专属布局：动作 form 内联、常规与危险操作分隔、删除按钮靠右 */
+.batch-bar .batch-form { display: inline-flex; align-items: center; gap: 8px; }
+.batch-bar .batch-form-delete { margin-left: auto; }
+.batch-bar .batch-count strong { color: #4A6CF7; }
+.batch-sep { display: inline-block; width: 1px; height: 20px; background: #e2e8f0; flex: none; }
+@media (max-width: 800px) {
+    .batch-bar .batch-form-delete { margin-left: 0; }
+    .batch-sep { display: none; }
+}
+
+/* 批量追加栏目：按钮 + 浮层多选，栏目再多工具栏也保持一行 */
+.batch-cat-picker { position: relative; }
+.btn-batch-ghost { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; font-size: 13px; border: 1px solid #ddd; border-radius: 4px; background: #fff; color: #555; cursor: pointer; }
+.btn-batch-ghost:hover { border-color: #4A6CF7; color: #4A6CF7; }
+.bcp-badge { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 10px; background: #4A6CF7; color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+.batch-cat-panel { display: none; position: absolute; top: calc(100% + 6px); left: 0; z-index: 100; width: 280px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; box-shadow: 0 6px 20px rgba(0,0,0,.12); overflow: hidden; }
+.bcp-head { display: flex; align-items: center; gap: 8px; padding: 10px; border-bottom: 1px solid #f0f0f0; }
+.bcp-search { flex: 1; min-width: 0; padding: 6px 8px; font-size: 13px; border: 1px solid #ddd; border-radius: 4px; outline: none; }
+.bcp-search:focus { border-color: #4A6CF7; }
+.bcp-all { display: flex; align-items: center; gap: 4px; font-size: 12px; color: #666; white-space: nowrap; cursor: pointer; }
+.bcp-list { max-height: 240px; overflow-y: auto; padding: 6px 0; }
+.bcp-item { display: flex; align-items: center; gap: 8px; padding: 6px 12px; font-size: 13px; color: #333; cursor: pointer; }
+.bcp-item:hover { background: #f7f9fc; }
+.bcp-item input { flex: none; }
+.bcp-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bcp-empty { padding: 18px; text-align: center; font-size: 13px; color: #999; }
+.bcp-foot { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-top: 1px solid #f0f0f0; font-size: 12px; color: #666; background: #fafafa; }
+.bcp-foot b { color: #4A6CF7; }
+.bcp-foot .btn-batch-ghost { padding: 4px 10px; font-size: 12px; }
 </style>
+
+<script>
+// ===== 勾选联动：同步 ids 到两个批量 form、更新计数、显隐批量栏 =====
+(function () {
+    var checkAll = document.getElementById('checkAll');
+    var rowChecks = document.querySelectorAll('.row-check');
+    var bar = document.getElementById('memberBatchBar');
+    var count = document.getElementById('memberBatchCount');
+    var catIds = document.getElementById('memberCatIds');
+    var delIds = document.getElementById('memberDelIds');
+
+    function updateBatch() {
+        var checked = [];
+        rowChecks.forEach(function (cb) { if (cb.checked) checked.push(cb.value); });
+        var ids = checked.join(',');
+        if (catIds) catIds.value = ids;
+        if (delIds) delIds.value = ids;
+        if (count) count.textContent = checked.length;
+        if (bar) bar.style.display = checked.length > 0 ? 'flex' : 'none';
+        if (checkAll) {
+            checkAll.checked = rowChecks.length > 0 && checked.length === rowChecks.length;
+            checkAll.indeterminate = checked.length > 0 && checked.length < rowChecks.length;
+        }
+    }
+
+    if (checkAll) checkAll.addEventListener('change', function () {
+        rowChecks.forEach(function (cb) { cb.checked = checkAll.checked; });
+        updateBatch();
+    });
+    rowChecks.forEach(function (cb) { cb.addEventListener('change', updateBatch); });
+    updateBatch();
+})();
+
+// ===== 批量追加栏目：浮层多选器 =====
+function bcpToggle(e) {
+    e.stopPropagation();
+    var panel = document.getElementById('batchCatPanel');
+    var open = panel.style.display !== 'block';
+    panel.style.display = open ? 'block' : 'none';
+    if (open) document.getElementById('bcpSearch').focus();
+}
+function bcpClose() {
+    document.getElementById('batchCatPanel').style.display = 'none';
+}
+function bcpVisibleBoxes() {
+    var boxes = [];
+    document.querySelectorAll('#bcpList .bcp-item').forEach(function (it) {
+        if (it.style.display !== 'none') boxes.push(it.querySelector('input'));
+    });
+    return boxes;
+}
+function bcpFilter() {
+    var q = (document.getElementById('bcpSearch').value || '').trim().toLowerCase();
+    var shown = 0;
+    document.querySelectorAll('#bcpList .bcp-item').forEach(function (it) {
+        var hit = it.textContent.toLowerCase().indexOf(q) !== -1;
+        it.style.display = hit ? '' : 'none';
+        if (hit) shown++;
+    });
+    document.getElementById('bcpEmpty').style.display = shown ? 'none' : '';
+    bcpSyncAll();
+}
+function bcpSyncAll() {
+    var boxes = bcpVisibleBoxes();
+    var all = boxes.length > 0;
+    boxes.forEach(function (b) { if (!b.checked) all = false; });
+    document.getElementById('bcpAll').checked = all;
+}
+function bcpToggleAll(master) {
+    bcpVisibleBoxes().forEach(function (b) { b.checked = master.checked; });
+    bcpSyncCount();
+}
+function bcpSyncCount() {
+    var n = document.querySelectorAll('#bcpList input[name="batch_cats[]"]:checked').length;
+    document.getElementById('batchCatCount').textContent = n;
+    document.getElementById('bcpSelCount').textContent = n;
+    bcpSyncAll();
+}
+// ===== 追加投稿栏目：提交校验 =====
+window.cmBatchConfirm = function (form) {
+    var ids = form.querySelector('input[name="ids"]').value;
+    if (!ids) { alert('请先勾选会员'); return false; }
+    var cats = document.querySelectorAll('#bcpList input[name="batch_cats[]"]:checked');
+    if (!cats.length) { alert('请点击「选择栏目」勾选要追加的栏目'); return false; }
+    return confirm('确定为勾选的 ' + ids.split(',').length + ' 名会员追加 ' + cats.length + ' 个栏目吗？（追加，不覆盖已有授权）');
+};
+
+// ===== 批量删除：危险操作，二次确认 =====
+window.cmBatchDeleteConfirm = function (form) {
+    var ids = form.querySelector('input[name="ids"]').value;
+    if (!ids) { alert('请先勾选会员'); return false; }
+    return confirm('确定删除选中的 ' + ids.split(',').length + ' 名会员吗？\n\n该操作不可恢复；会员的投稿、评论、留言记录会保留但不再关联会员。');
+};
+(function () {
+    var picker = document.getElementById('batchCatPicker');
+    if (!picker) return; // 无可投稿栏目时不渲染浮层，跳过绑定
+    document.addEventListener('click', function (e) {
+        if (!picker.contains(e.target)) bcpClose();
+    });
+    document.getElementById('bcpList').addEventListener('change', bcpSyncCount);
+    bcpSyncCount();
+})();
+</script>

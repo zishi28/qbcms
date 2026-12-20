@@ -47,27 +47,27 @@ $contentCounts = isset($contentCounts) ? $contentCounts : [];
             <form method="post" action="<?php echo admin_url('Category', 'batch'); ?>" class="batch-form" onsubmit="return confirmBatch('启用');">
                 <input type="hidden" name="batch_action" value="batch_enable">
                 <input type="hidden" name="ids" id="batchEnableIds" value="">
-                <button type="submit" class="btn-batch btn-batch-show"><i class="fas fa-power-off"></i> 批量启用</button>
+                <button type="submit" class="btn-batch btn-batch-show">批量启用</button>
             </form>
             <form method="post" action="<?php echo admin_url('Category', 'batch'); ?>" class="batch-form" onsubmit="return confirmBatch('停用');">
                 <input type="hidden" name="batch_action" value="batch_disable">
                 <input type="hidden" name="ids" id="batchDisableIds" value="">
-                <button type="submit" class="btn-batch btn-batch-hide"><i class="fas fa-ban"></i> 批量停用</button>
+                <button type="submit" class="btn-batch btn-batch-hide">批量停用</button>
             </form>
             <form method="post" action="<?php echo admin_url('Category', 'batch'); ?>" class="batch-form" onsubmit="return confirmBatch('加入导航');">
                 <input type="hidden" name="batch_action" value="batch_show">
                 <input type="hidden" name="ids" id="batchShowIds" value="">
-                <button type="submit" class="btn-batch btn-batch-show"><i class="fas fa-eye"></i> 批量加入导航</button>
+                <button type="submit" class="btn-batch btn-batch-show">批量加入导航</button>
             </form>
             <form method="post" action="<?php echo admin_url('Category', 'batch'); ?>" class="batch-form" onsubmit="return confirmBatch('移出导航');">
                 <input type="hidden" name="batch_action" value="batch_hide">
                 <input type="hidden" name="ids" id="batchHideIds" value="">
-                <button type="submit" class="btn-batch btn-batch-hide"><i class="fas fa-eye-slash"></i> 批量移出导航</button>
+                <button type="submit" class="btn-batch btn-batch-hide">批量移出导航</button>
             </form>
             <form method="post" action="<?php echo admin_url('Category', 'batch'); ?>" class="batch-form" onsubmit="return confirmBatch('删除');">
                 <input type="hidden" name="batch_action" value="batch_delete">
                 <input type="hidden" name="ids" id="batchDeleteIds" value="">
-                <button type="submit" class="btn-batch btn-batch-delete"><i class="fas fa-trash"></i> 批量删除</button>
+                <button type="submit" class="btn-batch btn-batch-delete">批量删除</button>
             </form>
         </div>
     </div>
@@ -79,7 +79,7 @@ $contentCounts = isset($contentCounts) ? $contentCounts : [];
                     <th style="width: 40px; text-align: center;"><input type="checkbox" id="selectAllHeader"></th>
                     <th style="width: 50px;">ID</th>
                     <th style="width: 50px;">排序</th>
-                    <th>栏目名称</th>
+                    <th style="padding-left: 34px;">栏目名称</th>
                     <th style="width: 90px;">模型名称</th>
                     <th style="width: 120px;">别名</th>
                     <th style="width: 120px;">列表模板</th>
@@ -106,12 +106,19 @@ $contentCounts = isset($contentCounts) ? $contentCounts : [];
                     <td style="text-align: center;"><code style="font-size:13px;color:#4A6CF7;background:#f0f4ff;padding:2px 6px;border-radius:4px;"><?php echo (int)$cat['id']; ?></code></td>
                     <td style="text-align: center;"><?php echo (int)$cat['sort_order']; ?></td>
                     <td>
-                        <?php echo $cat['level_prefix']; ?>
-                        <span class="cat-name"><?php echo e($cat['name']); ?></span>
+                        <?php $__level = (int)($cat['level'] ?? 0); ?>
+                        <span class="cat-tree-node<?php echo $__level === 0 ? ' cat-tree-root' : ''; ?>" style="padding-left: <?php echo $__level * 20; ?>px;">
+                            <?php if ($__level > 0): ?>
+                            <span class="cat-tree-elbow" aria-hidden="true">└─</span>
+                            <?php else: ?>
+                            <span class="cat-tree-icon" aria-hidden="true">&#128193;</span>
+                            <?php endif; ?>
+                            <span class="cat-name"><?php echo e($cat['name']); ?></span>
                             <?php if ($cat['parent_id'] == 0): ?>
                             <span class="badge badge-top">顶级</span>
                             <?php endif; ?>
-                        </td>
+                        </span>
+                    </td>
                         <td>
                             <?php
                             $__modelName = strtolower(trim((string)($cat['model'] ?? '')));
@@ -270,6 +277,13 @@ $contentCounts = isset($contentCounts) ? $contentCounts : [];
 .data-table tbody tr:hover { background: #f7f9fc; }
 .data-table .cat-name { font-weight: 500; }
 
+/* 栏目树层级：顶级与表头「栏目名称」左对齐（不缩进），子栏目按 level 缩进 + └─ 引导线 */
+.cat-tree-node { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; }
+.cat-tree-root .cat-name { font-weight: 600; color: #1a1a1a; }
+.cat-tree-icon { width: 16px; flex: 0 0 16px; display: inline-block; font-size: 15px; line-height: 1; text-align: center; font-style: normal; }
+.cat-tree-elbow { color: #b0b7c3; font-size: 13px; font-family: Consolas, Monaco, monospace; user-select: none; }
+.data-table .cat-tree-node:not(.cat-tree-root) .cat-name { color: #595959; font-weight: 400; }
+
 .badge {
     display: inline-block; padding: 1px 8px; border-radius: 10px; 
     font-size: 12px; font-weight: normal; line-height: 1.6;
@@ -322,37 +336,6 @@ $contentCounts = isset($contentCounts) ? $contentCounts : [];
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
-}
-.btn-batch {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 6px 14px;
-    font-size: 13px;
-    border-radius: 4px;
-    border: 1px solid #ddd;
-    background: #fff;
-    color: #555;
-    cursor: pointer;
-    transition: all 0.2s;
-}
-.btn-batch:hover {
-    opacity: 0.85;
-}
-.btn-batch-show {
-    border-color: #b7eb8f;
-    color: #389e0d;
-    background: #f0fff0;
-}
-.btn-batch-hide {
-    border-color: #ffd591;
-    color: #d48806;
-    background: #fffbe6;
-}
-.btn-batch-delete {
-    border-color: #ffccc7;
-    color: #cf1322;
-    background: #fff2f0;
 }
 .batch-hint {
     font-size: 12px;

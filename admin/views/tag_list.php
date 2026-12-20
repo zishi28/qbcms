@@ -250,38 +250,6 @@ if (!function_exists('tag_page_url')) {
 .btn-danger-mini { color: #ff4d4f; border-color: #ffccc7; }
 .btn-danger-mini:hover { background: #fff2f0; }
 
-.btn-batch {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 6px 14px;
-    font-size: 13px;
-    border-radius: 4px;
-    border: 1px solid #ddd;
-    background: #fff;
-    color: #555;
-    cursor: pointer;
-    transition: all 0.2s;
-}
-.btn-batch:hover {
-    opacity: 0.85;
-}
-.btn-batch-show {
-    border-color: #b7eb8f;
-    color: #389e0d;
-    background: #f0fff0;
-}
-.btn-batch-hide {
-    border-color: #ffd591;
-    color: #d48806;
-    background: #fffbe6;
-}
-.btn-batch-delete {
-    border-color: #ffccc7;
-    color: #cf1322;
-    background: #fff2f0;
-}
-
 .td-actions { white-space: nowrap; }
 
 /* 合并面板 */

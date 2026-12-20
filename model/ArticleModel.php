@@ -162,7 +162,7 @@ if ($keyword !== '' && $keyword !== null) {
             $where .= ' AND category_id = ?';
             $params[] = $cid;
         }
-        return $this->find($where, $params, 'id, title');
+        return $this->find($where, $params, 'id, title, alias');
     }
 
     /**
@@ -175,6 +175,6 @@ if ($keyword !== '' && $keyword !== null) {
             $where .= ' AND category_id = ?';
             $params[] = $cid;
         }
-        return $this->find($where, $params, 'id, title');
+        return $this->find($where, $params, 'id, title, alias');
     }
 }

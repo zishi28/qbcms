@@ -401,8 +401,15 @@ class Router
             Manifest::RESERVED_SEGMENTS
         ));
         $firstSeg = explode('/', $path)[0];
-        if (!in_array($firstSeg, $reserved) && preg_match('#^([a-zA-Z0-9-]+)(?:/([0-9]+)(?:[.]html)?|/page-([0-9]+))?/?$#', $path, $m)) {
+        if (!in_array($firstSeg, $reserved) && preg_match('#^([a-zA-Z0-9-]+)(?:/([a-zA-Z0-9-]+)(?:[.]html)?)?/?$#', $path, $m)) {
             $alias = $m[1];
+            $seg2  = isset($m[2]) ? $m[2] : '';
+            // 分页段 /cat/page-N：沿用原列表分页逻辑，先于 slug 判断剔除
+            $pageNo = 0;
+            if ($seg2 !== '' && preg_match('/^page-([0-9]+)$/', $seg2, $pm)) {
+                $pageNo = (int)$pm[1];
+                $seg2 = '';
+            }
             // 查库确认为有效栏目别名，并按栏目绑定的内容模型决定控制器
             try {
                 $db = Database::getInstance();
@@ -413,8 +420,60 @@ class Router
                 );
                 if ($cat) {
                     $catModel = isset($cat['model']) ? strtolower(trim((string)$cat['model'])) : '';
-                    if (!empty($m[2])) {
-                        $_GET['id'] = $m[2];
+                    if ($seg2 !== '') {
+                        if (ctype_digit($seg2)) {
+                            $articleId = (int)$seg2;
+                            // v1.12.0 C 批：开关开启且文章有当前 slug 时，数字地址 301 到规范 slug 地址。
+                            // 静态生成（_static_generate）跳过，避免内部按 ID capture 被跳转打断。
+                            $enabled = function_exists('article_alias_enabled') && article_alias_enabled();
+                            if ($enabled && empty($_GET['_static_generate'])
+                                && ($catModel === '' || $catModel === 'article')) {
+                                // 只跳已发布且确属本栏目的文章：草稿/删除/跨栏目访问不产生规范地址跳转，
+                                // 避免把 /错误栏目/5.html 301 到同样 404 的 /错误栏目/slug.html
+                                $slugRow = Database::getInstance()->fetch(
+                                    'SELECT alias FROM ' . Database::getInstance()->table('articles')
+                                    . ' WHERE id = ? AND category_id = ? AND status = 1'
+                                    . ' AND alias IS NOT NULL AND alias != ? LIMIT 1',
+                                    [$articleId, (int)$cat['id'], '']
+                                );
+                                if ($slugRow && !empty($slugRow['alias'])) {
+                                    return ['redirect' => '/' . $alias . '/' . rawurlencode($slugRow['alias']) . '.html'];
+                                }
+                            }
+                        } else {
+                            // v1.12.0 非数字段：栏目归属不符或非文章模型 → 404，不落入宽泛路由
+                            if ($catModel !== '' && $catModel !== 'article') {
+                                return null;
+                            }
+                            $hit = (new ArticleSlug())->resolve((int)$cat['id'], $seg2);
+                            if (!$hit) {
+                                return null;
+                            }
+                            $enabled = function_exists('article_alias_enabled') && article_alias_enabled();
+                            // 历史别名可能产生于换栏目之前：跳转目标取文章当前栏目别名，而不是请求里的旧栏目
+                            $hitCatAlias = $alias;
+                            if (!empty($hit['category_id'])) {
+                                $currentCatAlias = function_exists('article_category_alias')
+                                    ? article_category_alias((int)$hit['category_id']) : '';
+                                if ($currentCatAlias !== '') {
+                                    $hitCatAlias = $currentCatAlias;
+                                }
+                            }
+                            // 当前 slug 且开关开启 → 200；历史 slug 或开关关闭 → 301 规范地址
+                            if ($hit['kind'] === 'current' && $enabled) {
+                                $articleId = (int)$hit['id'];
+                            } else {
+                                $numericUrl = function_exists('url_rewrite_enabled') && url_rewrite_enabled()
+                                    ? '/' . $hitCatAlias . '/' . (int)$hit['id'] . '.html'
+                                    : '/index.php?c=Article&a=index&id=' . (int)$hit['id'];
+                                // 换栏目（moved）或是历史别名：开关开启时都 301 到文章当前栏目下的规范地址
+                                if ($enabled && $hit['kind'] !== 'current' && !empty($hit['alias'])) {
+                                    return ['redirect' => '/' . $hitCatAlias . '/' . rawurlencode($hit['alias']) . '.html'];
+                                }
+                                return ['redirect' => $numericUrl];
+                            }
+                        }
+                        $_GET['id'] = $articleId;
                         if ($catModel !== '' && $catModel !== 'article') {
                             $_GET['name'] = $catModel;
                             // 栏目作用域：详情页据此校验内容归属（非本栏目内容返回 404）
@@ -426,8 +485,8 @@ class Router
                         return ['controller' => 'Article', 'action' => 'index'];
                     }
                     $_GET['id'] = $cat['id'];
-                    if (!empty($m[3])) {
-                        $_GET['page'] = $m[3];
+                    if ($pageNo > 0) {
+                        $_GET['page'] = $pageNo;
                     }
                     return ['controller' => 'List', 'action' => 'index'];
                 }
@@ -617,6 +676,20 @@ class Router
     {
         if ($target === '' || strpos($target, '/') !== 0) {
             return;
+        }
+        // v1.12.0 C 批：301 保留原始查询串，避免别名/数字互跳时丢失分页、来源等参数
+        $query = '';
+        if (!empty($_SERVER['QUERY_STRING'])) {
+            $query = (string)$_SERVER['QUERY_STRING'];
+        } elseif (!empty($_SERVER['REQUEST_URI']) && strpos($_SERVER['REQUEST_URI'], '?') !== false) {
+            $query = (string)parse_url($_SERVER['REQUEST_URI'], PHP_URL_QUERY);
+        }
+        if ($query !== '') {
+            if (strpos($target, '?') !== false) {
+                $target .= '&' . $query;
+            } else {
+                $target .= '?' . $query;
+            }
         }
         if (!headers_sent()) {
             header('Location: ' . $target, true, 301);

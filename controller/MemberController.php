@@ -391,6 +391,10 @@ protected function memberEntryAllowed($active) {
      */
     public function logout() {
         member_clear_session();
+        // 退出结果与登录态一样不可缓存，避免返回/刷新时命中旧的已登录响应
+        header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+        header('Pragma: no-cache');
+        header('Expires: 0');
         redirect('/');
     }
 
@@ -399,6 +403,12 @@ protected function memberEntryAllowed($active) {
      * 返回 JSON：{ isLoggedIn: true/false, displayName: '...', dashboardUrl: '...', profileUrl: '...', logoutUrl: '...' }
      */
     public function apiStatus() {
+        // 会员状态随会话变化，同一 URL 内容因人而异：禁止浏览器与中间层缓存，
+        // 否则退出后静态页补偿脚本仍拿到旧的 isLoggedIn=true，表现为「退出没反应」。
+        header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+        header('Pragma: no-cache');
+        header('Expires: 0');
+        header('Vary: Cookie');
         if (member_is_logged_in()) {
             $member = member_current();
             $this->json([

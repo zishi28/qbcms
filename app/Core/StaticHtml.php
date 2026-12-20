@@ -508,15 +508,17 @@ class StaticHtml
     /**
      * 按文章增量更新（文章发布/编辑/删除/换栏目时调用）
      *
-     * 文章产物落在所属栏目别名目录（{alias}/{id}.html），因此「旧栏目」信息必须在
-     * 记录被改掉或删除之前由调用方取得并透传，否则旧目录里的旧文件会残留成
-     * 可访问的重复内容。
+     * 文章产物落在所属栏目别名目录（{alias}/{id}.html 或启用别名后的 {alias}/{slug}.html），
+     * 因此「旧栏目」「旧别名」必须在记录被改掉或删除之前由调用方取得并透传，
+     * 否则旧目录/旧 slug 里的文件会残留成可访问的重复内容，甚至绕过 301。
      *
      * @param int    $articleId 文章 ID
      * @param string $action     publish|edit|delete|draft
      * @param array  $context    可选上下文：
      *                           ['category_id' => int]     文章当前（删除时=删除前）所属栏目
      *                           ['old_category_id' => int] 换栏目前的旧栏目
+     *                           ['alias' => string]        文章当前别名（删除时记录已出库，需透传）
+     *                           ['old_alias' => string]    改名前的旧别名（编辑时库里已是新值，需透传）
      */
     public function refreshArticle($articleId, $action = 'publish', $context = [])
     {
@@ -527,29 +529,48 @@ class StaticHtml
             return ['ok' => 0, 'fail' => 0, 'errors' => []];
         }
 
-        // 所属栏目：删除后记录已出库，调用方须把删除前的 category_id 传入 context；
+        // 所属栏目与文章别名：删除后记录已出库，调用方须把删除前的 category_id / alias 传入 context；
         // 未传入时才回库查询（发布/编辑场景记录仍在）。
-        if (array_key_exists('category_id', $context)) {
-            $catId = (int)$context['category_id'];
+        if (array_key_exists('category_id', $context) || array_key_exists('alias', $context)) {
+            $catId      = (int)($context['category_id'] ?? 0);
+            $articleAlias = (string)($context['alias'] ?? '');
+            if ($catId <= 0) {
+                $row = $this->db->fetch(
+                    "SELECT category_id FROM " . $this->db->table('articles') . " WHERE id = ?",
+                    [$articleId]
+                );
+                $catId = $row ? (int)$row['category_id'] : 0;
+            }
         } else {
             $article = $this->db->fetch(
-                "SELECT category_id FROM " . $this->db->table('articles') . " WHERE id = ?",
+                "SELECT category_id, alias FROM " . $this->db->table('articles') . " WHERE id = ?",
                 [$articleId]
             );
-            $catId = $article ? (int)$article['category_id'] : 0;
+            $catId        = $article ? (int)$article['category_id'] : 0;
+            $articleAlias = $article ? (string)($article['alias'] ?? '') : '';
         }
         $alias = $this->articleCategoryAlias($catId);
 
-        // 换栏目：旧栏目目录里的旧文件必须清掉（否则旧 URL 仍能打开同一篇，形成重复内容）
-        $oldCatId = isset($context['old_category_id']) ? (int)$context['old_category_id'] : 0;
-        $oldAlias = $oldCatId > 0 ? $this->articleCategoryAlias($oldCatId) : '';
+        // v1.12.0 D 批：旧 slug 产物清理。
+        // 改名（old_alias）或换栏目（old_category_id）时，旧文件名在当前库里已取不到，
+        // 必须用调用方透传的旧值定位；未传旧别名时退化为用数据库当前别名（同值删除无害）。
+        $oldCatId   = isset($context['old_category_id']) ? (int)$context['old_category_id'] : 0;
+        $oldAlias   = $oldCatId > 0 ? $this->articleCategoryAlias($oldCatId) : '';
+        $oldSlug    = array_key_exists('old_alias', $context)
+            ? (string)$context['old_alias']
+            : $articleAlias;
         if ($oldCatId > 0 && $oldCatId !== $catId) {
-            $this->deleteArticleFile($articleId, $oldAlias);
+            // 换栏目：旧栏目目录下的数字与旧 slug 产物一并清理
+            $this->deleteArticleFile($articleId, $oldAlias, $oldSlug);
+        } elseif (isset($context['old_alias'])
+            && (string)$context['old_alias'] !== $articleAlias) {
+            // 同栏目改名：只清旧 slug 产物（当前 slug 产物由 generateArticle 负责）
+            $this->deleteArticleFile($articleId, $alias, $oldSlug);
         }
 
         if ($action === 'delete' || $action === 'draft') {
-            // 删除或转为草稿：移除文章静态文件（草稿不对外），并刷新所属栏目页与首页
-            $this->deleteArticleFile($articleId, $alias);
+            // 删除或转为草稿：移除所有产物（数字 + 当前 slug），并刷新所属栏目页与首页
+            $this->deleteArticleFile($articleId, $alias, $articleAlias);
             $refreshCat = $catId > 0 ? $catId : $oldCatId;
             if ($refreshCat > 0) {
                 return $this->generateCategory($refreshCat);
@@ -558,14 +579,8 @@ class StaticHtml
         }
 
         // publish / edit：生成该文章 + 刷新所属栏目 + 刷新首页
+        // generateArticle 内部按规范段命名并清理数字/另一形态竞争文件，无需在此重复删 legacy
         $ok = $this->generateArticle($articleId);
-        // 切到别名目录后，旧 article/{id}.html 不得残留（否则旧地址继续输出旧页面）
-        if ($alias !== '') {
-            $legacy = $this->baseDir . '/article/' . $articleId . '.html';
-            if (is_file($legacy)) {
-                @unlink($legacy);
-            }
-        }
         // 换栏目：源栏目分页/总数也会变，一并刷新（避免旧栏目页仍列着已迁走的文章）
         if ($oldCatId > 0 && $oldCatId !== $catId) {
             $this->generateCategory($oldCatId);
@@ -824,6 +839,22 @@ class StaticHtml
             return $result;
         }
 
+        // v1.12.0 修复：入口型栏目不生成列表静态页。
+        // 前台 List@index 对这类栏目会发 301 并 exit（topic→专题地址、guestbook→留言板、
+        // page 且 page_id>0→已绑定单页）。静态化走 captureToFile 直接调用前台控制器，
+        // 这些 Location + exit 会终止整个生成进程，并把后台页面重定向到 /topic/ 等目标地址
+        // （实测：一键生成停在栏目 5「专题内容」并跳 /topic/，后续文章/单页/专题全未生成）。
+        // 这类栏目的静态产物由 rebuildAll 专用步骤产出（专题列表/详情、留言板、单页），
+        // 此处跳过；顺带清掉历史残留的 legacy list 文件，避免静态优先命中绕过前台 301。
+        // 与 C 批 Router 对 _static_generate 的跳过口径一致：静态化内部不触发跳转型 action。
+        $entryModel  = strtolower(trim((string)($cat['model'] ?? '')));
+        $isEntryOnly = ($entryModel === 'topic' || $entryModel === 'guestbook'
+            || ($entryModel === 'page' && (int)($cat['page_id'] ?? 0) > 0));
+        if ($isEntryOnly) {
+            $this->deleteCategoryFile($catId, '');
+            return $result;
+        }
+
         // 1. 计算该栏目下文章总数，决定分页数
         $total = (int)$this->db->fetchColumn(
             "SELECT COUNT(*) FROM " . $this->db->table('articles') . " WHERE category_id = ? AND status = 1",
@@ -880,6 +911,61 @@ class StaticHtml
     }
 
     /**
+     * v1.12.0 D 批：取得文章静态产物的「规范段」与「清理段」。
+     *
+     * 开关开启且文章有合法别名时，规范段 = slug（产物 {alias}/{slug}.html，
+     * 与出链 article_url() 规范地址一致）；否则规范段 = 数字 id（保持旧行为）。
+     * 无论哪种模式，数字段与当前 slug 段都列入清理集：
+     *   - 用 slug 生成时必须删掉数字文件，否则 web.config/.htaccess 的静态优先命中
+     *     会让数字地址直接 200，绕过 C 批的数字→slug 301；
+     *   - 开关关闭/无 slug 时必须删掉 slug 文件，否则旧 slug 静态页绕过「关闭后 301 到数字」。
+     * 历史别名不生成静态文件（仅动态 Router 做 301），故不在此列。
+     *
+     * @param int    $articleId
+     * @param string $alias      所属栏目别名（已校验可承载）
+     * @param string $articleSlug 文章当前别名（原始值，内部归一化校验）
+     * @return array{segment:string, file:string, uri:string, cleanup:string[]}
+     */
+    private function articleStaticPlan($articleId, $alias, $articleSlug)
+    {
+        $idSeg = (string)(int)$articleId;
+        // 合法 slug 无条件计算（仅用于「清理」），与开关无关：关闭开关后重新生成数字产物时，
+        // 仍须删掉此前遗留的 slug 文件，否则该文件被静态优先命中、绕过「关闭后 301 到数字」。
+        $slug = '';
+        if (class_exists('\\qbcms\\Core\\ArticleSlug')) {
+            $slug = (string)(new \qbcms\Core\ArticleSlug())->normalize($articleSlug);
+        }
+        $dirPrefix   = $alias !== '' ? $alias : 'article';
+        $numericFile = $this->baseDir . '/' . $dirPrefix . '/' . $idSeg . '.html';
+        $slugFile    = $slug !== '' ? $this->baseDir . '/' . $dirPrefix . '/' . $slug . '.html' : '';
+
+        // 清理集：数字文件 + 当前 slug 文件 + legacy article 目录（别名目录下时）
+        $cleanup = [$numericFile];
+        if ($slugFile !== '') {
+            $cleanup[] = $slugFile;
+        }
+        if ($alias !== '') {
+            $cleanup[] = $this->baseDir . '/article/' . $idSeg . '.html';
+        }
+
+        // 「用谁当规范文件名」才看开关：开启且有 slug 用 slug，否则用数字。
+        $useSlug = $slug !== ''
+            && function_exists('article_alias_enabled') && article_alias_enabled();
+        if ($useSlug) {
+            $segment = $slug;
+            $file    = $slugFile;
+            $uri     = '/' . $alias . '/' . $slug . '.html';
+        } else {
+            $segment = $idSeg;
+            $file    = $numericFile;
+            $uri     = $alias !== ''
+                ? '/' . $alias . '/' . $idSeg . '.html'
+                : '/article/' . $idSeg;
+        }
+        return ['segment' => $segment, 'file' => $file, 'uri' => $uri, 'cleanup' => $cleanup];
+    }
+
+    /**
      * 生成单篇文章静态文件
      * @param int $articleId 文章 ID
      * @return bool
@@ -887,37 +973,55 @@ class StaticHtml
     public function generateArticle($articleId)
     {
         // 仅已发布文章生成静态页；草稿/隐藏文章不渲染（避免触发前台 404 exit）
-        // 必须一并取 category_id：产物路径由所属栏目别名决定（{alias}/{id}.html）
+        // 必须一并取 category_id 与 alias：产物路径由所属栏目别名 + 文章别名共同决定
         $exists = $this->db->fetch(
-            "SELECT status, category_id FROM " . $this->db->table('articles') . " WHERE id = ?",
+            "SELECT status, category_id, alias FROM " . $this->db->table('articles') . " WHERE id = ?",
             [$articleId]
         );
         if (!$exists || (int)$exists['status'] !== 1) {
             return false;
         }
-        // 产物落在栏目别名目录：/{栏目别名}/{id}.html，与前台规范地址一致；
         // 栏目无可承载别名（空/非法/与模型基址同名）时回退 article/{id}.html，保持旧站行为
         $catId = (int)($exists['category_id'] ?? 0);
         $alias = $this->articleCategoryAlias($catId);
-        if ($alias !== '') {
-            $file = $this->baseDir . '/' . $alias . '/' . $articleId . '.html';
-            return $this->captureToFile('/' . $alias . '/' . $articleId . '.html', 'Article', 'index', ['id' => $articleId], $file);
+        $plan  = $this->articleStaticPlan($articleId, $alias, (string)($exists['alias'] ?? ''));
+
+        // 通过统一入口渲染：capture 仍按文章 ID 取内容（不依赖外部 URL 可达），
+        // 仅把 REQUEST_URI 设为规范地址，使页面内 canonical / 相对链接口径一致。
+        $ok = $this->captureToFile($plan['uri'], 'Article', 'index', ['id' => $articleId], $plan['file']);
+
+        // 生成成功后清理竞争产物：数字文件/另一形态文件不得残留，避免静态优先命中绕过 301。
+        // 注意：清理「当前规范文件以外的」路径，保留刚生成的 $plan['file']。
+        if ($ok) {
+            foreach ($plan['cleanup'] as $dead) {
+                if ($dead !== $plan['file'] && is_file($dead)) {
+                    @unlink($dead);
+                }
+            }
         }
-        $file = $this->baseDir . '/article/' . $articleId . '.html';
-        return $this->captureToFile('/article/' . $articleId, 'Article', 'index', ['id' => $articleId], $file);
+        return $ok;
     }
 
     /**
-     * 删除单篇文章静态文件（别名目录与旧 article 目录一并清理）
+     * 删除单篇文章静态文件（数字产物、别名产物与旧 article 目录一并清理）
      * @param int    $articleId
-     * @param string $alias 文章所属栏目别名（为空时只清旧目录）
+     * @param string $alias       文章所属栏目别名（为空时只清 article/ 旧目录）
+     * @param string $articleSlug 文章当前别名（可选；传入时连同 slug 产物一并清理）
      */
-    public function deleteArticleFile($articleId, $alias = '')
+    public function deleteArticleFile($articleId, $alias = '', $articleSlug = '')
     {
         @unlink($this->baseDir . '/article/' . $articleId . '.html');
         $alias = trim((string)$alias);
         if ($alias !== '' && preg_match('/^[A-Za-z0-9_-]+$/', $alias)) {
             @unlink($this->baseDir . '/' . $alias . '/' . $articleId . '.html');
+            // 当前 slug 产物（若可解析为合法 slug）
+            $slug = '';
+            if (class_exists('\\qbcms\\Core\\ArticleSlug')) {
+                $slug = (string)(new \qbcms\Core\ArticleSlug())->normalize($articleSlug);
+            }
+            if ($slug !== '') {
+                @unlink($this->baseDir . '/' . $alias . '/' . $slug . '.html');
+            }
         }
     }
 
@@ -1235,6 +1339,16 @@ class StaticHtml
         $bakServer = $_SERVER;
         $bakUri    = $_SERVER['REQUEST_URI'] ?? '';
         $bakScript = $_SERVER['SCRIPT_NAME'] ?? '';
+
+        // 每个静态页独立渲染：清掉上一页遗留的模板覆盖，避免栏目模板串到后续页面。
+        // 实测：一键生成先渲染过视频栏目后，/job/（招聘模型列表）继承了 video_list，
+        // 招聘数据没有封面字段，于是输出一排 <img src=""> 的空图卡片。
+        if (class_exists('\\controller\\ContentController')) {
+            \controller\ContentController::$templateOverride = null;
+        }
+        if (class_exists('\\controller\\PageController')) {
+            \controller\PageController::$templateOverride = null;
+        }
 
         // 模拟请求环境
         $_GET = array_merge(['c' => $ctrlName, 'a' => $action], $params);

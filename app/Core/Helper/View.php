@@ -58,6 +58,27 @@ function url_rewrite_enabled() {
 }
 
 /**
+ * 文章别名功能开关（v1.12.0）
+ * 取值：站点设置 article_alias_enabled（'1' 开 / '0' 关），缺省关闭。
+ * 单请求内静态缓存，保存设置后由 clear_site_config() 重载机制刷新。
+ * 注意：只控制「新出链」与「新填写」；解析服务常驻，关闭后已有 slug 仍可解析。
+ *
+ * @return bool
+ */
+function article_alias_enabled() {
+    static $enabled = null;
+    if ($enabled !== null) {
+        return $enabled;
+    }
+    $setting = '';
+    if (function_exists('site_config')) {
+        $setting = (string)site_config('article_alias_enabled', '0');
+    }
+    $enabled = ($setting === '1');
+    return $enabled;
+}
+
+/**
  * 静态 HTML 是否可用于当前请求
  *
  * 方案 A：完全动态模式下静态化一律视为关闭（不改站点已存的开关值，只在判断处联动），
@@ -285,20 +306,45 @@ function category_url($cat) {
  */
 function article_url($id, $alias = '') {
     $base = SITE_URL ?: '';
+    $slug = '';
+    $catAlias = $alias;
+    // 第一参数允许传文章数组（含 id / alias / category_alias），保持旧 int 调用兼容
+    if (is_array($id)) {
+        $row = $id;
+        $id = (int)($row['id'] ?? 0);
+        if ($catAlias === '' && isset($row['category_alias'])) {
+            $catAlias = (string)$row['category_alias'];
+        }
+        if (isset($row['alias'])) {
+            $slug = (string)$row['alias'];
+        }
+    }
     $id = (int)$id;
 
     // 完全动态模式：统一回退到查询串地址（不再依赖栏目别名）
     if (!url_rewrite_enabled()) {
-        return $base . '/index.php?c=Article&a=index&id=' . $id;
+        return apply_filter('article.url', $base . '/index.php?c=Article&a=index&id=' . $id, $id, $catAlias);
     }
 
-    if ($alias === '') {
-        $alias = article_category_alias($id);
+    // 栏目别名或文章别名缺失时，按 id 一次 JOIN 同时取两个 alias（共享缓存，防 N+1）
+    if ($catAlias === '' || $slug === '') {
+        $parts = article_url_parts($id);
+        if ($catAlias === '') {
+            $catAlias = $parts['category'];
+        }
+        if ($slug === '') {
+            $slug = $parts['slug'];
+        }
     }
-    if ($alias !== '') {
-        return $base . '/' . $alias . '/' . $id . '.html';
+
+    // v1.12.0：开关开启且文章有 slug 时输出语义化地址，否则维持原数字地址
+    $segment = (article_alias_enabled() && $slug !== '') ? $slug : (string)$id;
+    if ($catAlias !== '') {
+        $url = $base . '/' . $catAlias . '/' . $segment . '.html';
+    } else {
+        $url = $base . '/article-' . $segment . '.html';
     }
-    return $base . '/article-' . $id . '.html';
+    return apply_filter('article.url', $url, $id, $catAlias);
 }
 /**
  * 生成单页链接
@@ -601,29 +647,39 @@ function get_category_alias($id) {
  * @return string 栏目别名（无则空字符串）
  */
 function article_category_alias($id) {
+    return article_url_parts($id)['category'];
+}
+
+/**
+ * 单篇文章的 URL 要素：栏目别名 + 文章别名，一次 JOIN 取出并进程内缓存。
+ * article_url() / article_category_alias() 共用，避免出链逐行重复查库（防 N+1）。
+ * @return array{category:string, slug:string}
+ */
+function article_url_parts($id) {
     static $cache = [];
     $id = (int)$id;
     if ($id <= 0) {
-        return '';
+        return ['category' => '', 'slug' => ''];
     }
     if (array_key_exists($id, $cache)) {
         return $cache[$id];
     }
-    $alias = '';
+    $parts = ['category' => '', 'slug' => ''];
     try {
         $db = \qbcms\Core\Database::getInstance();
         $row = $db->fetch(
-            "SELECT c.alias AS calias FROM " . $db->table('articles') . " a"
+            "SELECT c.alias AS calias, a.alias AS aalias FROM " . $db->table('articles') . " a"
             . " LEFT JOIN " . $db->table('categories') . " c ON c.id = a.category_id"
             . " WHERE a.id = ? LIMIT 1",
             [$id]
         );
-        if (is_array($row) && isset($row['calias'])) {
-            $alias = (string)$row['calias'];
+        if (is_array($row)) {
+            $parts['category'] = (string)($row['calias'] ?? '');
+            $parts['slug']     = (string)($row['aalias'] ?? '');
         }
     } catch (\Exception $e) {}
-    $cache[$id] = $alias;
-    return $alias;
+    $cache[$id] = $parts;
+    return $parts;
 }
 /**
  * 从数据库缓存中获取专题别名

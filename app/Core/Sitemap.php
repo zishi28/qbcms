@@ -203,13 +203,13 @@ class Sitemap
             $catTable = $db->table('categories');
             $artWhere = 'status = 1 AND (category_id IS NULL OR category_id = 0 OR category_id IN ('
                 . 'SELECT id FROM ' . $catTable . ' WHERE status = 1))';
-            foreach (self::fetchAll($db, 'articles', 'id, create_time, update_time', $artWhere, 'id DESC') as $art) {
+            foreach (self::fetchAll($db, 'articles', 'id, alias, create_time, update_time', $artWhere, 'id DESC') as $art) {
                 $id = (int)$art['id'];
                 if ($id <= 0) {
                     continue;
                 }
                 $urls[] = [
-                    'loc'        => self::abs(article_url($id)),
+                    'loc'        => self::abs(article_url($art)),
                     'lastmod'    => self::rowLastmod($art),
                     'changefreq' => 'monthly',
                     'priority'   => '0.7',

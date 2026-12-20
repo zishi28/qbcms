@@ -203,8 +203,11 @@ Log::record('article', 'delete', $id, $article['title'] ?? '');
 
                 if (html_static_auto_enabled()) {
                     $sh = new \qbcms\Core\StaticHtml();
-                    // 记录已删除，栏目必须在出库前透传，否则别名目录里的旧产物清不掉
-                    $sh->refreshArticle($id, 'delete', ['category_id' => (int)($article['category_id'] ?? 0)]);
+                    // 记录已删除，栏目与别名必须在出库前透传，否则数字/slug 产物清不掉
+                    $sh->refreshArticle($id, 'delete', [
+                        'category_id' => (int)($article['category_id'] ?? 0),
+                        'alias'       => (string)($article['alias'] ?? ''),
+                    ]);
                 }
             }
         }
@@ -405,7 +408,7 @@ public function batchFlag() {
         $skipped = 0;
 
         foreach ($ids as $id) {
-            $article = $articleModel->findById($id, 'id,title,category_id');
+            $article = $articleModel->findById($id, 'id,title,category_id,alias');
             // 文章不存在或已在目标栏目：跳过，不计入移动数
             if (!$article || (int)$article['category_id'] === $targetCid) {
                 $skipped++;
@@ -424,6 +427,8 @@ public function batchFlag() {
                 $sh->refreshArticle($id, 'edit', [
                     'category_id'     => $targetCid,
                     'old_category_id' => (int)($article['category_id'] ?? 0),
+                    'alias'           => (string)($article['alias'] ?? ''),
+                    'old_alias'       => (string)($article['alias'] ?? ''),
                 ]);
             }
             $moved++;
@@ -479,8 +484,11 @@ public function batchFlag() {
 // 静态 HTML 更新
         if (html_static_auto_enabled()) {
             $sh = new \qbcms\Core\StaticHtml();
-            // 记录已删除，栏目必须在出库前透传，否则别名目录里的旧产物清不掉
-            $sh->refreshArticle($id, 'delete', ['category_id' => (int)($article['category_id'] ?? 0)]);
+            // 记录已删除，栏目与别名必须在出库前透传，否则数字/slug 产物清不掉
+            $sh->refreshArticle($id, 'delete', [
+                'category_id' => (int)($article['category_id'] ?? 0),
+                'alias'       => (string)($article['alias'] ?? ''),
+            ]);
         }
 
         // 文章变化会影响首页/栏目页模板缓存，必须同步清除
@@ -530,6 +538,18 @@ public function batchFlag() {
         $memberOnly  = (int)input('member_only', 0, 'post');
         $publishTimeStr = input('publish_time', '', 'post');
         $tagsInput   = input('tags', '', 'post');
+        $rawAlias    = input('alias', '', 'post'); // v1.12.0 文章 URL 别名
+
+        // v1.12.0 别名归一化与查重：同文章当前值幂等通过；空值合法（表示清除别名）
+        $slugSvc = new \qbcms\Core\ArticleSlug();
+        // 库未升级时 save() 会安全降级不写库：有填写时在保存后提示，避免「保存成功但别名丢失」
+        $aliasSchemaWarn = (!$slugSvc->schemaReady() && trim((string)$rawAlias) !== '');
+        $newAlias = $slugSvc->normalize($rawAlias);
+        if ($newAlias !== null && !$slugSvc->validateUnique($newAlias, $id)) {
+            $err = urlencode('URL 别名已被其他文章占用，请更换');
+            $url = $id > 0 ? admin_url('Article', 'edit', ['id' => $id]) : admin_url('Article', 'create');
+            redirect($url . '&error=' . $err);
+        }
 
         // 置顶/推荐以独立字段为准，兼容旧 type 属性并位运算合并（1=置顶，2=推荐）
         $isTop = $isTop ? 1 : 0;
@@ -608,16 +628,33 @@ public function batchFlag() {
         $tagNames = array_filter(array_map('trim', explode(',', $tagsInput)));
 
 if ($id > 0) {
-            // 换栏目场景：先取原归属，静态刷新据此清理旧栏目别名目录里的旧文件
-            $beforeRow     = $this->model('Article')->findById($id, 'id,category_id');
+            // 换栏目/改名场景：先取原归属与原别名，静态刷新据此清理旧栏目目录/旧 slug 产物
+            $beforeRow     = $this->model('Article')->findById($id, 'id,category_id,alias');
             $oldCategoryId = $beforeRow ? (int)$beforeRow['category_id'] : 0;
+            $oldAlias      = $beforeRow ? (string)($beforeRow['alias'] ?? '') : '';
 
             // Filter：编辑前允许插件修改数据
             $data = apply_filter('article.before_edit', $data, $id);
 
             $data['update_time'] = time();
             $articleModel = $this->model('Article');
-            $articleModel->updateById($id, $data);
+            // v1.12.0：文章写入与别名保存同一事务；ArticleSlug::save 检测外层事务后不重复开启
+            $pdo = \qbcms\Core\Database::getInstance()->getPdo();
+            $pdo->beginTransaction();
+            try {
+                $articleModel->updateById($id, $data);
+                $aliasResult = $slugSvc->save($id, $rawAlias);
+                if (!$aliasResult['ok']) {
+                    throw new \RuntimeException('alias_save_failed: ' . ($aliasResult['reason'] ?? ''));
+                }
+                $pdo->commit();
+            } catch (\Throwable $e) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                $err = urlencode('URL 别名保存失败（可能与其他文章冲突），请更换后重试');
+                redirect(admin_url('Article', 'edit', ['id' => $id]) . '&error=' . $err);
+            }
             // Sync tags
             $articleTagModel = $this->model('ArticleTag');
             $articleTagModel->setTagsForArticle($id, $tagNames);
@@ -632,13 +669,15 @@ if ($id > 0) {
                 $sh->refreshArticle($id, 'edit', [
                     'category_id'     => $categoryId,
                     'old_category_id' => $oldCategoryId,
+                    'alias'           => (string)($aliasResult['alias'] ?? ''),
+                    'old_alias'       => $oldAlias,
                 ]);
             }
 
             // 文章变化会影响首页/栏目页模板缓存，必须同步清除
             $this->clearTplCache();
 
-            redirect(admin_url('Article') . '&saved=1' . $this->hiddenCategoryWarn($catRow));
+            redirect(admin_url('Article') . '&saved=1' . $this->hiddenCategoryWarn($catRow) . ($aliasSchemaWarn ? '&alias_schema=1' : ''));
         } else {
             // Filter：创建前允许插件修改数据
             $data = apply_filter('article.before_create', $data);
@@ -647,7 +686,23 @@ if ($id > 0) {
             $data['update_time'] = time();
             $data['hits'] = 0;
             $articleModel = $this->model('Article');
-            $newId = $articleModel->insert($data);
+            // v1.12.0：文章写入与别名保存同一事务；新建先拿 newId 再存别名
+            $pdo = \qbcms\Core\Database::getInstance()->getPdo();
+            $pdo->beginTransaction();
+            try {
+                $newId = $articleModel->insert($data);
+                $aliasResult = $slugSvc->save((int)$newId, $rawAlias);
+                if (!$aliasResult['ok']) {
+                    throw new \RuntimeException('alias_save_failed: ' . ($aliasResult['reason'] ?? ''));
+                }
+                $pdo->commit();
+            } catch (\Throwable $e) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                $err = urlencode('URL 别名保存失败（可能与其他文章冲突），请更换后重试');
+                redirect(admin_url('Article', 'create') . '&error=' . $err);
+            }
             // Sync tags
             $articleTagModel = $this->model('ArticleTag');
             $articleTagModel->setTagsForArticle($newId, $tagNames);
@@ -665,7 +720,7 @@ if ($id > 0) {
             // 文章变化会影响首页/栏目页模板缓存，必须同步清除
             $this->clearTplCache();
 
-            redirect(admin_url('Article') . '&saved=1' . $this->hiddenCategoryWarn($catRow));
+            redirect(admin_url('Article') . '&saved=1' . $this->hiddenCategoryWarn($catRow) . ($aliasSchemaWarn ? '&alias_schema=1' : ''));
         }
     }
 }

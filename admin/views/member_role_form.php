@@ -7,6 +7,8 @@
  * @var array          $permMap        权限点映射 [key => name]
  * @var array          $selectedPerms  已选权限
  * @var bool           $isSuper        是否为全部权限
+ * @var array          $postableCats   可投稿栏目列表（栏目开关 && 模型开关）
+ * @var array          $selectedPostCats 该角色已授权的投稿栏目 ID
  * @var int            $defaultRoleId  系统设置里的注册默认角色 ID
  * @var array          $admin          管理员信息
  */
@@ -95,6 +97,70 @@ $isRegisterDefault = $isEdit && $roleId > 0 && $roleId === (int)($defaultRoleId 
                 </div>
             </div>
 
+            <div class="form-group">
+                <label>投稿栏目授权</label>
+                <p class="section-desc" style="font-size:12px;color:#999;margin:0 0 10px;">勾选该角色可投稿的栏目，角色下所有会员自动获得；保存后即时生效。个别会员额外栏目在「会员管理 → 编辑会员」中追加。</p>
+                <?php
+                $selectedIds = array_map('intval', (array)$selectedPostCats);
+                $catById = [];
+                foreach ($catTree as $c) {
+                    $catById[(int)$c['id']] = $c;
+                }
+                ?>
+                <div class="cat-picker">
+                    <div class="cat-chips" id="postCatChips">
+                        <?php foreach ($selectedIds as $sid): if (!isset($catById[$sid])) continue; ?>
+                        <span class="cat-chip" data-id="<?php echo (int)$sid; ?>">
+                            <span class="cat-chip-path" title="<?php echo e($catById[$sid]['path']); ?>"><?php echo e($catById[$sid]['path']); ?></span>
+                            <button type="button" class="cat-chip-x" onclick="catChipRemove(<?php echo (int)$sid; ?>)" title="移除">×</button>
+                        </span>
+                        <?php endforeach; ?>
+                        <span class="cat-empty" id="postCatEmpty"<?php echo empty($selectedIds) ? '' : ' style="display:none;"'; ?>>未选择栏目</span>
+                    </div>
+                    <button type="button" class="btn-cat-open" onclick="openCatPicker()">选择投稿栏目</button>
+                </div>
+
+                <div class="cat-modal" id="catPickerModal" aria-hidden="true">
+                    <div class="cat-modal-mask" onclick="closeCatPicker()"></div>
+                    <div class="cat-modal-box" role="dialog" aria-label="选择投稿栏目">
+                        <div class="cat-modal-head">
+                            <strong>选择投稿栏目</strong>
+                            <input type="text" id="catPickerSearch" placeholder="搜索栏目名称或路径…" oninput="catPickerFilter()" autocomplete="off">
+                            <button type="button" class="cat-modal-close" onclick="closeCatPicker()" aria-label="关闭">×</button>
+                        </div>
+                        <div class="cat-modal-tools">
+                            <label><input type="checkbox" id="catPickAll" onchange="catPickAllToggle(this)"> 全选可投稿栏目</label>
+                            <span class="cat-modal-tip">灰色为不可投稿：栏目停用 / 未开启会员投稿 / 所属模型不允许前台投稿</span>
+                        </div>
+                        <div class="cat-modal-list" id="catPickerList">
+                            <?php foreach ($catTree as $cat): ?>
+                            <label class="cat-row<?php echo $cat['postable'] ? '' : ' is-disabled'; ?>"
+                                   data-name="<?php echo e($cat['name']); ?>" data-path="<?php echo e($cat['path']); ?>"
+                                   style="padding-left:<?php echo 12 + (int)$cat['level'] * 22; ?>px;"
+                                   <?php echo $cat['postable'] ? '' : 'title="' . e($cat['reason']) . '"'; ?>>
+                                <?php if ($cat['postable']): ?>
+                                <input type="checkbox" name="post_cats[]" value="<?php echo (int)$cat['id']; ?>"
+                                       <?php echo in_array((int)$cat['id'], $selectedIds, true) ? 'checked' : ''; ?>
+                                       onchange="catChipSync()">
+                                <?php else: ?>
+                                <input type="checkbox" disabled>
+                                <?php endif; ?>
+                                <span class="cat-row-name"><?php echo e($cat['name']); ?></span>
+                                <?php if (!$cat['postable']): ?><span class="cat-row-reason"><?php echo e($cat['reason']); ?></span><?php endif; ?>
+                            </label>
+                            <?php endforeach; ?>
+                            <?php if (empty($catTree)): ?>
+                            <div class="cat-modal-empty">暂无栏目，请先在「栏目管理」中创建</div>
+                            <?php endif; ?>
+                        </div>
+                        <div class="cat-modal-foot">
+                            <span id="catPickCount">已选 0 项</span>
+                            <button type="button" class="btn" style="background:#1a73e8;" onclick="closeCatPicker()">完成</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <div class="form-actions">
                 <button type="submit" class="btn" style="background:#1a73e8;"><?php echo $isEdit ? '保存修改' : '创建角色'; ?></button>
                 <a href="<?php echo admin_url('MemberRole'); ?>" class="btn" style="background:#999;text-decoration:none;">取消</a>
@@ -117,9 +183,117 @@ function toggleAllPerms(checkbox) {
         grid.style.pointerEvents = 'auto';
     }
 }
+
+/* 投稿栏目弹窗：全栏目树展示，可投稿正常色、不可投稿置灰 */
+function openCatPicker() {
+    var m = document.getElementById('catPickerModal');
+    if (!m) return;
+    m.style.display = 'flex';
+    m.setAttribute('aria-hidden', 'false');
+    catChipSync();
+    var s = document.getElementById('catPickerSearch');
+    if (s) { s.value = ''; catPickerFilter(); s.focus(); }
+}
+function closeCatPicker() {
+    var m = document.getElementById('catPickerModal');
+    if (!m) return;
+    m.style.display = 'none';
+    m.setAttribute('aria-hidden', 'true');
+    catChipSync();
+}
+function catPickerFilter() {
+    var input = document.getElementById('catPickerSearch');
+    var q = (input && input.value ? input.value : '').trim().toLowerCase();
+    document.querySelectorAll('#catPickerList .cat-row').forEach(function (row) {
+        var hit = !q
+            || (row.getAttribute('data-name') || '').toLowerCase().indexOf(q) >= 0
+            || (row.getAttribute('data-path') || '').toLowerCase().indexOf(q) >= 0;
+        row.style.display = hit ? '' : 'none';
+    });
+}
+function catPickAllToggle(el) {
+    document.querySelectorAll('#catPickerList .cat-row:not(.is-disabled) input[type=checkbox]').forEach(function (cb) {
+        cb.checked = !!el.checked;
+    });
+    catChipSync();
+}
+function catChipSync() {
+    var chips = document.getElementById('postCatChips');
+    if (!chips) return;
+    var checked = [];
+    document.querySelectorAll('#catPickerList input[name="post_cats[]"]:checked').forEach(function (cb) {
+        checked.push(cb);
+    });
+    chips.querySelectorAll('.cat-chip').forEach(function (c) { c.remove(); });
+    checked.forEach(function (cb) {
+        var row = cb.closest('.cat-row');
+        var id = cb.value;
+        var path = row ? (row.getAttribute('data-path') || '') : id;
+        var chip = document.createElement('span');
+        chip.className = 'cat-chip';
+        chip.setAttribute('data-id', id);
+        var label = document.createElement('span');
+        label.className = 'cat-chip-path';
+        label.title = path;
+        label.textContent = path;
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cat-chip-x';
+        btn.title = '移除';
+        btn.textContent = '×';
+        btn.onclick = function () { catChipRemove(parseInt(id, 10)); };
+        chip.appendChild(label);
+        chip.appendChild(btn);
+        chips.appendChild(chip);
+    });
+    var empty = document.getElementById('postCatEmpty');
+    if (empty) empty.style.display = checked.length ? 'none' : '';
+    var cnt = document.getElementById('catPickCount');
+    if (cnt) cnt.textContent = '已选 ' + checked.length + ' 项';
+    var all = document.getElementById('catPickAll');
+    if (all) {
+        var boxes = document.querySelectorAll('#catPickerList .cat-row:not(.is-disabled) input[type=checkbox]');
+        var allChecked = boxes.length > 0;
+        boxes.forEach(function (cb) { if (!cb.checked) allChecked = false; });
+        all.checked = allChecked;
+    }
+}
+function catChipRemove(id) {
+    var cb = document.querySelector('#catPickerList input[name="post_cats[]"][value="' + id + '"]');
+    if (cb) cb.checked = false;
+    catChipSync();
+}
 </script>
 
 <style>
+/* 投稿栏目：已选标签 + 全栏目树弹窗 */
+.cat-picker { display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.cat-chips { flex: 1 1 420px; min-height: 38px; display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 8px; border: 1px solid #e0e0e0; border-radius: 4px; background: #fafafa; }
+.cat-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 3px 6px; background: #eef3ff; color: #1a4fa0; border: 1px solid #d6e2ff; border-radius: 3px; font-size: 12px; }
+.cat-chip-path { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat-chip-x { border: 0; background: transparent; color: #7a8fb8; cursor: pointer; font-size: 14px; line-height: 1; padding: 0 2px; }
+.cat-chip-x:hover { color: #cf1322; }
+.cat-empty { color: #bbb; font-size: 12px; padding: 4px 2px; }
+.btn-cat-open { height: 38px; padding: 0 14px; border: 1px solid #1a73e8; color: #1a73e8; background: #fff; border-radius: 4px; cursor: pointer; }
+.btn-cat-open:hover { background: #f3f7ff; }
+.cat-modal { display: none; position: fixed; inset: 0; z-index: 9998; align-items: center; justify-content: center; }
+.cat-modal-mask { position: absolute; inset: 0; background: rgba(0, 0, 0, .35); }
+.cat-modal-box { position: relative; width: 640px; max-width: calc(100vw - 32px); max-height: 80vh; display: flex; flex-direction: column; background: #fff; border-radius: 8px; box-shadow: 0 8px 30px rgba(0, 0, 0, .18); }
+.cat-modal-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+.cat-modal-head strong { font-size: 15px; white-space: nowrap; }
+.cat-modal-head input[type=text] { flex: 1; height: 32px; padding: 0 10px; border: 1px solid #ddd; border-radius: 4px; }
+.cat-modal-close { border: 0; background: transparent; font-size: 22px; line-height: 1; color: #999; cursor: pointer; }
+.cat-modal-tools { display: flex; justify-content: space-between; gap: 10px; padding: 8px 16px; border-bottom: 1px solid #f5f5f5; font-size: 12px; color: #666; }
+.cat-modal-tip { color: #aaa; }
+.cat-modal-list { flex: 1; overflow: auto; padding: 6px 0; }
+.cat-row { display: flex; align-items: center; gap: 8px; padding: 7px 12px 7px 0; cursor: pointer; font-size: 13px; }
+.cat-row:hover { background: #f7f9ff; }
+.cat-row.is-disabled { color: #b3b3b3; cursor: not-allowed; background: #fafafa; }
+.cat-row.is-disabled input { cursor: not-allowed; }
+.cat-row-reason { font-size: 11px; color: #888; background: #f2f2f2; border: 1px solid #e5e5e5; padding: 1px 5px; border-radius: 3px; }
+.cat-modal-empty { padding: 24px; text-align: center; color: #999; }
+.cat-modal-foot { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-top: 1px solid #f0f0f0; font-size: 13px; color: #666; }
+
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
 .page-header h2 { font-size: 20px; color: #333; margin-bottom: 4px; }
 .page-header .page-desc { font-size: 13px; color: #999; }

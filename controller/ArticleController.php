@@ -43,6 +43,19 @@ class ArticleController extends Controller
         $category = $catModel->findById($article['category_id']);
         $navCats = $catModel->getChildren(0);
 
+        // v1.12.0 C 批：注入文章级 canonical（绝对地址），覆盖本次渲染的 {qbcms:page_url}。
+        // 只作用于本次渲染，不改全局 page_url()，其他页面 canonical 保持 REQUEST_URI 原语义。
+        // 口径与出链一致：开关开且有 slug 用 slug，否则用数字地址，避免数字/别名各自 self-canonical。
+        try {
+            $slugSvc = new \qbcms\Core\ArticleSlug();
+            $catAlias = ($category && !empty($category['alias'])) ? (string)$category['alias'] : '';
+            $this->view->setCanonical($slugSvc->canonicalUrl(array_merge($article, [
+                'category_alias' => $catAlias,
+            ])));
+        } catch (\Throwable $e) {
+            // canonical 生成失败不应阻断正文渲染，保持原 REQUEST_URI 语义
+        }
+
         // 面包屑导航（HTML + JSON-LD）：可见标题可关闭/截断，结构化数据始终保留完整标题
         $breadcrumbParts = ['<a href="/">首页</a>'];
         $schemaItems = [['name' => '首页', 'url' => '/']];
@@ -78,9 +91,9 @@ class ArticleController extends Controller
         $article['date'] = format_time($article['create_time'], 'Y-m-d');
         $article['cat_name'] = $category ? $category['name'] : '';
         $article['cat_url'] = $category ? list_url($category['id']) : '';
-        $article['prev_url'] = $prev ? article_url($prev['id']) : '';
+        $article['prev_url'] = $prev ? article_url($prev) : '';
         $article['prev_title'] = $prev ? $prev['title'] : '';
-        $article['next_url'] = $next ? article_url($next['id']) : '';
+        $article['next_url'] = $next ? article_url($next) : '';
         $article['next_title'] = $next ? $next['title'] : '';
 
         // 获取所属专题信息

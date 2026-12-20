@@ -471,6 +471,11 @@ class SettingsController extends Controller
             $data['url_rewrite'] = (input('url_rewrite', '', 'post') === '1') ? '1' : '0';
         }
 
+        // 文章别名开关（v1.12.0）：仅在表单提交该字段时写入，缺省按关闭运行
+        if (array_key_exists('article_alias_enabled', $_POST)) {
+            $data['article_alias_enabled'] = (input('article_alias_enabled', '', 'post') === '1') ? '1' : '0';
+        }
+
         // SQLite 并发优化（WAL）：仅在表单提交了该字段时写入
         if (array_key_exists('sqlite_wal', $_POST)) {
             $data['sqlite_wal'] = (input('sqlite_wal', '', 'post') === '1') ? '1' : '0';

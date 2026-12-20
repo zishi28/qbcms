@@ -695,6 +695,43 @@ a:hover { color: #3a5ef0; text-decoration: underline; }
     margin-right: 8px;
 }
 .batch-form { display: inline; }
+/* 批量按钮（各列表页共用，不再逐页复制） */
+.btn-batch {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 14px;
+    font-size: 13px;
+    border-radius: 4px;
+    border: 1px solid #ddd;
+    background: #fff;
+    color: #555;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.btn-batch:hover {
+    opacity: 0.85;
+}
+.btn-batch-show {
+    border-color: #b7eb8f;
+    color: #389e0d;
+    background: #f0fff0;
+}
+.btn-batch-hide {
+    border-color: #ffd591;
+    color: #d48806;
+    background: #fffbe6;
+}
+.btn-batch-delete {
+    border-color: #ffccc7;
+    color: #cf1322;
+    background: #fff2f0;
+}
+.btn-batch-move {
+    border-color: #91d5ff;
+    color: #1890ff;
+    background: #e6f7ff;
+}
 
 /* 分页链接（page-link / page-info） */
 .pagination { align-items: center; }

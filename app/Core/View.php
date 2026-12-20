@@ -49,6 +49,8 @@ class View
     private $currentData = [];
     /** 分页 HTML（由标签解析器设置，供标签输出） */
     private $paginationHtml = '';
+    /** 文章级 canonical 覆盖（v1.12.0）：由前台文章控制器注入，仅本次渲染有效；不改全局 page_url() */
+    private $canonicalOverride = null;
 
     /** 片段（自定义内容）嵌套展开的最大层数：防御自引用与循环引用 */
     const MAX_FRAGMENT_DEPTH = 5;
@@ -64,6 +66,14 @@ class View
      */
     public function setPaginationHtml($html) {
         $this->paginationHtml = $html;
+    }
+
+    /**
+     * 设置本次渲染的 canonical 覆盖地址（v1.12.0 文章级）。
+     * 传入完整绝对 URL；仅影响本次 render 的 {qbcms:page_url}，渲染后自动清空。
+     */
+    public function setCanonical($url) {
+        $this->canonicalOverride = ($url === null || $url === '') ? null : (string)$url;
     }
 
     /**
@@ -686,6 +696,9 @@ if (!isset($data['nav_search_form'])) {
 if ($useCache && $cacheKey !== '') {
             $this->cacheOutput($cacheKey, $html);
         }
+
+        // 文章级 canonical 仅对本次渲染有效，渲染后清空，避免同实例后续渲染残留
+        $this->canonicalOverride = null;
 
         return $html;
     }
@@ -2162,7 +2175,9 @@ if ($useCache && $cacheKey !== '') {
             'site_email'              => $configs['site_email'] ?? '',
             'site_qq'                 => $configs['site_qq'] ?? '',
             'site_wechat'             => $configs['site_wechat'] ?? '',
-            'page_url'                => base_url() . ($_SERVER['REQUEST_URI'] ?? '/'),
+            'page_url'                => $this->canonicalOverride !== null
+                ? $this->canonicalOverride
+                : base_url() . ($_SERVER['REQUEST_URI'] ?? '/'),
             'contact_phone'           => $configs['contact_phone'] ?? '',
             'contact_address'         => $configs['contact_address'] ?? '',
             'contact_wechat_qrcode'   => $configs['contact_wechat_qrcode'] ?? '',
@@ -2332,8 +2347,12 @@ if ($useCache && $cacheKey !== '') {
      */
     public function renderMemberLinks() {
         $member = function_exists('member_current') ? member_current() : null;
-        $isLogged = !empty($member);
         $isStatic = !empty($this->currentData['is_static']) || !empty($_GET['_static_generate']);
+        // v1.12.0 修复：静态产物是全站共用的缓存，不能写入生成者本人的会员登录态。
+        // 旧实现在登录状态下手动生成静态页，会把「会员名 / 修改资料 / 退出」烤进 HTML，
+        // 所有访客都看到同一会员已登录（退出后首页仍显示该会员）。静态页统一输出游客
+        // 链接，登录态改由 footer 的 apiStatus 补偿脚本按访客自己的会话渲染。
+        $isLogged = $isStatic ? false : !empty($member);
 
         // 会员注册/登录开关
         $registerEnabled = (site_config('member_register', '1') === '1');

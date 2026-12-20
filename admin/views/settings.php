@@ -1443,6 +1443,31 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
                 </div>
             </div>
 
+<?php
+            // 文章别名开关（v1.12.0）：缺省关闭；只控制新出链与新填写，已有别名解析常驻
+            $__aliasOn = ((string)(isset($settings['article_alias_enabled']) ? $settings['article_alias_enabled'] : '0') === '1');
+            ?>
+            <div class="panel">
+                <div class="panel-header"><h3>文章别名（slug）</h3></div>
+                <div class="panel-body">
+                    <div class="form-group is-checkbox">
+                        <label>启用文章 URL 别名</label>
+                        <div class="checkbox-group">
+                            <label>
+                                <input type="hidden" name="article_alias_enabled" value="0">
+                                <input type="checkbox" name="article_alias_enabled" value="1"
+                                       <?php echo $__aliasOn ? 'checked' : ''; ?>>
+                                开启（文章可填英文别名，前台出链为 /{栏目别名}/{slug}.html）
+                            </label>
+                        </div>
+                        <div class="hint">
+                            关闭时新链接仍用文章 ID、文章表单不再写入别名；已保存的别名地址继续有效并跳转规范地址，不会产生死链。
+                            需在文章编辑页「URL 别名」字段填写英文名后，前台链接才会切换为语义化地址。
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <div class="panel">
                 <div class="panel-header"><h3>静态 HTML</h3></div>
                 <div class="panel-body">
@@ -1516,9 +1541,7 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
                     </div>
                     <div class="form-group">
                         <label>缓存操作</label>
-                        <button type="button" class="btn btn-outline" id="clear-cache-btn" onclick="clearTplCache()">
-                            <i class="icon-refresh"></i> 清除缓存
-                        </button>
+                        <button type="button" class="btn btn-outline" id="clear-cache-btn" onclick="clearTplCache()">清除缓存</button>
                         <span id="clear-cache-msg" class="clear-msg"></span>
                         <?php $cacheStatsNow = \qbcms\Core\Controller::getTplCacheStats(0); ?>
                         <div id="clear-cache-stats" style="margin-top:6px;font-size:13px;color:#888;">
@@ -1833,7 +1856,6 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
 
 /* 清除缓存按钮 */
 #clear-cache-btn { font-size: 13px; padding: 6px 16px; }
-#clear-cache-btn .icon-refresh { display: inline-block; margin-right: 4px; }
 .clear-msg { margin-left: 12px; font-size: 13px; color: #52c41a; transition: opacity 0.3s; }
 .clear-msg.fade { opacity: 0; }
 </style>

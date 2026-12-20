@@ -63,6 +63,9 @@ session_start();
 $step = isset($_GET['step']) ? (int)$_GET['step'] : 0;
 $action = isset($_POST['action']) ? $_POST['action'] : '';
 
+// 数据库结构升级共享库（覆盖升级场景在安装流程内完成 1.12.0 结构升级）
+require_once __DIR__ . '/upgrade/upgrade_lib.php';
+
 // 处理安装须知同意
 if (isset($_GET['agree']) && $_GET['agree'] === '1') {
     $_SESSION['install_agreed'] = true;
@@ -265,8 +268,22 @@ member_read INTEGER NOT NULL DEFAULT 0,
             member_id INTEGER DEFAULT 0,
             member_only INTEGER DEFAULT 0,
             is_recommend INTEGER DEFAULT 0,
-            is_top INTEGER DEFAULT 0
+            is_top INTEGER DEFAULT 0,
+            alias TEXT NULL
         )";
+
+        // v1.12.0：文章别名唯一索引（NULL 可多行共存；归一化后的值由服务层写入）
+        $sqls['articles_alias_idx'] = "CREATE UNIQUE INDEX IF NOT EXISTS {$prefix}articles_alias_idx ON {$prefix}articles(alias)";
+
+        // v1.12.0：历史别名表——永久保留旧 slug 供 301 解析，alias 全站唯一
+        $sqls['article_alias_history'] = "CREATE TABLE IF NOT EXISTS {$prefix}article_alias_history (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            article_id INTEGER NOT NULL,
+            alias TEXT NOT NULL,
+            create_time INTEGER DEFAULT 0
+        )";
+        $sqls['article_alias_history_alias_idx'] = "CREATE UNIQUE INDEX IF NOT EXISTS {$prefix}article_alias_history_alias_idx ON {$prefix}article_alias_history(alias)";
+        $sqls['article_alias_history_article_idx'] = "CREATE INDEX IF NOT EXISTS {$prefix}article_alias_history_article_idx ON {$prefix}article_alias_history(article_id)";
 
         // v1.11.0：文章表索引随安装落地（与 ModelStore::ensureCoreIndexes 保持一致，纯安装即生效）
         $sqls['articles_category_idx'] = "CREATE INDEX IF NOT EXISTS {$prefix}articles_category_idx ON {$prefix}articles(category_id, status, create_time)";
@@ -303,6 +320,15 @@ member_read INTEGER NOT NULL DEFAULT 0,
             member_id INTEGER DEFAULT 0,
             category_id INTEGER DEFAULT 0
         )";
+
+        // v1.12.0：角色级投稿栏目授权（按会员角色批量授权栏目），与逐会员授权取并集
+        $sqls['member_role_categories'] = "CREATE TABLE IF NOT EXISTS {$prefix}member_role_categories (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            role_id INTEGER DEFAULT 0,
+            category_id INTEGER DEFAULT 0
+        )";
+        $sqls['member_role_categories_role_cat_idx'] = "CREATE UNIQUE INDEX IF NOT EXISTS {$prefix}member_role_categories_role_cat_idx ON {$prefix}member_role_categories (role_id, category_id)";
+        $sqls['member_role_categories_role_idx'] = "CREATE INDEX IF NOT EXISTS {$prefix}member_role_categories_role_idx ON {$prefix}member_role_categories (role_id)";
 
         $sqls['member_roles'] = "CREATE TABLE IF NOT EXISTS {$prefix}member_roles (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -906,6 +932,7 @@ $sqls['model_fields_ukey'] = "CREATE UNIQUE INDEX IF NOT EXISTS {$prefix}model_f
             `member_only` TINYINT DEFAULT 0,
             `is_recommend` TINYINT DEFAULT 0,
             `is_top` TINYINT DEFAULT 0,
+            `alias` VARCHAR(80) NULL DEFAULT NULL,
             INDEX (`category_id`),
             INDEX (`topic_id`),
             INDEX (`status`),
@@ -919,7 +946,18 @@ $sqls['model_fields_ukey'] = "CREATE UNIQUE INDEX IF NOT EXISTS {$prefix}model_f
             KEY `articles_d1_idx` (`status`, `member_only`, `is_top`, `id`),
             KEY `articles_d4_idx` (`status`, `member_id`, `is_top`, `sort_order`, `id`),
             KEY `articles_c3_idx` (`category_id`, `is_top`, `sort_order`, `id`),
-            KEY `articles_c4_idx` (`status`, `category_id`, `is_top`, `create_time`, `id`)
+            KEY `articles_c4_idx` (`status`, `category_id`, `is_top`, `create_time`, `id`),
+            UNIQUE KEY `articles_alias_idx` (`alias`)
+        ) ENGINE={$engine} DEFAULT CHARSET={$charset}";
+
+        // v1.12.0：历史别名表——永久保留旧 slug 供 301 解析，alias 全站唯一
+        $sqls['article_alias_history'] = "CREATE TABLE IF NOT EXISTS `{$prefix}article_alias_history` (
+            `id` INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            `article_id` INT UNSIGNED NOT NULL,
+            `alias` VARCHAR(80) NOT NULL,
+            `create_time` INT UNSIGNED DEFAULT 0,
+            UNIQUE KEY `article_alias_history_alias_idx` (`alias`),
+            KEY `article_alias_history_article_idx` (`article_id`)
         ) ENGINE={$engine} DEFAULT CHARSET={$charset}";
 
         $sqls['members'] = "CREATE TABLE IF NOT EXISTS `{$prefix}members` (
@@ -951,6 +989,15 @@ $sqls['model_fields_ukey'] = "CREATE UNIQUE INDEX IF NOT EXISTS {$prefix}model_f
             `category_id` INT UNSIGNED DEFAULT 0,
             INDEX (`member_id`),
             INDEX (`category_id`)
+        ) ENGINE={$engine} DEFAULT CHARSET={$charset}";
+
+        // v1.12.0：角色级投稿栏目授权（按会员角色批量授权栏目），与逐会员授权取并集
+        $sqls['member_role_categories'] = "CREATE TABLE IF NOT EXISTS `{$prefix}member_role_categories` (
+            `id` INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            `role_id` INT UNSIGNED DEFAULT 0,
+            `category_id` INT UNSIGNED DEFAULT 0,
+            UNIQUE KEY `{$prefix}member_role_categories_role_cat_idx` (`role_id`, `category_id`),
+            INDEX `{$prefix}member_role_categories_role_idx` (`role_id`)
         ) ENGINE={$engine} DEFAULT CHARSET={$charset}";
 
         $sqls['member_roles'] = "CREATE TABLE IF NOT EXISTS `{$prefix}member_roles` (
@@ -1563,7 +1610,7 @@ define(\'SITE_URL\', \'\');
 define(\'CORE_PATH\', APP_PATH . \'/Core\');
 
 // 当前版本号（语义化版本：主版本.次版本.修订号）
-define(\'QBCMS_VERSION\', \'1.11.1\');
+define(\'QBCMS_VERSION\', \'1.12.0\');
 
 // ===== URL 伪静态配置 =====
 // 开启后，url() 等函数生成伪静态格式（需在 IIS/Apache/Nginx 配置对应 Rewrite 规则）
@@ -1685,6 +1732,22 @@ if ($action === 'install') {
         redirect('index.php?step=2');
     }
 
+    // ===== 覆盖升级：库已存在时先补齐结构，再执行幂等建表/建索引 =====
+    // 场景：把全量包解压覆盖到已运行站点后直接进入安装程序（完成页会删除 install 目录），
+    // 此时 CREATE TABLE IF NOT EXISTS 不会给老表补 articles.alias 列，SQLite 的 alias 唯一索引
+    // 还会因列不存在而让整个安装失败。这里先做 1.12.0 结构升级，让安装流程顺带完成数据库升级。
+    $schemaUpgraded = false;
+    if (qbcms_up_table_exists($pdo, $dbType, $dbPrefix . 'articles')) {
+        $upgradeReport = qbcms_upgrade_schema_1_12_0($pdo, $dbPrefix, $dbType);
+        $schemaUpgraded = true;
+        $schemaUpgradeFailed = !empty($upgradeReport['errors']);
+        if ($schemaUpgradeFailed) {
+            $_SESSION['install_warning'] = '数据库结构升级未完全成功：'
+                . implode('；', array_slice($upgradeReport['errors'], 0, 3))
+                . '。可在升级后重试安装流程或使用 CLI 脚本。';
+        }
+    }
+
     // 建表
     $sqls = getTableSQL($dbType, $dbPrefix);
     try {
@@ -1734,6 +1797,7 @@ if (!$hasExistingData) {
         'site_stats_code' => '',
         'breadcrumb_show_title' => '1', // 文章面包屑默认显示当前标题
         'breadcrumb_title_max' => '30', // 可见标题默认最多 30 字；0=不截断，JSON-LD 始终完整
+        'article_alias_enabled' => '0', // v1.12.0 文章别名单开关：默认关闭，旧站缺省按关闭运行
         'captcha_admin_login'   => '1', // 后台登录验证码
         'captcha_member_login'  => '1', // 会员登录验证码
         'captcha_comment'       => '1', // 评论验证码
@@ -1815,7 +1879,31 @@ if (!$hasExistingData) {
     }
     } // end if (!$hasExistingData) 初始数据段（管理员/设置/角色/日志配置/邮件模板）
 
-    // 写入配置文件
+    // 后台目录：先按用户填写的名字重命名物理目录，再以磁盘上实际存在的目录写配置。
+    // 旧逻辑先写 config 再改名、且覆盖升级时跳过改名，改名失败就会让 ADMIN_DIR 指向不存在的目录 → 后台 404。
+    $requestedAdminDir = preg_replace('/[^A-Za-z0-9_-]/', '', (string)$adminDir);
+    if ($requestedAdminDir === '') {
+        $requestedAdminDir = 'admin';
+    }
+    $oldAdminPath = ROOT_PATH . '/admin';
+    $newAdminPath = ROOT_PATH . '/' . $requestedAdminDir;
+    $actualAdminDir = 'admin';
+    if ($requestedAdminDir !== 'admin') {
+        if (is_dir($newAdminPath)) {
+            // 已改过名或重复执行安装
+            $actualAdminDir = $requestedAdminDir;
+        } elseif (is_dir($oldAdminPath)) {
+            if (@rename($oldAdminPath, $newAdminPath)) {
+                $actualAdminDir = $requestedAdminDir;
+            } else {
+                $_SESSION['install_warning'] = '后台目录重命名失败（权限不足），已沿用 admin 目录；可稍后手动改名并同步 config.php 的 ADMIN_DIR。';
+            }
+        } else {
+            $_SESSION['install_warning'] = '未找到 admin 目录，无法改名为「' . $requestedAdminDir . '」，已按 admin 写入配置。';
+        }
+    }
+
+    // 写入配置文件（ADMIN_DIR 以实际存在的目录为准）
     $configData = [
         'db_type' => $dbType,
         'db_host' => $dbHost,
@@ -1824,22 +1912,9 @@ if (!$hasExistingData) {
         'db_user' => $dbUser,
         'db_pass' => $dbPass,
         'db_prefix' => $dbPrefix,
-        'admin_dir' => $adminDir,
+        'admin_dir' => $actualAdminDir,
     ];
     writeConfig($configData);
-
-    // 重命名后台物理目录（如果用户修改了后台目录名）
-    $oldAdminPath = ROOT_PATH . '/admin';
-    $newAdminPath = ROOT_PATH . '/' . $adminDir;
-    if ($adminDir !== 'admin' && is_dir($oldAdminPath) && $oldAdminPath !== $newAdminPath) {
-        if (!is_dir($newAdminPath)) {
-            if (!rename($oldAdminPath, $newAdminPath)) {
-                $_SESSION['install_warning'] = '后台目录重命名失败，请手动将 admin 目录重命名为「' . $adminDir . '」';
-            }
-        } else {
-            $_SESSION['install_warning'] = '目标目录「' . $adminDir . '」已存在，后台目录未自动重命名，请手动处理';
-        }
-    }
 
 // N1 修复：安装完成后自动生成目录防护文件（IIS + Apache 双兼容）
     $protectFiles = [
@@ -1896,7 +1971,7 @@ foreach ($protectFiles as $path => $content) {
     // 安装成功，进入完成页（携带 done=1 绕过安装锁检测）
     // 注：install 目录的自动清理在完成页（step=3）渲染后由 shutdown 回调执行，
     //     避免先重命名导致完成页 404。
-    redirect('index.php?step=3&done=1&admin_dir=' . urlencode($adminDir));
+    redirect('index.php?step=3&done=1&admin_dir=' . urlencode($actualAdminDir) . ($schemaUpgraded ? '&upgrade=1' . ($schemaUpgradeFailed ? '&upgrade_partial=1' : '') : ''));
 }
 
 // ===== 页面渲染 =====
@@ -1999,7 +2074,7 @@ if ($noticeMsg):
 
 <h3>2. 环境要求</h3>
 <ul>
-<li>PHP 版本 7.0 及以上</li>
+<li>PHP 版本 7.3 及以上（推荐 7.4~8.5）</li>
 <li>必需扩展：PDO（至少安装 MySQL 或 SQLite 驱动之一）</li>
 <li>可选扩展：ZipArchive（在线升级功能需要）</li>
 <li>目录权限：<code>install/</code>、<code>cache/</code>、<code>uploads/</code>、<code>data/</code> 需具备写入权限</li>
@@ -2254,10 +2329,22 @@ register_shutdown_function(function () {
 });
 ?>
 <!-- ===== 步骤3: 安装完成 ===== -->
+<?php
+$installWasUpgrade = !empty($_GET['upgrade']);
+$installUpgradePartial = !empty($_GET['upgrade_partial']);
+$installHeading = '安装成功！';
+if ($installWasUpgrade) {
+    $installHeading = $installUpgradePartial ? '安装完成（数据库结构升级未完全成功）' : '数据库结构升级完成！';
+}
+?>
 <div class="success-icon">✓</div>
 <div class="success-msg">
-<h2>安装成功！</h2>
-<p>网站已初始化完成，可以正常使用了。</p>
+<h2><?php echo $installHeading; ?></h2>
+<p><?php echo $installWasUpgrade
+    ? ($installUpgradePartial
+        ? '站点已有数据，本次尝试补齐 1.12.0 结构但部分失败，详见下方提示；也可进入后台文章编辑页触发运行期自愈，或用 CLI 脚本重试。'
+        : '检测到站点已有数据，本次只补齐 1.12.0 所需的数据表与字段，原有内容未被修改，可直接使用。')
+    : '网站已初始化完成，可以正常使用了。'; ?></p>
 </div>
 
 <div class="warn-box">

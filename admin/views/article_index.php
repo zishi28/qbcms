@@ -20,6 +20,7 @@ $errorMsg = input('error', '', 'get');
 $warnMsg = input('warn', '', 'get');
 $movedRaw = input('moved', '', 'get');
 $skippedCount = (int)input('skipped', 0, 'get');
+$aliasSchemaWarn = (int)input('alias_schema', 0, 'get');
 
 if (!function_exists('article_page_url')) {
     function article_page_url($page, $cid, $keyword, $pageSize = 0, $topicId = 0) {
@@ -50,6 +51,11 @@ if (!function_exists('status_text')) {
 <?php endif; ?>
 <?php if (!empty($deleted)): ?>
 <div class="alert alert-success"><strong>✓ 删除成功！</strong> 文章已删除。</div>
+<?php endif; ?>
+<?php if ($aliasSchemaWarn > 0): ?>
+<div class="alert" style="background:#fff8e6;border:1px solid #f0d59a;color:#7a5b12;">
+    <strong>注意：</strong>数据库尚未完成 1.12.0 升级，本次填写的 URL 别名没有保存。可重新访问安装向导完成升级，或执行 <code>install/upgrade/1.12.0_article_alias.php</code>（或迁移脚本包内的同名脚本）后再填写。
+</div>
 <?php endif; ?>
 <?php if ($warnMsg !== ''): ?>
 <div class="alert" style="background:#fff8e6;border:1px solid #f0d59a;color:#7a5b12;">
@@ -391,46 +397,7 @@ if (!function_exists('status_text')) {
 .page-info { margin-left: 12px; font-size: 13px; color: #999; }
 
 /* 批量操作栏 */
-.batch-bar { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #f7f9fc; border-bottom: 1px solid #e8e8e8; }
-.batch-bar .batch-count { font-size: 13px; color: #666; margin-right: 8px; }
-.batch-form { display: inline; }
 .btn-sm { padding: 4px 12px; font-size: 12px; border-radius: 3px; border: 1px solid #ddd; cursor: pointer; }
-.btn-batch {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 6px 14px;
-    font-size: 13px;
-    border-radius: 4px;
-    border: 1px solid #ddd;
-    background: #fff;
-    color: #555;
-    cursor: pointer;
-    transition: all 0.2s;
-}
-.btn-batch:hover {
-    opacity: 0.85;
-}
-.btn-batch-show {
-    border-color: #b7eb8f;
-    color: #389e0d;
-    background: #f0fff0;
-}
-.btn-batch-hide {
-    border-color: #ffd591;
-    color: #d48806;
-    background: #fffbe6;
-}
-.btn-batch-delete {
-    border-color: #ffccc7;
-    color: #cf1322;
-    background: #fff2f0;
-}
-.btn-batch-move {
-    border-color: #91d5ff;
-    color: #1890ff;
-    background: #e6f7ff;
-}
 .btn-success { background: #52c41a; border-color: #389e0d; color: #fff; }
 .btn-warning { background: #faad14; border-color: #d48806; color: #fff; }
 .btn-info { background: #13c2c2; border-color: #08979c; color: #fff; }
