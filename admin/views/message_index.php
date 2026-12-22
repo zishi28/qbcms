@@ -70,15 +70,15 @@ $memberLabel = function ($id, $username, $display) {
 </div>
 
 <div class="card" style="margin-bottom:16px;padding:12px 16px;display:flex;gap:28px;flex-wrap:wrap;">
-    <div><span style="color:#64748b;font-size:13px;">全部消息</span>
+    <div><span style="color:var(--admin-text-secondary);font-size:13px;">全部消息</span>
         <div style="font-size:18px;font-weight:600;color:#334155;"><?php echo (int)$stats['total']; ?></div></div>
-    <div><span style="color:#64748b;font-size:13px;">未读</span>
+    <div><span style="color:var(--admin-text-secondary);font-size:13px;">未读</span>
         <div style="font-size:18px;font-weight:600;color:#b45309;"><?php echo (int)$stats['unread']; ?></div></div>
-    <div><span style="color:#64748b;font-size:13px;">业务通知</span>
+    <div><span style="color:var(--admin-text-secondary);font-size:13px;">业务通知</span>
         <div style="font-size:18px;font-weight:600;color:#1a73e8;"><?php echo (int)$stats['business']; ?></div></div>
-    <div><span style="color:#64748b;font-size:13px;">系统通知</span>
+    <div><span style="color:var(--admin-text-secondary);font-size:13px;">系统通知</span>
         <div style="font-size:18px;font-weight:600;color:#0f766e;"><?php echo (int)$stats['system']; ?></div></div>
-    <div><span style="color:#64748b;font-size:13px;">广播</span>
+    <div><span style="color:var(--admin-text-secondary);font-size:13px;">广播</span>
         <div style="font-size:18px;font-weight:600;color:#7c3aed;"><?php echo (int)$stats['broadcast']; ?></div></div>
 </div>
 
@@ -87,29 +87,29 @@ $memberLabel = function ($id, $username, $display) {
         <input type="hidden" name="c" value="Message">
         <input type="hidden" name="a" value="index">
         <input type="text" name="q" value="<?php echo e($f['q']); ?>" placeholder="标题 / 内容 / 会员账号"
-               style="width:240px;padding:5px 8px;border:1px solid #dcdfe6;border-radius:4px;font-size:13px;">
-        <select name="type" style="padding:5px 8px;border:1px solid #dcdfe6;border-radius:4px;font-size:13px;">
+               style="width:240px;padding:5px 8px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);font-size:13px;">
+        <select name="type" style="padding:5px 8px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);font-size:13px;">
             <option value="">全部类型</option>
             <?php foreach ($typeMap as $k => $label): ?>
             <option value="<?php echo e($k); ?>" <?php echo $f['type'] === $k ? 'selected' : ''; ?>><?php echo e($label); ?></option>
             <?php endforeach; ?>
         </select>
-        <select name="is_read" style="padding:5px 8px;border:1px solid #dcdfe6;border-radius:4px;font-size:13px;">
+        <select name="is_read" style="padding:5px 8px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);font-size:13px;">
             <option value="">全部状态</option>
             <option value="0" <?php echo $f['is_read'] === '0' ? 'selected' : ''; ?>>未读</option>
             <option value="1" <?php echo $f['is_read'] === '1' ? 'selected' : ''; ?>>已读</option>
         </select>
-        <input type="date" name="from" value="<?php echo e($f['from']); ?>" style="padding:4px 6px;border:1px solid #dcdfe6;border-radius:4px;font-size:13px;">
-        <span style="color:#94a3b8;">至</span>
-        <input type="date" name="to" value="<?php echo e($f['to']); ?>" style="padding:4px 6px;border:1px solid #dcdfe6;border-radius:4px;font-size:13px;">
+        <input type="date" name="from" value="<?php echo e($f['from']); ?>" style="padding:4px 6px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);font-size:13px;">
+        <span style="color:var(--admin-text-muted);">至</span>
+        <input type="date" name="to" value="<?php echo e($f['to']); ?>" style="padding:4px 6px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);font-size:13px;">
         <input type="number" name="member_id" value="<?php echo $f['member_id'] > 0 ? (int)$f['member_id'] : ''; ?>" placeholder="会员 ID"
-               style="width:90px;padding:5px 8px;border:1px solid #dcdfe6;border-radius:4px;font-size:13px;">
+               style="width:90px;padding:5px 8px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);font-size:13px;">
         <?php if ($f['batch_id'] !== ''): ?>
         <input type="hidden" name="batch_id" value="<?php echo e($f['batch_id']); ?>">
         <?php endif; ?>
         <button type="submit" class="btn-primary">筛选</button>
         <a href="<?php echo admin_url('Message'); ?>" class="btn-mini">重置</a>
-        <span style="font-size:13px;color:#64748b;margin-left:auto;">共 <strong><?php echo (int)$total; ?></strong> 条 · 第 <?php echo (int)$page; ?>/<?php echo (int)$pages; ?> 页</span>
+        <span style="font-size:13px;color:var(--admin-text-secondary);margin-left:auto;">共 <strong><?php echo (int)$total; ?></strong> 条 · 第 <?php echo (int)$page; ?>/<?php echo (int)$pages; ?> 页</span>
     </form>
     <?php if ($f['batch_id'] !== ''): ?>
     <div style="margin-top:8px;font-size:13px;color:#7c3aed;">
@@ -128,11 +128,11 @@ $memberLabel = function ($id, $username, $display) {
             <button type="button" class="btn-mini" onclick="msgBatch('<?php echo admin_url('Message', 'mark'); ?>', {read: '1'})">标记已读</button>
             <button type="button" class="btn-mini" onclick="msgBatch('<?php echo admin_url('Message', 'mark'); ?>', {read: '0'})">标记未读</button>
             <button type="button" class="btn-mini btn-danger-mini" onclick="msgBatch('<?php echo admin_url('Message', 'delete'); ?>', null, '删除选中的消息？')">删除选中</button>
-            <span style="font-size:12px;color:#94a3b8;">删除不可恢复；业务通知删除后不影响业务记录本身</span>
+            <span style="font-size:12px;color:var(--admin-text-muted);">删除不可恢复；业务通知删除后不影响业务记录本身</span>
         </div>
 
         <?php if (empty($rows)): ?>
-        <p style="padding:24px;color:#999;">暂无消息。会员提交业务、状态变更时会产生业务通知；也可以用右上角「发送消息」发广播。</p>
+        <p style="padding:24px;color:var(--admin-text-muted);">暂无消息。会员提交业务、状态变更时会产生业务通知；也可以用右上角「发送消息」发广播。</p>
         <?php else: ?>
         <table class="data-table">
             <thead>
@@ -153,7 +153,7 @@ $memberLabel = function ($id, $username, $display) {
                     <td style="font-size:12px;">
                         <?php echo e($memberLabel($r['member_id'], isset($r['username']) ? $r['username'] : '', isset($r['display_name']) ? $r['display_name'] : '')); ?>
                         <?php if (!empty($r['role_id']) && isset($roleMap[(int)$r['role_id']])): ?>
-                        <div style="color:#94a3b8;"><?php echo e($roleMap[(int)$r['role_id']]); ?></div>
+                        <div style="color:var(--admin-text-muted);"><?php echo e($roleMap[(int)$r['role_id']]); ?></div>
                         <?php endif; ?>
                     </td>
                     <td>
@@ -167,10 +167,10 @@ $memberLabel = function ($id, $username, $display) {
                         <div style="font-weight:600;color:#334155;"><?php echo e((string)$r['title']); ?></div>
                         <details style="margin-top:2px;">
                             <summary style="cursor:pointer;color:#1a73e8;font-size:12px;">查看内容</summary>
-                            <div style="white-space:pre-wrap;color:#475569;font-size:12px;margin-top:4px;background:#fafbfd;border:1px solid #eef1f5;border-radius:6px;padding:8px 10px;max-height:240px;overflow:auto;"><?php echo e((string)$r['content']); ?></div>
+                            <div style="white-space:pre-wrap;color:#475569;font-size:12px;margin-top:4px;background:#fafbfd;border:1px solid #eef1f5;border-radius:var(--admin-radius-md);padding:8px 10px;max-height:240px;overflow:auto;"><?php echo e((string)$r['content']); ?></div>
                         </details>
                         <?php if ((string)$r['batch_id'] !== ''): ?>
-                        <div style="margin-top:2px;font-size:11px;color:#94a3b8;">
+                        <div style="margin-top:2px;font-size:11px;color:var(--admin-text-muted);">
                             批次 <a href="<?php echo admin_url('Message', 'index', ['batch_id' => $r['batch_id']]); ?>" style="color:#7c3aed;"><?php echo e((string)$r['batch_id']); ?></a>
                         </div>
                         <?php endif; ?>
@@ -182,7 +182,7 @@ $memberLabel = function ($id, $username, $display) {
                         <span class="badge badge-muted">已读</span>
                         <?php endif; ?>
                     </td>
-                    <td style="font-size:12px;color:#64748b;"><?php echo (int)$r['create_time'] > 0 ? e(date('Y-m-d H:i', (int)$r['create_time'])) : '--'; ?></td>
+                    <td style="font-size:12px;color:var(--admin-text-secondary);"><?php echo (int)$r['create_time'] > 0 ? e(date('Y-m-d H:i', (int)$r['create_time'])) : '--'; ?></td>
                     <td>
                         <form method="post" action="<?php echo admin_url('Message', 'delete'); ?>" style="margin:0;">
                             <input type="hidden" name="_token" value="<?php echo e($token); ?>">
@@ -201,7 +201,7 @@ $memberLabel = function ($id, $username, $display) {
             <a class="btn-mini" href="<?php echo e($pageQs(1)); ?>">首页</a>
             <a class="btn-mini" href="<?php echo e($pageQs($page - 1)); ?>">上一页</a>
             <?php endif; ?>
-            <span style="color:#64748b;">第 <?php echo (int)$page; ?> / <?php echo (int)$pages; ?> 页</span>
+            <span style="color:var(--admin-text-secondary);">第 <?php echo (int)$page; ?> / <?php echo (int)$pages; ?> 页</span>
             <?php if ($page < (int)$pages): ?>
             <a class="btn-mini" href="<?php echo e($pageQs($page + 1)); ?>">下一页</a>
             <a class="btn-mini" href="<?php echo e($pageQs((int)$pages)); ?>">末页</a>

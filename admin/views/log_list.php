@@ -96,34 +96,34 @@ $canConfig = in_array('*', $admin['permissions'] ?? []) || in_array('log_config'
             </div>
             <div class="filter-group">
                 <label>开始日期</label>
-                <input type="date" name="start_date" value="<?php echo e($startDate); ?>" style="padding:6px 10px;border:1px solid #ddd;border-radius:4px;font-size:14px;">
+                <input type="date" name="start_date" value="<?php echo e($startDate); ?>" style="padding:6px 10px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);font-size:14px;">
             </div>
             <div class="filter-group">
                 <label>结束日期</label>
-                <input type="date" name="end_date" value="<?php echo e($endDate); ?>" style="padding:6px 10px;border:1px solid #ddd;border-radius:4px;font-size:14px;">
+                <input type="date" name="end_date" value="<?php echo e($endDate); ?>" style="padding:6px 10px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);font-size:14px;">
             </div>
             <div class="filter-group" style="flex:1;min-width:200px;">
                 <label>关键词（对象名称/管理员）</label>
-                <input type="text" name="keyword" value="<?php echo e($filters['keyword']); ?>" placeholder="搜索..." style="padding:6px 10px;border:1px solid #ddd;border-radius:4px;font-size:14px;width:100%;">
+                <input type="text" name="keyword" value="<?php echo e($filters['keyword']); ?>" placeholder="搜索..." style="padding:6px 10px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);font-size:14px;width:100%;">
             </div>
             <div class="filter-group" style="flex-direction:row; align-items:flex-end; gap:8px;">
                 <button type="submit" class="btn" style="background:#1a73e8;">筛选</button>
-                <a href="<?php echo admin_url('Log'); ?>" class="btn" style="background:#999;">重置</a>
+                <a href="<?php echo admin_url('Log'); ?>" class="btn" style="background:var(--admin-text-muted);">重置</a>
             </div>
         </form>
     </div>
 </div>
 
 <!-- 分页条数 -->
-<div style="display:flex;justify-content:flex-end;align-items:center;gap:4px;font-size:13px;color:#666;margin-bottom:12px;">
-    <label style="font-size:13px;color:#666;">每页</label>
+<div style="display:flex;justify-content:flex-end;align-items:center;gap:4px;font-size:13px;color:var(--admin-text-secondary);margin-bottom:12px;">
+    <label style="font-size:13px;color:var(--admin-text-secondary);">每页</label>
     <select class="form-select-inline" onchange="location.href='<?php echo log_page_url(1, $filters, $startDate, $endDate, $pageSize); ?>&pageSize='+this.value">
         <option value="10" <?php echo $pageSize==10?'selected':''; ?>>10</option>
         <option value="20" <?php echo $pageSize==20?'selected':''; ?>>20</option>
         <option value="50" <?php echo $pageSize==50?'selected':''; ?>>50</option>
         <option value="100" <?php echo $pageSize==100?'selected':''; ?>>100</option>
     </select>
-    <label style="font-size:13px;color:#666;">条</label>
+    <label style="font-size:13px;color:var(--admin-text-secondary);">条</label>
 </div>
 
 <!-- 日志表格 -->
@@ -145,7 +145,7 @@ $canConfig = in_array('*', $admin['permissions'] ?? []) || in_array('log_config'
             <tbody>
                 <?php if (empty($list)): ?>
                 <tr>
-                    <td colspan="8" style="text-align: center; padding: 40px; color: #999;">
+                    <td colspan="8" style="text-align: center; padding: 40px; color: var(--admin-text-muted);">
                         暂无日志记录
                     </td>
                 </tr>
@@ -160,7 +160,7 @@ $canConfig = in_array('*', $admin['permissions'] ?? []) || in_array('log_config'
                         <td>
                             <span class="badge badge-action-<?php echo e($row['action']); ?>"><?php echo e($row['action_label']); ?></span>
                         </td>
-                        <td style="font-size: 13px; color: #555;">
+                        <td style="font-size: 13px; color: var(--admin-text-secondary);">
                             <?php if (!empty($row['object_name'])): ?>
                                 <?php echo e(mb_substr($row['object_name'], 0, 60)); ?>
                                 <?php if (mb_strlen($row['object_name']) > 60) echo '...'; ?>
@@ -170,8 +170,8 @@ $canConfig = in_array('*', $admin['permissions'] ?? []) || in_array('log_config'
                                 <span style="color:#ccc;">-</span>
                             <?php endif; ?>
                         </td>
-                        <td style="font-size: 12px; color: #999;"><?php echo e($row['ip']); ?></td>
-                        <td style="font-size: 12px; color: #999;"><?php echo e($row['time_str']); ?></td>
+                        <td style="font-size: 12px; color: var(--admin-text-muted);"><?php echo e($row['ip']); ?></td>
+                        <td style="font-size: 12px; color: var(--admin-text-muted);"><?php echo e($row['time_str']); ?></td>
                         <td class="td-actions">
                             <a href="<?php echo admin_url('Log', 'detail', ['id' => $row['id']]); ?>" class="btn-mini">详情</a>
                             <?php if ($canDelete): ?>
@@ -204,7 +204,7 @@ $canConfig = in_array('*', $admin['permissions'] ?? []) || in_array('log_config'
             </div>
             <div class="filter-group">
                 <label>截止日期</label>
-                <input type="date" name="end_date" style="padding:6px 10px;border:1px solid #ddd;border-radius:4px;font-size:14px;">
+                <input type="date" name="end_date" style="padding:6px 10px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);font-size:14px;">
             </div>
             <div class="filter-group">
                 <button type="submit" class="btn btn-danger" onclick="return confirm('警告：将删除符合以上条件的所有日志，确定吗？');">批量删除</button>
@@ -241,35 +241,32 @@ $canConfig = in_array('*', $admin['permissions'] ?? []) || in_array('log_config'
 
 <style>
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-.page-header h2 { font-size: 20px; color: #333; margin-bottom: 4px; }
-.page-header .page-desc { font-size: 13px; color: #999; }
+.page-header .page-desc { font-size: 13px; color: var(--admin-text-muted); }
 .page-header-right { display: flex; gap: 8px; }
 
 .alert { padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-size: 14px; }
-.alert-success { background: #f0fff0; border: 1px solid #b7eb8f; color: #389e0d; }
+.alert-success { background: var(--admin-success-bg); border: 1px solid #b7eb8f; color: #389e0d; }
 
-.panel { background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
-.panel-body { padding: 20px; }
+.panel { background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
 
 .filter-bar { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; }
 .filter-group { display: flex; flex-direction: column; gap: 4px; }
-.filter-group label { font-size: 12px; color: #666; }
-.filter-group select { padding: 6px 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; min-width: 120px; }
+.filter-group label { font-size: 12px; color: var(--admin-text-secondary); }
+.filter-group select { padding: 6px 10px; border: 1px solid var(--admin-border-light); border-radius: 4px; font-size: 14px; min-width: 120px; }
 .filter-group select:focus { border-color: #1a73e8; outline: none; }
 
 .data-table { width: 100%; border-collapse: collapse; }
-.data-table th { background: #fafafa; padding: 10px 12px; text-align: left; font-size: 13px; color: #666; font-weight: 500; border-bottom: 1px solid #e8e8e8; white-space: nowrap; }
-.data-table td { padding: 10px 12px; font-size: 14px; color: #333; border-bottom: 1px solid #f0f0f0; }
+.data-table th { background: var(--admin-surface-alt); padding: 10px 12px; text-align: left; font-size: 13px; color: var(--admin-text-secondary); font-weight: 500; border-bottom: 1px solid var(--admin-border); white-space: nowrap; }
 .data-table tbody tr:hover { background: #f7f9fc; }
 
 .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; line-height: 1.6; }
-.badge-module-category  { background: #e6f7ff; color: #1890ff; }
+.badge-module-category  { background: var(--admin-info-bg); color: #1890ff; }
 .badge-module-article   { background: #f6ffed; color: #52c41a; }
 .badge-module-comment   { background: #fff7e6; color: #fa8c16; }
 .badge-module-guestbook { background: #fff0f6; color: #eb2f96; }
 .badge-module-topic     { background: #f9f0ff; color: #722ed1; }
 .badge-module-member    { background: #e6fffb; color: #13c2c2; }
-.badge-module-setting   { background: #f5f5f5; color: #595959; }
+.badge-module-setting   { background: var(--admin-surface-alt); color: #595959; }
 .badge-module-admin     { background: #fff1f0; color: #cf1322; }
 .badge-module-role      { background: #fcffe6; color: #a0d911; }
 .badge-module-recycle   { background: #fffbe6; color: #d4b106; }
@@ -279,30 +276,23 @@ $canConfig = in_array('*', $admin['permissions'] ?? []) || in_array('log_config'
 .badge-module-tag       { background: #f9f0ff; color: #722ed1; }
 
 .badge-action-add     { background: #f6ffed; color: #389e0d; }
-.badge-action-edit    { background: #e6f7ff; color: #096dd9; }
+.badge-action-edit    { background: var(--admin-info-bg); color: #096dd9; }
 .badge-action-delete  { background: #fff1f0; color: #cf1322; }
 .badge-action-audit   { background: #fff7e6; color: #d46b08; }
 .badge-action-login   { background: #e6fffb; color: #08979c; }
-.badge-action-logout  { background: #f5f5f5; color: #595959; }
+.badge-action-logout  { background: var(--admin-surface-alt); color: #595959; }
 .badge-action-clear   { background: #fff1f0; color: #cf1322; }
 .badge-action-restore { background: #f6ffed; color: #389e0d; }
 .badge-action-config  { background: #fff7e6; color: #d46b08; }
 
-.btn-mini, .btn-danger-mini { display: inline-block; padding: 3px 10px; font-size: 12px; border-radius: 3px; text-decoration: none; margin-right: 4px; border: 1px solid #ddd; color: #555; background: #fff; }
-.btn-mini:hover { border-color: #4A6CF7; color: #4A6CF7; }
-.btn-danger-mini { color: #ff4d4f; border-color: #ffccc7; }
-.btn-danger-mini:hover { background: #fff2f0; }
+.btn-mini, .btn-danger-mini { display: inline-block; padding: 3px 10px; font-size: 12px; border-radius: 3px; text-decoration: none; margin-right: 4px; border: 1px solid var(--admin-border-light); color: var(--admin-text-secondary); background: var(--admin-surface); }
+.btn-mini:hover { border-color: var(--admin-primary); color: var(--admin-primary); }
+.btn-danger-mini:hover { background: var(--admin-danger-bg); }
 
-.btn { display: inline-block; padding: 8px 18px; border: none; border-radius: 4px; color: #fff; font-size: 14px; cursor: pointer; text-decoration: none; }
-.btn:hover { opacity: 0.9; }
-.btn-danger { background: #ff4d4f; }
+.btn { display: inline-block; padding: 8px 18px; border: none; border-radius: 4px; color: var(--admin-surface); font-size: 14px; cursor: pointer; text-decoration: none; }
 .btn-danger:hover { background: #ff7875; }
 
-.td-actions { white-space: nowrap; }
-
 .pagination { display: flex; gap: 4px; justify-content: center; align-items: center; margin-top: 20px; }
-.page-link { padding: 6px 12px; border: 1px solid #ddd; border-radius: 4px; text-decoration: none; color: #555; font-size: 13px; }
-.page-link:hover { border-color: #4A6CF7; color: #4A6CF7; }
-.page-link.active { background: #4A6CF7; color: #fff; border-color: #4A6CF7; }
-.page-info { margin-left: 12px; font-size: 13px; color: #999; }
+.page-link:hover { border-color: var(--admin-primary); color: var(--admin-primary); }
+.page-info { margin-left: 12px; font-size: 13px; color: var(--admin-text-muted); }
 </style>

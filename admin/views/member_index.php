@@ -73,15 +73,15 @@ if (!function_exists('member_page_url')) {
     </div>
 </div>
 
-<div style="display:flex;justify-content:flex-end;align-items:center;gap:4px;font-size:13px;color:#666;margin-bottom:12px;">
-    <label style="font-size:13px;color:#666;">每页</label>
+<div style="display:flex;justify-content:flex-end;align-items:center;gap:4px;font-size:13px;color:var(--admin-text-secondary);margin-bottom:12px;">
+    <label style="font-size:13px;color:var(--admin-text-secondary);">每页</label>
     <select class="form-select-inline" onchange="location.href='<?php echo admin_url("Member","index"); ?>&pageSize='+this.value">
         <option value="10" <?php echo $pageSize==10?'selected':''; ?>>10</option>
         <option value="20" <?php echo $pageSize==20?'selected':''; ?>>20</option>
         <option value="50" <?php echo $pageSize==50?'selected':''; ?>>50</option>
         <option value="100" <?php echo $pageSize==100?'selected':''; ?>>100</option>
     </select>
-    <label style="font-size:13px;color:#666;">条</label>
+    <label style="font-size:13px;color:var(--admin-text-secondary);">条</label>
 </div>
 
 <div class="panel">
@@ -150,7 +150,7 @@ if (!function_exists('member_page_url')) {
             <tbody>
                 <?php if (empty($list)): ?>
                 <tr>
-                    <td colspan="17" style="text-align: center; padding: 40px; color: #999;">
+                    <td colspan="17" style="text-align: center; padding: 40px; color: var(--admin-text-muted);">
                         暂无会员，点击「添加会员」创建
                     </td>
                 </tr>
@@ -163,7 +163,7 @@ if (!function_exists('member_page_url')) {
                             <?php if (!empty($row['avatar'])): ?>
                             <img src="<?php echo e($row['avatar']); ?>" alt="头像" style="width:32px; height:32px; border-radius:50%; object-fit:cover;">
                             <?php else: ?>
-                            <div style="width:32px; height:32px; border-radius:50%; background:#e8e8e8; display:inline-flex; align-items:center; justify-content:center; color:#999; font-size:14px;">
+                            <div style="width:32px; height:32px; border-radius:50%; background:var(--admin-border); display:inline-flex; align-items:center; justify-content:center; color:var(--admin-text-muted); font-size:14px;">
                                 <?php echo e(mb_substr($row['display_name'] ?: $row['username'], 0, 1)); ?>
                             </div>
                             <?php endif; ?>
@@ -177,10 +177,10 @@ if (!function_exists('member_page_url')) {
                             <span class="badge badge-muted">未分配</span>
                             <?php endif; ?>
                         </td>
-                        <td style="font-size: 12px; color: #999;"><?php echo e($row['email'] ?: '-'); ?></td>
-                        <td style="font-size: 12px; color: #999;"><?php echo e($row['phone'] ?: '-'); ?></td>
-                        <td style="font-size: 12px; color: #999;"><?php echo e($row['qq'] ?: '-'); ?></td>
-                        <td style="font-size: 12px; color: #999;"><?php echo e($row['wechat'] ?: '-'); ?></td>
+                        <td style="font-size: 12px; color: var(--admin-text-muted);"><?php echo e($row['email'] ?: '-'); ?></td>
+                        <td style="font-size: 12px; color: var(--admin-text-muted);"><?php echo e($row['phone'] ?: '-'); ?></td>
+                        <td style="font-size: 12px; color: var(--admin-text-muted);"><?php echo e($row['qq'] ?: '-'); ?></td>
+                        <td style="font-size: 12px; color: var(--admin-text-muted);"><?php echo e($row['wechat'] ?: '-'); ?></td>
                         <td style="text-align: center; font-size: 12px;">
                             <?php
                             $genderLabels = [0 => '保密', 1 => '男', 2 => '女'];
@@ -201,10 +201,10 @@ if (!function_exists('member_page_url')) {
                             <span class="badge badge-danger">禁用</span>
                             <?php endif; ?>
                         </td>
-                        <td style="font-size: 12px; color: #999;">
+                        <td style="font-size: 12px; color: var(--admin-text-muted);">
                             <?php echo !empty($row['reg_time']) ? date('Y-m-d H:i', $row['reg_time']) : '-'; ?>
                         </td>
-                        <td style="font-size: 12px; color: #999;">
+                        <td style="font-size: 12px; color: var(--admin-text-muted);">
                             <?php echo !empty($row['login_time']) ? date('Y-m-d H:i', $row['login_time']) : '从未登录'; ?>
                         </td>
                         <td class="td-actions">
@@ -247,49 +247,38 @@ if (!function_exists('member_page_url')) {
 
 <style>
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-.page-header h2 { font-size: 20px; color: #333; margin-bottom: 4px; }
-.page-header .page-desc { font-size: 13px; color: #999; }
+.page-header .page-desc { font-size: 13px; color: var(--admin-text-muted); }
 
-.btn-primary { display: inline-block; padding: 8px 16px; font-size: 14px; border-radius: 4px; text-decoration: none; background: #4A6CF7; color: #fff; }
-.btn-primary:hover { background: #3b5de7; }
+.btn-primary { display: inline-block; padding: 8px 16px; font-size: 14px; border-radius: 4px; text-decoration: none; background: var(--admin-primary); color: var(--admin-surface); }
 
 .alert { padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-size: 14px; }
-.alert-success { background: #f0fff0; border: 1px solid #b7eb8f; color: #389e0d; }
-.alert-error { background: #fff2f0; border: 1px solid #ffccc7; color: #cf1322; }
+.alert-success { background: var(--admin-success-bg); border: 1px solid #b7eb8f; color: #389e0d; }
 
 /* 不设 overflow:hidden：批量栏的栏目浮层需向下溢出 panel 显示 */
-.panel { background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; margin-bottom: 20px; }
-.panel-body { padding: 0; }
+.panel { background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 6px; margin-bottom: 20px; }
 
 .data-table { width: 100%; border-collapse: collapse; }
-.data-table th { background: #fafafa; padding: 10px 12px; text-align: left; font-size: 13px; color: #666; font-weight: 500; border-bottom: 1px solid #e8e8e8; }
-.data-table td { padding: 10px 12px; font-size: 14px; color: #333; border-bottom: 1px solid #f0f0f0; }
+.data-table th { background: var(--admin-surface-alt); padding: 10px 12px; text-align: left; font-size: 13px; color: var(--admin-text-secondary); font-weight: 500; border-bottom: 1px solid var(--admin-border); }
 .data-table tbody tr:hover { background: #f7f9fc; }
 
 .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; line-height: 1.6; }
-.badge-success { background: #f0fff0; color: #52c41a; }
-.badge-muted { background: #f5f5f5; color: #999; }
-.badge-danger { background: #fff2f0; color: #ff4d4f; }
-.badge-info { background: #e6f7ff; color: #1890ff; }
+.badge-success { background: var(--admin-success-bg); color: #52c41a; }
+.badge-danger { background: var(--admin-danger-bg); color: #ff4d4f; }
+.badge-info { background: var(--admin-info-bg); color: #1890ff; }
 
-.btn-mini, .btn-danger-mini { display: inline-block; padding: 3px 10px; font-size: 12px; border-radius: 3px; text-decoration: none; margin-right: 4px; border: 1px solid #ddd; color: #555; background: #fff; }
-.btn-mini:hover { border-color: #4A6CF7; color: #4A6CF7; }
-.btn-danger-mini { color: #ff4d4f; border-color: #ffccc7; }
-.btn-danger-mini:hover { background: #fff2f0; }
-
-.td-actions { white-space: nowrap; }
+.btn-mini, .btn-danger-mini { display: inline-block; padding: 3px 10px; font-size: 12px; border-radius: 3px; text-decoration: none; margin-right: 4px; border: 1px solid var(--admin-border-light); color: var(--admin-text-secondary); background: var(--admin-surface); }
+.btn-mini:hover { border-color: var(--admin-primary); color: var(--admin-primary); }
+.btn-danger-mini:hover { background: var(--admin-danger-bg); }
 
 .pagination { display: flex; gap: 4px; justify-content: center; align-items: center; margin-top: 20px; }
-.page-link { padding: 6px 12px; border: 1px solid #ddd; border-radius: 4px; text-decoration: none; color: #555; font-size: 13px; }
-.page-link:hover { border-color: #4A6CF7; color: #4A6CF7; }
-.page-link.active { background: #4A6CF7; color: #fff; border-color: #4A6CF7; }
-.page-info { margin-left: 12px; font-size: 13px; color: #999; }
+.page-link:hover { border-color: var(--admin-primary); color: var(--admin-primary); }
+.page-info { margin-left: 12px; font-size: 13px; color: var(--admin-text-muted); }
 
 /* 批量栏复用 admin.css 公共 .batch-bar/.batch-count/.btn-batch/.btn-batch-delete，
    这里只补会员列表专属布局：动作 form 内联、常规与危险操作分隔、删除按钮靠右 */
 .batch-bar .batch-form { display: inline-flex; align-items: center; gap: 8px; }
 .batch-bar .batch-form-delete { margin-left: auto; }
-.batch-bar .batch-count strong { color: #4A6CF7; }
+.batch-bar .batch-count strong { color: var(--admin-primary); }
 .batch-sep { display: inline-block; width: 1px; height: 20px; background: #e2e8f0; flex: none; }
 @media (max-width: 800px) {
     .batch-bar .batch-form-delete { margin-left: 0; }
@@ -298,22 +287,22 @@ if (!function_exists('member_page_url')) {
 
 /* 批量追加栏目：按钮 + 浮层多选，栏目再多工具栏也保持一行 */
 .batch-cat-picker { position: relative; }
-.btn-batch-ghost { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; font-size: 13px; border: 1px solid #ddd; border-radius: 4px; background: #fff; color: #555; cursor: pointer; }
-.btn-batch-ghost:hover { border-color: #4A6CF7; color: #4A6CF7; }
-.bcp-badge { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 10px; background: #4A6CF7; color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
-.batch-cat-panel { display: none; position: absolute; top: calc(100% + 6px); left: 0; z-index: 100; width: 280px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; box-shadow: 0 6px 20px rgba(0,0,0,.12); overflow: hidden; }
-.bcp-head { display: flex; align-items: center; gap: 8px; padding: 10px; border-bottom: 1px solid #f0f0f0; }
-.bcp-search { flex: 1; min-width: 0; padding: 6px 8px; font-size: 13px; border: 1px solid #ddd; border-radius: 4px; outline: none; }
-.bcp-search:focus { border-color: #4A6CF7; }
-.bcp-all { display: flex; align-items: center; gap: 4px; font-size: 12px; color: #666; white-space: nowrap; cursor: pointer; }
+.btn-batch-ghost { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; font-size: 13px; border: 1px solid var(--admin-border-light); border-radius: 4px; background: var(--admin-surface); color: var(--admin-text-secondary); cursor: pointer; }
+.btn-batch-ghost:hover { border-color: var(--admin-primary); color: var(--admin-primary); }
+.bcp-badge { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 10px; background: var(--admin-primary); color: var(--admin-surface); font-size: 11px; line-height: 18px; text-align: center; }
+.batch-cat-panel { display: none; position: absolute; top: calc(100% + 6px); left: 0; z-index: 100; width: 280px; background: var(--admin-surface); border: 1px solid #e2e8f0; border-radius: 6px; box-shadow: 0 6px 20px rgba(0,0,0,.12); overflow: hidden; }
+.bcp-head { display: flex; align-items: center; gap: 8px; padding: 10px; border-bottom: 1px solid var(--admin-surface-alt); }
+.bcp-search { flex: 1; min-width: 0; padding: 6px 8px; font-size: 13px; border: 1px solid var(--admin-border-light); border-radius: 4px; outline: none; }
+.bcp-search:focus { border-color: var(--admin-primary); }
+.bcp-all { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--admin-text-secondary); white-space: nowrap; cursor: pointer; }
 .bcp-list { max-height: 240px; overflow-y: auto; padding: 6px 0; }
-.bcp-item { display: flex; align-items: center; gap: 8px; padding: 6px 12px; font-size: 13px; color: #333; cursor: pointer; }
+.bcp-item { display: flex; align-items: center; gap: 8px; padding: 6px 12px; font-size: 13px; color: var(--admin-text); cursor: pointer; }
 .bcp-item:hover { background: #f7f9fc; }
 .bcp-item input { flex: none; }
 .bcp-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bcp-empty { padding: 18px; text-align: center; font-size: 13px; color: #999; }
-.bcp-foot { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-top: 1px solid #f0f0f0; font-size: 12px; color: #666; background: #fafafa; }
-.bcp-foot b { color: #4A6CF7; }
+.bcp-empty { padding: 18px; text-align: center; font-size: 13px; color: var(--admin-text-muted); }
+.bcp-foot { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-top: 1px solid var(--admin-surface-alt); font-size: 12px; color: var(--admin-text-secondary); background: var(--admin-surface-alt); }
+.bcp-foot b { color: var(--admin-primary); }
 .bcp-foot .btn-batch-ghost { padding: 4px 10px; font-size: 12px; }
 </style>
 

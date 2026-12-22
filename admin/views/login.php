@@ -8,7 +8,38 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>qbcms 管理后台 - 登录</title>
-<link rel="stylesheet" href="assets/admin.css">
+<link rel="stylesheet" href="assets/admin.css?v=<?php echo defined('QBCMS_VERSION') ? QBCMS_VERSION : '1.13.0'; ?>">
+<?php
+// 登录页换肤：与后台布局同口径（内置主题固定路径 / 第三方主题插件钩子）
+$loginTheme = 'default';
+try {
+    $loginSettings = new \model\SettingsModel();
+    $loginTheme = (string)$loginSettings->get('admin_theme', 'default');
+} catch (\Throwable $e) {
+    $loginTheme = 'default';
+}
+if (!in_array($loginTheme, ['default', 'dark', 'compact'], true)
+    && !preg_match('/^[a-z][a-z0-9_-]{0,49}$/', $loginTheme)) {
+    $loginTheme = 'default';
+}
+$loginThemeCss = '';
+if (in_array($loginTheme, ['dark', 'compact'], true)) {
+    $loginThemeCss = 'assets/themes/' . $loginTheme . '.css?v=' . (defined('QBCMS_VERSION') ? QBCMS_VERSION : '1.13.0');
+} elseif ($loginTheme !== 'default') {
+    try {
+        $loginPm = new \qbcms\Core\PluginManager();
+        $loginAssets = $loginPm->getAdminAssets($loginTheme);
+        foreach ($loginAssets['css'] as $loginAssetUrl) {
+            echo '<link rel="stylesheet" href="' . e($loginAssetUrl) . '">' . "\n";
+        }
+    } catch (\Throwable $e) {
+        // 登录页主题资源失败不影响登录
+    }
+}
+if ($loginThemeCss !== '') {
+    echo '<link rel="stylesheet" href="' . e($loginThemeCss) . '">' . "\n";
+}
+?>
 </head>
 <body>
 <div class="login-wrap">

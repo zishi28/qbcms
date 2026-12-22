@@ -118,9 +118,9 @@ $pickerTpl = $mkPicker(0, true);
                     <div id="sliderItems" style="margin-top: 10px;">
                         <?php if (!empty($items)): ?>
                         <?php foreach ($items as $index => $item): ?>
-                        <div class="slider-item-row" style="display:flex;gap:8px;align-items:flex-end;margin-bottom:10px;padding:10px;border:1px dashed #ddd;border-radius:4px;">
+                        <div class="slider-item-row" style="display:flex;gap:8px;align-items:flex-end;margin-bottom:10px;padding:10px;border:1px dashed var(--admin-border-light);border-radius:var(--admin-radius);">
                             <div style="flex:1.5;">
-                                <label style="font-size:12px;color:#666;margin-bottom:4px;display:block;">图片地址</label>
+                                <label style="font-size:12px;color:var(--admin-text-secondary);margin-bottom:4px;display:block;">图片地址</label>
                                 <div style="display:flex;gap:4px;align-items:center;">
                                     <input type="text" id="slider-img-<?php echo $index; ?>" name="items[<?php echo $index; ?>][image]" value="<?php echo e($item['image'] ?? ''); ?>" class="input-full" placeholder="图片URL" style="flex:1;min-width:120px;" onchange="sliderPreview(this)">
                                     <?php echo $mkPicker($index); ?>
@@ -132,15 +132,15 @@ $pickerTpl = $mkPicker(0, true);
                                 </div>
                             </div>
                             <div style="flex:1;">
-                                <label style="font-size:12px;color:#666;margin-bottom:4px;display:block;">标题（可选）</label>
+                                <label style="font-size:12px;color:var(--admin-text-secondary);margin-bottom:4px;display:block;">标题（可选）</label>
                                 <input type="text" name="items[<?php echo $index; ?>][title]" value="<?php echo e($item['title'] ?? ''); ?>" class="input-full" placeholder="显示标题" style="width:100%;">
                             </div>
                             <div style="flex:1;">
-                                <label style="font-size:12px;color:#666;margin-bottom:4px;display:block;">跳转链接</label>
+                                <label style="font-size:12px;color:var(--admin-text-secondary);margin-bottom:4px;display:block;">跳转链接</label>
                                 <input type="text" name="items[<?php echo $index; ?>][link]" value="<?php echo e($item['link'] ?? ''); ?>" class="input-full" placeholder="https://..." style="width:100%;">
                             </div>
                             <div style="width:80px;">
-                                <label style="font-size:12px;color:#666;margin-bottom:4px;display:block;">排序</label>
+                                <label style="font-size:12px;color:var(--admin-text-secondary);margin-bottom:4px;display:block;">排序</label>
                                 <input type="number" name="items[<?php echo $index; ?>][sort_order]" value="<?php echo (int)($item['sort_order'] ?? $index); ?>" style="width:60px;">
                             </div>
                             <button type="button" class="btn btn-sm btn-danger" onclick="this.closest('.slider-item-row').remove()">删除</button>
@@ -158,7 +158,7 @@ $pickerTpl = $mkPicker(0, true);
                 <div class="panel-body">
                     <div class="form-group">
                         <label style="display:block;margin-bottom:8px;">选择栏目（可多选）</label>
-                        <div style="max-height:200px;overflow-y:auto;border:1px solid #ddd;border-radius:4px;padding:10px;">
+                        <div style="max-height:200px;overflow-y:auto;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);padding:10px;">
                             <label style="display:block;margin-bottom:4px;font-size:13px;">
                                 <input type="checkbox" name="cids[]" value="0" <?php echo in_array(0, (array)($config['cids'] ?? [])) ? 'checked' : ''; ?>> 全部栏目
                             </label>
@@ -202,8 +202,8 @@ $pickerTpl = $mkPicker(0, true);
 </div>
 
 <style>
-.slider-item-row { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 10px; padding: 10px; border: 1px dashed #ddd; border-radius: 4px; }
-.slider-item-row input[type="text"], .slider-item-row input[type="number"] { padding: 6px 8px; border: 1px solid #ddd; border-radius: 3px; font-size: 13px; }
+.slider-item-row { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 10px; padding: 10px; border: 1px dashed var(--admin-border-light); border-radius: 4px; }
+.slider-item-row input[type="text"], .slider-item-row input[type="number"] { padding: 6px 8px; border: 1px solid var(--admin-border-light); border-radius: 3px; font-size: 13px; }
 .panel-header { padding: 10px 15px; background: #f8f9fa; border-bottom: 1px solid #eee; font-weight: 600; font-size: 14px; }
 .slider-thumb img { max-height: 60px; border-radius: 3px; border: 1px solid #eee; }
 </style>
@@ -227,17 +227,17 @@ function addSliderItem() {
     }
     var div = document.createElement('div');
     div.className = 'slider-item-row';
-    div.innerHTML = '<div style="flex:1.5;"><label style="font-size:12px;color:#666;margin-bottom:4px;display:block;">图片地址</label>' +
+    div.innerHTML = '<div style="flex:1.5;"><label style="font-size:12px;color:var(--admin-text-secondary);margin-bottom:4px;display:block;">图片地址</label>' +
         '<div style="display:flex;gap:4px;align-items:center;">' +
         '<input type="text" id="slider-img-' + itemIndex + '" name="items[' + itemIndex + '][image]" class="input-full" placeholder="图片URL" style="flex:1;min-width:120px;" onchange="sliderPreview(this)">' +
         sliderPickerTpl.replace(/__IDX__/g, itemIndex) +
         '</div>' +
         '<div class="slider-thumb" id="slider-prev-' + itemIndex + '" style="margin-top:4px;"></div></div>' +
-        '<div style="flex:1;"><label style="font-size:12px;color:#666;margin-bottom:4px;display:block;">标题（可选）</label>' +
+        '<div style="flex:1;"><label style="font-size:12px;color:var(--admin-text-secondary);margin-bottom:4px;display:block;">标题（可选）</label>' +
         '<input type="text" name="items[' + itemIndex + '][title]" class="input-full" placeholder="显示标题" style="width:100%;"></div>' +
-        '<div style="flex:1;"><label style="font-size:12px;color:#666;margin-bottom:4px;display:block;">跳转链接</label>' +
+        '<div style="flex:1;"><label style="font-size:12px;color:var(--admin-text-secondary);margin-bottom:4px;display:block;">跳转链接</label>' +
         '<input type="text" name="items[' + itemIndex + '][link]" class="input-full" placeholder="https://..." style="width:100%;"></div>' +
-        '<div style="width:80px;"><label style="font-size:12px;color:#666;margin-bottom:4px;display:block;">排序</label>' +
+        '<div style="width:80px;"><label style="font-size:12px;color:var(--admin-text-secondary);margin-bottom:4px;display:block;">排序</label>' +
         '<input type="number" name="items[' + itemIndex + '][sort_order]" value="' + itemIndex + '" style="width:60px;"></div>' +
         '<button type="button" class="btn btn-sm btn-danger" onclick="this.closest(\'.slider-item-row\').remove()">删除</button>';
     container.appendChild(div);

@@ -20,8 +20,8 @@
 
 <div class="page-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
     <div>
-        <h2 style="font-size:20px;color:#333;margin-bottom:4px;">标签生成器</h2>
-        <p style="font-size:13px;color:#999;">选择标签 → 配置参数 → 生成标准代码 → 预览效果</p>
+        <h2 style="font-size:20px;color:var(--admin-text);margin-bottom:4px;">标签生成器</h2>
+        <p style="font-size:13px;color:var(--admin-text-muted);">选择标签 → 配置参数 → 生成标准代码 → 预览效果</p>
     </div>
     <div style="display:flex;gap:8px;">
         <a href="<?php echo admin_url('TagGuide'); ?>" class="btn btn-default">📖 标签手册</a>
@@ -29,12 +29,12 @@
     </div>
 </div>
 
-<div class="panel" style="background:#fff;border:1px solid #e8e8e8;border-radius:6px;margin-bottom:20px;">
+<div class="panel" style="background:var(--admin-surface);border:1px solid var(--admin-border);border-radius:var(--admin-radius-md);margin-bottom:20px;">
     <div class="panel-body" style="padding:20px;">
         <!-- 第1步：选择标签 + 标签说明 -->
         <div style="margin-bottom:16px;display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;">
-            <label style="font-size:14px;color:#333;font-weight:500;white-space:nowrap;padding-top:7px;">选择标签</label>
-            <select id="tagSelector" style="padding:8px 12px;border:1px solid #ddd;border-radius:4px;font-size:14px;background:#fff;min-width:180px;">
+            <label style="font-size:14px;color:var(--admin-text);font-weight:500;white-space:nowrap;padding-top:7px;">选择标签</label>
+            <select id="tagSelector" style="padding:8px 12px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);font-size:14px;background:var(--admin-surface);min-width:180px;">
                 <?php foreach ($tagNames as $tn): ?>
                 <option value="<?php echo e($tn); ?>" <?php echo $tagName === $tn ? 'selected' : ''; ?>><?php echo e($tn); ?></option>
                 <?php endforeach; ?>
@@ -48,34 +48,34 @@
         <!-- 第3步：生成代码 -->
         <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
             <button type="button" id="btnGenerate" class="btn btn-primary">生成代码</button>
-            <span id="statusText" style="font-size:12px;color:#999;"></span>
+            <span id="statusText" style="font-size:12px;color:var(--admin-text-muted);"></span>
         </div>
     </div>
 </div>
 
 <!-- 第4步：代码结果 -->
 <div id="resultArea" style="display:none;">
-    <div class="panel" style="background:#fff;border:1px solid #e8e8e8;border-radius:6px;margin-bottom:20px;">
-        <div class="panel-header" style="padding:12px 20px;background:#fafafa;border-bottom:1px solid #e8e8e8;display:flex;justify-content:space-between;align-items:center;">
-            <span style="font-size:14px;color:#333;font-weight:500;">生成的模板代码</span>
+    <div class="panel" style="background:var(--admin-surface);border:1px solid var(--admin-border);border-radius:var(--admin-radius-md);margin-bottom:20px;">
+        <div class="panel-header" style="padding:12px 20px;background:var(--admin-surface-alt);border-bottom:1px solid var(--admin-border);display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:14px;color:var(--admin-text);font-weight:500;">生成的模板代码</span>
             <button type="button" onclick="copyGeneratedCode()" class="btn-mini" style="cursor:pointer;">复制代码</button>
         </div>
         <div class="panel-body" style="padding:16px 20px;">
-            <pre id="codeBlock" style="background:#1e1e1e;color:#d4d4d4;padding:16px;border-radius:4px;overflow-x:auto;font-size:13px;line-height:1.6;margin:0;"></pre>
+            <pre id="codeBlock" style="background:#1e1e1e;color:#d4d4d4;padding:16px;border-radius:var(--admin-radius);overflow-x:auto;font-size:13px;line-height:1.6;margin:0;"></pre>
         </div>
         <!-- 预览控制区：按钮 或 不可预览说明 -->
-        <div id="previewControl" style="padding:12px 20px;background:#fafafa;border-top:1px solid #e8e8e8;text-align:center;"></div>
+        <div id="previewControl" style="padding:12px 20px;background:var(--admin-surface-alt);border-top:1px solid var(--admin-border);text-align:center;"></div>
     </div>
 </div>
 
 <!-- 第5步：预览结果面板 -->
 <div id="previewArea" style="display:none;">
-    <div class="panel" style="background:#fff;border:1px solid #e8e8e8;border-radius:6px;margin-bottom:20px;">
-        <div class="panel-header" style="padding:12px 20px;background:#fafafa;border-bottom:1px solid #e8e8e8;">
-            <span style="font-size:14px;color:#333;font-weight:500;">预览效果</span>
+    <div class="panel" style="background:var(--admin-surface);border:1px solid var(--admin-border);border-radius:var(--admin-radius-md);margin-bottom:20px;">
+        <div class="panel-header" style="padding:12px 20px;background:var(--admin-surface-alt);border-bottom:1px solid var(--admin-border);">
+            <span style="font-size:14px;color:var(--admin-text);font-weight:500;">预览效果</span>
         </div>
         <div class="panel-body" style="padding:16px 20px;">
-            <div id="previewBox" style="border:1px dashed #ddd;border-radius:4px;padding:12px;background:#fafafa;"></div>
+            <div id="previewBox" style="border:1px dashed var(--admin-border-light);border-radius:var(--admin-radius);padding:12px;background:var(--admin-surface-alt);"></div>
             <div id="previewError" class="alert alert-danger" style="margin-top:12px;display:none;"></div>
         </div>
     </div>
@@ -108,13 +108,13 @@
         var cat = meta.category || '';
         var desc = meta.description || '';
         var previewable = meta.previewable !== false; // 默认 true
-        var html = '<div style="padding:8px 12px;background:#fff7e6;border-left:4px solid #faad14;border-radius:4px;font-size:13px;color:#333;line-height:1.5;">';
+        var html = '<div style="padding:8px 12px;background:#fff7e6;border-left:4px solid #faad14;border-radius:var(--admin-radius);font-size:13px;color:var(--admin-text);line-height:1.5;">';
         if (cat) {
-            html += '<span style="display:inline-block;padding:1px 6px;background:#faad14;color:#fff;border-radius:3px;font-size:11px;margin-right:6px;">' + escapeHtml(cat) + '</span>';
+            html += '<span style="display:inline-block;padding:1px 6px;background:#faad14;color:var(--admin-on-primary);border-radius:3px;font-size:11px;margin-right:6px;">' + escapeHtml(cat) + '</span>';
         }
         html += '<strong style="color:#d46b08;">' + escapeHtml(name) + '</strong>：' + escapeHtml(desc);
         if (!previewable) {
-            html += ' <span style="display:inline-block;padding:1px 6px;background:#f0f0f0;color:#999;border-radius:3px;font-size:11px;margin-left:6px;">不可预览</span>';
+            html += ' <span style="display:inline-block;padding:1px 6px;background:var(--admin-surface-alt);color:var(--admin-text-muted);border-radius:3px;font-size:11px;margin-left:6px;">不可预览</span>';
         }
         html += '</div>';
         descBox.innerHTML = html;
@@ -125,21 +125,21 @@
         var meta = registry[name] || {};
         var params = meta.params || [];
         if (!params.length) {
-            paramsArea.innerHTML = '<div style="font-size:13px;color:#999;">该标签无需参数</div>';
+            paramsArea.innerHTML = '<div style="font-size:13px;color:var(--admin-text-muted);">该标签无需参数</div>';
             return;
         }
-        var html = '<div style="font-size:12px;color:#999;margin-bottom:10px;">参数配置（不填写 = 不使用；带 <span style="color:#ff4d4f;">*</span> 的必填项已填好默认值）</div>';
+        var html = '<div style="font-size:12px;color:var(--admin-text-muted);margin-bottom:10px;">参数配置（不填写 = 不使用；带 <span style="color:#ff4d4f;">*</span> 的必填项已填好默认值）</div>';
         html += '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;">';
         params.forEach(function(p){
             var def = p.default !== undefined ? p.default : '';
             var required = p.required ? '<span style="color:#ff4d4f;">*</span>' : '';
             html += '<div>';
-            html += '<label style="display:block;font-size:13px;color:#555;margin-bottom:4px;">' + escapeHtml(p.name) + required + '</label>';
+            html += '<label style="display:block;font-size:13px;color:var(--admin-text-secondary);margin-bottom:4px;">' + escapeHtml(p.name) + required + '</label>';
             html += '<input type="text" class="param-input" data-name="' + escapeHtml(p.name) + '"';
             html += ' value="' + escapeHtml(String(def)) + '"';
             html += ' placeholder="不填写 = 不使用"';
-            html += ' style="width:100%;padding:6px 10px;border:1px solid #ddd;border-radius:4px;font-size:13px;box-sizing:border-box;">';
-            html += '<div style="font-size:11px;color:#999;margin-top:3px;">' + escapeHtml(p.desc || '') + ' &nbsp;默认：' + escapeHtml(String(def !== '' ? def : '空')) + '</div>';
+            html += ' style="width:100%;padding:6px 10px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);font-size:13px;box-sizing:border-box;">';
+            html += '<div style="font-size:11px;color:var(--admin-text-muted);margin-top:3px;">' + escapeHtml(p.desc || '') + ' &nbsp;默认：' + escapeHtml(String(def !== '' ? def : '空')) + '</div>';
             html += '</div>';
         });
         html += '</div>';
@@ -168,7 +168,7 @@
             document.getElementById('btnPreview').addEventListener('click', showPreview);
         } else {
             var note = meta.previewNote || '此标签依赖模板上下文，后台预览环境缺少必要数据，建议在前台页面中直接使用查看效果。';
-            previewControl.innerHTML = '<span style="font-size:13px;color:#999;">📋 ' + escapeHtml(note) + '</span>';
+            previewControl.innerHTML = '<span style="font-size:13px;color:var(--admin-text-muted);">📋 ' + escapeHtml(note) + '</span>';
         }
     }
 

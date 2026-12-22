@@ -218,4 +218,22 @@ abstract class Plugin
     {
         return [];
     }
+
+    /**
+     * 返回后台需要注入的静态资源（后台主题/美化插件用）
+     *
+     * 格式：
+     * [
+     *   'css'  => ['/app/plugins/{name}/assets/theme.css', ...],  // 相对站点根 URL
+     *   'js'   => ['/app/plugins/{name}/assets/theme.js', ...],
+     *   'head' => '<style>...</style>',  // 可选，直接输出原始 HTML（仅可信静态内容）
+     * ]
+     * 主题插件应只覆盖 :root 设计令牌；系统按 admin_theme 单选注入，
+     * 只有当前选中的主题资源会被输出，避免多主题互相覆盖。
+     * @return array
+     */
+    public function adminAssets()
+    {
+        return [];
+    }
 }

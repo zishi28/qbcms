@@ -90,15 +90,15 @@ if (!function_exists('link_type_text')) {
         <a href="<?php echo admin_url('Link'); ?>" class="btn btn-link">重置</a>
         <?php endif; ?>
     </form>
-    <div style="display:flex;align-items:center;gap:4px;font-size:13px;color:#666;">
-        <label style="font-size:13px;color:#666;">每页</label>
+    <div style="display:flex;align-items:center;gap:4px;font-size:13px;color:var(--admin-text-secondary);">
+        <label style="font-size:13px;color:var(--admin-text-secondary);">每页</label>
         <select class="form-select-inline" onchange="location.href='<?php echo admin_url("Link","index",["gid"=>(int)$groupId,"status"=>(int)$status,"keyword"=>urlencode($keyword)]); ?>&pageSize='+this.value">
             <option value="10" <?php echo $pageSize==10?'selected':''; ?>>10</option>
             <option value="20" <?php echo $pageSize==20?'selected':''; ?>>20</option>
             <option value="50" <?php echo $pageSize==50?'selected':''; ?>>50</option>
             <option value="100" <?php echo $pageSize==100?'selected':''; ?>>100</option>
         </select>
-        <label style="font-size:13px;color:#666;">条</label>
+        <label style="font-size:13px;color:var(--admin-text-secondary);">条</label>
     </div>
 </div>
 
@@ -129,7 +129,7 @@ if (!function_exists('link_type_text')) {
                 <tbody>
                     <?php if (empty($list)): ?>
                     <tr>
-                        <td colspan="9" style="text-align: center; padding: 40px; color: #999;">
+                        <td colspan="9" style="text-align: center; padding: 40px; color: var(--admin-text-muted);">
                             暂无链接
                         </td>
                     </tr>

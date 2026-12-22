@@ -52,7 +52,7 @@ $errorMsg = input('error', '', 'get');
             <tbody>
                 <?php if (empty($pages)): ?>
                 <tr>
-                    <td colspan="7" style="text-align: center; padding: 40px; color: #999;">
+                    <td colspan="7" style="text-align: center; padding: 40px; color: var(--admin-text-muted);">
                         暂无单页，点击右上角"添加单页"创建第一个单页
                     </td>
                 </tr>
@@ -61,7 +61,7 @@ $errorMsg = input('error', '', 'get');
                     <tr>
                         <td style="text-align: center;"><?php echo (int)$page['id']; ?></td>
                         <td>
-                            <a href="/page/<?php echo e($page['alias']); ?>.html" target="_blank" title="前台查看" class="cat-name" style="color: #333;">
+                            <a href="/page/<?php echo e($page['alias']); ?>.html" target="_blank" title="前台查看" class="cat-name" style="color: var(--admin-text);">
                                 <?php echo e($page['name']); ?>
                             </a>
                         </td>
@@ -91,22 +91,16 @@ $errorMsg = input('error', '', 'get');
 
 <style>
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-.page-header h2 { font-size: 20px; color: #333; margin-bottom: 4px; }
-.page-header .page-desc { font-size: 13px; color: #999; }
+.page-header .page-desc { font-size: 13px; color: var(--admin-text-muted); }
 
 .alert { padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-size: 14px; }
-.alert-success { background: #f0fff0; border: 1px solid #b7eb8f; color: #389e0d; }
-.alert-error { background: #fff2f0; border: 1px solid #ffccc7; color: #cf1322; }
+.alert-success { background: var(--admin-success-bg); border: 1px solid #b7eb8f; color: #389e0d; }
 
 .data-table { width: 100%; border-collapse: collapse; }
 .data-table th {
-    background: #fafafa; padding: 10px 12px; text-align: left;
-    font-size: 13px; color: #666; font-weight: 500;
-    border-bottom: 1px solid #e8e8e8;
-}
-.data-table td {
-    padding: 10px 12px; font-size: 14px; color: #333;
-    border-bottom: 1px solid #f0f0f0;
+    background: var(--admin-surface-alt); padding: 10px 12px; text-align: left;
+    font-size: 13px; color: var(--admin-text-secondary); font-weight: 500;
+    border-bottom: 1px solid var(--admin-border);
 }
 .data-table tbody tr:hover { background: #f7f9fc; }
 .data-table .cat-name { font-weight: 500; }
@@ -115,22 +109,18 @@ $errorMsg = input('error', '', 'get');
     display: inline-block; padding: 1px 8px; border-radius: 10px;
     font-size: 12px; font-weight: normal; line-height: 1.6;
 }
-.badge-success { background: #f0fff0; color: #52c41a; }
-.badge-muted { background: #f5f5f5; color: #999; }
+.badge-success { background: var(--admin-success-bg); color: #52c41a; }
 
 .btn-mini, .btn-danger-mini {
     display: inline-block; padding: 3px 10px; font-size: 12px;
     border-radius: 3px; text-decoration: none; margin-right: 4px;
-    border: 1px solid #ddd; color: #555; background: #fff;
+    border: 1px solid var(--admin-border-light); color: var(--admin-text-secondary); background: var(--admin-surface);
 }
-.btn-mini:hover { border-color: #4A6CF7; color: #4A6CF7; }
-.btn-danger-mini { color: #ff4d4f; border-color: #ffccc7; }
-.btn-danger-mini:hover { background: #fff2f0; }
-
-.td-actions { white-space: nowrap; }
+.btn-mini:hover { border-color: var(--admin-primary); color: var(--admin-primary); }
+.btn-danger-mini:hover { background: var(--admin-danger-bg); }
 
 code {
-    background: #f5f5f5; padding: 2px 6px; border-radius: 3px;
-    font-size: 13px; color: #666; font-family: Consolas, monospace;
+    background: var(--admin-surface-alt); padding: 2px 6px; border-radius: 3px;
+    font-size: 13px; color: var(--admin-text-secondary); font-family: Consolas, monospace;
 }
 </style>

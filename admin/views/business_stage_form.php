@@ -144,30 +144,26 @@ $val = function ($field, $default) use ($row) {
 
 <style>
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-.page-header h2 { font-size: 20px; color: #333; margin-bottom: 4px; }
-.page-header .page-desc { font-size: 13px; color: #999; max-width: 720px; line-height: 1.7; }
+.page-header .page-desc { font-size: 13px; color: var(--admin-text-muted); max-width: 720px; line-height: 1.7; }
 .page-header-right { display: flex; align-items: center; }
 
-.btn-primary { display: inline-block; padding: 8px 18px; font-size: 14px; border: none; border-radius: 4px; text-decoration: none; background: #4A6CF7; color: #fff; cursor: pointer; }
-.btn-primary:hover { background: #3b5de7; }
-.btn-mini { display: inline-block; padding: 3px 10px; font-size: 12px; border-radius: 3px; border: 1px solid #ddd; color: #555; background: #fff; text-decoration: none; cursor: pointer; margin-left: 6px; }
-.btn-mini:hover { border-color: #4A6CF7; color: #4A6CF7; }
+.btn-primary { display: inline-block; padding: 8px 18px; font-size: 14px; border: none; border-radius: 4px; text-decoration: none; background: var(--admin-primary); color: var(--admin-surface); cursor: pointer; }
+.btn-mini { display: inline-block; padding: 3px 10px; font-size: 12px; border-radius: 3px; border: 1px solid var(--admin-border-light); color: var(--admin-text-secondary); background: var(--admin-surface); text-decoration: none; cursor: pointer; margin-left: 6px; }
+.btn-mini:hover { border-color: var(--admin-primary); color: var(--admin-primary); }
 
 .alert { padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-size: 14px; }
-.alert-error { background: #fff2f0; border: 1px solid #ffccc7; color: #cf1322; }
 
-.panel { background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
-.panel-body { padding: 0; }
+.panel { background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
 
-.form-row { display: flex; gap: 16px; padding: 14px 0; border-bottom: 1px solid #f5f5f5; }
+.form-row { display: flex; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--admin-surface-alt); }
 .form-row:last-of-type { border-bottom: none; }
-.form-label { width: 120px; flex: 0 0 120px; font-size: 14px; color: #333; padding-top: 7px; }
+.form-label { width: 120px; flex: 0 0 120px; font-size: 14px; color: var(--admin-text); padding-top: 7px; }
 .form-label .req { color: #e74c3c; }
 .form-field { flex: 1; }
-.form-field input[type=text], .form-field input[type=number], .form-field select { padding: 7px 10px; border: 1px solid #dcdfe6; border-radius: 4px; font-size: 14px; color: #333; }
-.form-field input[type=text]:disabled { background: #f5f5f5; color: #999; }
-.form-tip { font-size: 12px; color: #94a3b8; margin-top: 6px; line-height: 1.6; }
-.chk { display: block; font-size: 14px; color: #333; margin-bottom: 8px; cursor: pointer; }
+.form-field input[type=text], .form-field input[type=number], .form-field select { padding: 7px 10px; border: 1px solid #dcdfe6; border-radius: 4px; font-size: 14px; color: var(--admin-text); }
+.form-field input[type=text]:disabled { background: var(--admin-surface-alt); color: var(--admin-text-muted); }
+.form-tip { font-size: 12px; color: var(--admin-text-muted); margin-top: 6px; line-height: 1.6; }
+.chk { display: block; font-size: 14px; color: var(--admin-text); margin-bottom: 8px; cursor: pointer; }
 .chk input { margin-right: 6px; }
 .form-actions { padding: 18px 0 4px 136px; }
 </style>

@@ -1008,3 +1008,11 @@ select.input-half:focus {
     box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.1);
 }
 .contribution-form-wrap > .contribution-tip { margin: 10px 0 16px; }
+
+/* ===== 栏目树下拉（v1.13.0）=====
+ * option 文本由 Helper/Category.php 统一生成：顶级 📁、子级全角缩进 + └─ 引导线。
+ * 固定中文字体族避免各系统下引导线宽度漂移；不可投稿父级骨架行置灰。 */
+.cat-tree-select {
+    font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+}
+.cat-tree-select option[disabled] { color: #94a3b8; }

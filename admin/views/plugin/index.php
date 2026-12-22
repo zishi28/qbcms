@@ -104,12 +104,12 @@ $__zipEnabled  = !empty($zipEnabled);
                     <br><strong style="color:#d46b08;">服务器未启用 zip 扩展，在线安装不可用。</strong>
                 <?php endif; ?>
             </div>
-            <div id="plugin-source-box" style="display:none;margin-top:10px;padding:10px 12px;border:1px solid #e8e8e8;border-radius:6px;background:#fafafa;">
-                <div style="font-size:12px;color:#666;line-height:1.6;margin-bottom:8px;">仅接受 HTTPS（本机可用 localhost）；留空保存即关闭在线通道。</div>
+            <div id="plugin-source-box" style="display:none;margin-top:10px;padding:10px 12px;border:1px solid var(--admin-border);border-radius:var(--admin-radius-md);background:var(--admin-surface-alt);">
+                <div style="font-size:12px;color:var(--admin-text-secondary);line-height:1.6;margin-bottom:8px;">仅接受 HTTPS（本机可用 localhost）；留空保存即关闭在线通道。</div>
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                     <input type="text" id="plugin-source-url" value="<?php echo e($__sourceUrl); ?>"
                            placeholder="<?php echo e($__defSource); ?>"
-                           style="flex:1;min-width:180px;padding:6px 10px;border:1px solid #ddd;border-radius:4px;font-size:13px;">
+                           style="flex:1;min-width:180px;padding:6px 10px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);font-size:13px;">
                     <button type="button" class="btn btn-primary btn-sm" id="btn-save-source" onclick="savePluginSource()">保存</button>
                     <button type="button" class="btn btn-default btn-sm" onclick="fillDefaultSource()">默认地址</button>
                 </div>
@@ -126,7 +126,7 @@ $__zipEnabled  = !empty($zipEnabled);
             </span>
         </div>
         <div class="panel-body" style="padding:14px 16px;">
-            <p style="margin:0 0 10px;color:#666;font-size:12px;line-height:1.6;">
+            <p style="margin:0 0 10px;color:var(--admin-text-secondary);font-size:12px;line-height:1.6;">
                 ZIP 安装需通过白名单哈希或官方签名；主题包另禁止 .php 等可执行文件，安装后需到「系统设置 → 主题」手动启用。
             </p>
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;">
@@ -138,7 +138,7 @@ $__zipEnabled  = !empty($zipEnabled);
                 <?php endif; ?>
 
                 <?php if ($__devByConst): ?>
-                    <span style="color:#999;font-size:12px;">由 <code>PLUGIN_DEV_MODE</code> 常量控制</span>
+                    <span style="color:var(--admin-text-muted);font-size:12px;">由 <code>PLUGIN_DEV_MODE</code> 常量控制</span>
                 <?php elseif ($__devMode): ?>
                     <form method="post" action="<?php echo admin_url('Plugin', 'devMode'); ?>" style="display:inline;margin:0;"
                           onsubmit="return confirm('确定关闭开发者模式？关闭后未登记白名单且无有效签名的 ZIP 将无法安装。')">
@@ -218,14 +218,14 @@ $__zipEnabled  = !empty($zipEnabled);
             <p style="font-size:14px;margin:0;">template/ 目录下暂无主题</p>
         </div>
         <?php else: ?>
-        <table class="data-table appcenter-table" style="margin-bottom:0;">
+        <table class="data-table appcenter-table" style="margin-bottom:0; width:100%; table-layout:fixed;">
             <thead>
                 <tr>
-                    <th style="width:260px;">主题</th>
+                    <th>主题</th>
                     <th style="width:110px;">版本</th>
                     <th style="width:100px;">作者</th>
                     <th style="width:120px;">状态</th>
-                    <th>操作</th>
+                    <th style="width:240px;">操作</th>
                 </tr>
             </thead>
             <tbody>
@@ -268,7 +268,8 @@ $__zipEnabled  = !empty($zipEnabled);
                         <span class="badge badge-muted">未安装</span>
                         <?php endif; ?>
                     </td>
-                    <td class="td-actions">
+                    <td class="td-actions appcenter-actions">
+                        <div class="appcenter-actions-grid">
                         <?php if (!empty($theme['installed'])): ?>
                             <?php if (($theme['remote_status'] ?? '') === 'upgradable'): ?>
                             <form method="post" action="<?php echo admin_url('Plugin', 'upgradeThemeOnline'); ?>" style="display:inline;margin:0;"
@@ -296,7 +297,7 @@ $__zipEnabled  = !empty($zipEnabled);
                             <?php endif; ?>
 
                             <?php if (!empty($theme['builtin']) || empty($theme['has_manifest'])): ?>
-                            <span class="appcenter-hint"><?php echo !empty($theme['builtin']) ? '内置主题' : '非应用中心安装'; ?></span>
+                            <span class="appcenter-hint<?php echo empty($theme['builtin']) ? ' appcenter-hint-wide' : ''; ?>"><?php echo !empty($theme['builtin']) ? '内置主题' : '非应用中心安装'; ?></span>
                             <?php elseif (empty($theme['current'])): ?>
                             <form method="post" action="<?php echo admin_url('Plugin', 'uninstallTheme'); ?>" style="display:inline;margin:0;"
                                   onsubmit="return confirm('确定卸载主题「<?php echo e($theme['title']); ?>」吗？目录会移入 data/backup/themes/ 备份。');">
@@ -318,6 +319,7 @@ $__zipEnabled  = !empty($zipEnabled);
                             <span class="appcenter-hint">仅远端提供</span>
                             <?php endif; ?>
                         <?php endif; ?>
+                        </div>
                     </td>
                 </tr>
                 <?php endforeach; ?>
@@ -363,7 +365,7 @@ $__zipEnabled  = !empty($zipEnabled);
             <p style="font-size:14px;margin:0;">暂无可安装插件</p>
         </div>
         <?php else: ?>
-        <table class="data-table appcenter-table" style="margin-bottom:0;">
+        <table class="data-table appcenter-table" style="margin-bottom:0; width:100%; table-layout:fixed;">
             <thead>
                 <tr>
                     <th style="width:220px;">插件名称</th>
@@ -371,7 +373,7 @@ $__zipEnabled  = !empty($zipEnabled);
                     <th>功能介绍</th>
                     <th style="width:100px;">作者</th>
                     <th style="width:90px;">状态</th>
-                    <th style="width:280px;">操作</th>
+                    <th style="width:240px;">操作</th>
                 </tr>
             </thead>
             <tbody>
@@ -418,7 +420,8 @@ $__zipEnabled  = !empty($zipEnabled);
                         <span class="badge badge-muted">未安装</span>
                         <?php endif; ?>
                     </td>
-                    <td class="td-actions">
+                    <td class="td-actions appcenter-actions">
+                        <div class="appcenter-actions-grid">
                         <?php if ($installed): ?>
                             <?php if ($enabled): ?>
                             <form method="post" action="<?php echo admin_url('Plugin', 'disable'); ?>" style="display:inline;margin:0;"
@@ -469,13 +472,14 @@ $__zipEnabled  = !empty($zipEnabled);
                             </form>
                             <?php else: ?>
                             <form method="post" action="<?php echo admin_url('Plugin', 'install'); ?>" style="display:inline;margin:0;"
-                                  onsubmit="return confirm('确定安装插件 <?php echo e($pluginTitle); ?>？')">
+                                  onsubmit="return confirm('确定本地安装插件 <?php echo e($pluginTitle); ?>？')">
                                 <input type="hidden" name="name" value="<?php echo e($name); ?>">
                                 <?php echo csrf_field(); ?>
-                                <button type="submit" class="btn-mini btn-primary-mini">安装</button>
+                                <button type="submit" class="btn-mini btn-primary-mini">本地安装</button>
                             </form>
                             <?php endif; ?>
                         <?php endif; ?>
+                        </div>
                     </td>
                 </tr>
                 <?php endforeach; ?>
@@ -493,6 +497,42 @@ $__zipEnabled  = !empty($zipEnabled);
 .appcenter-panels > .panel { display: flex; flex-direction: column; }
 .appcenter-panels > .panel > .panel-body { flex: 1; }
 @media (max-width: 900px) { .appcenter-panels { grid-template-columns: 1fr; } }
+/* 操作列：td 必须保持 table-cell，否则行分隔线会错位；
+   3 列网格放在内层容器里，保证「启用 / 配置 / 卸载」严格对齐。 */
+.appcenter-actions {
+    display: table-cell;
+    vertical-align: middle;
+}
+.appcenter-actions-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    align-items: center;
+    justify-items: center;
+}
+.appcenter-actions-grid form { margin: 0; }
+.appcenter-actions-grid .btn-mini {
+    display: inline-block;
+    width: auto;
+    max-width: 100%;
+    text-align: center;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+/* 提示文字一律完整显示，不再用省略号截断（操作列窄，7 字长提示会被切掉）。
+   颜色改用令牌，保证「明澈」等主题下也清晰可读。 */
+.appcenter-actions-grid .appcenter-hint {
+    display: inline-block;
+    max-width: none;
+    white-space: nowrap;
+    vertical-align: middle;
+    color: var(--admin-text-muted);
+}
+/* 唯一的长提示（「非应用中心安装」7 字）留在按钮同一行：
+   不跨列、不换行，改为左对齐后向右侧空白列自然溢出，既不裁切也不与左侧按钮抢位。 */
+.appcenter-actions-grid .appcenter-hint-wide {
+    justify-self: start;
+}
 </style>
 <script>
 function togglePluginSource() {

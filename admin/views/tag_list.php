@@ -50,16 +50,16 @@ if (!function_exists('tag_page_url')) {
 
 <!-- 批量提示 + 分页条数 -->
 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:12px;">
-    <span style="font-size:13px;color:#999;">勾选tags后可使用批量删除，删除仅移除文章关联，不影响文章本身。</span>
-    <div style="display:flex;align-items:center;gap:4px;font-size:13px;color:#666;">
-        <label style="font-size:13px;color:#666;">每页</label>
+    <span style="font-size:13px;color:var(--admin-text-muted);">勾选tags后可使用批量删除，删除仅移除文章关联，不影响文章本身。</span>
+    <div style="display:flex;align-items:center;gap:4px;font-size:13px;color:var(--admin-text-secondary);">
+        <label style="font-size:13px;color:var(--admin-text-secondary);">每页</label>
         <select class="form-select-inline" onchange="location.href='<?php echo admin_url('Tag','index'); ?>&pageSize='+this.value">
             <option value="10" <?php echo $pageSize==10?'selected':''; ?>>10</option>
             <option value="20" <?php echo $pageSize==20?'selected':''; ?>>20</option>
             <option value="50" <?php echo $pageSize==50?'selected':''; ?>>50</option>
             <option value="100" <?php echo $pageSize==100?'selected':''; ?>>100</option>
         </select>
-        <label style="font-size:13px;color:#666;">条</label>
+        <label style="font-size:13px;color:var(--admin-text-secondary);">条</label>
     </div>
 </div>
 
@@ -91,7 +91,7 @@ if (!function_exists('tag_page_url')) {
             <tbody>
                 <?php if (empty($tags)): ?>
                 <tr>
-                    <td colspan="6" style="text-align: center; padding: 40px; color: #999;">
+                    <td colspan="6" style="text-align: center; padding: 40px; color: var(--admin-text-muted);">
                         暂无tags，点击右上角"添加tags"创建第一个tags
                     </td>
                 </tr>
@@ -214,22 +214,16 @@ if (!function_exists('tag_page_url')) {
 
 <style>
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-.page-header h2 { font-size: 20px; color: #333; margin-bottom: 4px; }
-.page-header .page-desc { font-size: 13px; color: #999; }
+.page-header .page-desc { font-size: 13px; color: var(--admin-text-muted); }
 
 .alert { padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-size: 14px; }
-.alert-success { background: #f0fff0; border: 1px solid #b7eb8f; color: #389e0d; }
-.alert-error { background: #fff2f0; border: 1px solid #ffccc7; color: #cf1322; }
+.alert-success { background: var(--admin-success-bg); border: 1px solid #b7eb8f; color: #389e0d; }
 
 .data-table { width: 100%; border-collapse: collapse; }
 .data-table th {
-    background: #fafafa; padding: 10px 12px; text-align: left;
-    font-size: 13px; color: #666; font-weight: 500;
-    border-bottom: 1px solid #e8e8e8;
-}
-.data-table td {
-    padding: 10px 12px; font-size: 14px; color: #333;
-    border-bottom: 1px solid #f0f0f0;
+    background: var(--admin-surface-alt); padding: 10px 12px; text-align: left;
+    font-size: 13px; color: var(--admin-text-secondary); font-weight: 500;
+    border-bottom: 1px solid var(--admin-border);
 }
 .data-table tbody tr:hover { background: #f7f9fc; }
 .data-table .tag-name { font-weight: 500; }
@@ -238,62 +232,56 @@ if (!function_exists('tag_page_url')) {
     display: inline-block; padding: 1px 8px; border-radius: 10px;
     font-size: 12px; font-weight: normal; line-height: 1.6;
 }
-.badge-success { background: #f0fff0; color: #52c41a; }
-.badge-muted { background: #f5f5f5; color: #999; }
+.badge-success { background: var(--admin-success-bg); color: #52c41a; }
 
 .btn-mini, .btn-danger-mini {
     display: inline-block; padding: 3px 10px; font-size: 12px;
     border-radius: 3px; text-decoration: none; margin-right: 4px;
-    border: 1px solid #ddd; color: #555; background: #fff;
+    border: 1px solid var(--admin-border-light); color: var(--admin-text-secondary); background: var(--admin-surface);
 }
-.btn-mini:hover { border-color: #4A6CF7; color: #4A6CF7; }
-.btn-danger-mini { color: #ff4d4f; border-color: #ffccc7; }
-.btn-danger-mini:hover { background: #fff2f0; }
-
-.td-actions { white-space: nowrap; }
+.btn-mini:hover { border-color: var(--admin-primary); color: var(--admin-primary); }
+.btn-danger-mini:hover { background: var(--admin-danger-bg); }
 
 /* 合并面板 */
-.merge-desc { font-size: 13px; color: #666; margin-bottom: 16px; line-height: 1.6; }
+.merge-desc { font-size: 13px; color: var(--admin-text-secondary); margin-bottom: 16px; line-height: 1.6; }
 .merge-row {
     display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap;
 }
 .merge-field { flex: 1; min-width: 200px; }
-.merge-field label { display: block; margin-bottom: 6px; font-size: 13px; color: #555; font-weight: 500; }
+.merge-field label { display: block; margin-bottom: 6px; font-size: 13px; color: var(--admin-text-secondary); font-weight: 500; }
 .merge-field select {
-    width: 100%; padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px;
-    font-size: 14px; color: #333; background: #fff;
+    width: 100%; padding: 8px 12px; border: 1px solid var(--admin-border-light); border-radius: 4px;
+    font-size: 14px; color: var(--admin-text); background: var(--admin-surface);
 }
-.merge-arrow { font-size: 24px; color: #999; padding-bottom: 8px; }
+.merge-arrow { font-size: 24px; color: var(--admin-text-muted); padding-bottom: 8px; }
 .merge-submit { padding-bottom: 0; }
 .btn-warning {
     padding: 8px 20px; font-size: 14px; border-radius: 4px;
-    background: #4A6CF7; border: 1px solid #4A6CF7; color: #fff;
+    background: var(--admin-primary); border: 1px solid var(--admin-primary); color: var(--admin-surface);
     cursor: pointer; font-weight: 500;
 }
 .btn-warning:hover { background: #3B5AEC; }
 
-.panel { background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
-.panel-header { padding: 12px 20px; background: #fafafa; border-bottom: 1px solid #e8e8e8; }
-.panel-header h3 { font-size: 15px; color: #333; margin: 0; }
-.panel-body { padding: 20px; }
+.panel { background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
+.panel-header h3 { font-size: 15px; color: var(--admin-text); margin: 0; }
 
 /* 全局模板设置面板 */
-.template-desc { font-size: 13px; color: #666; margin-bottom: 16px; line-height: 1.6; }
+.template-desc { font-size: 13px; color: var(--admin-text-secondary); margin-bottom: 16px; line-height: 1.6; }
 .template-desc code {
-    background: #f5f5f5; padding: 1px 6px; border-radius: 3px;
+    background: var(--admin-surface-alt); padding: 1px 6px; border-radius: 3px;
     font-size: 12px; color: #d46b08; font-family: monospace;
 }
 .template-row { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
 .template-field { flex: 1; min-width: 300px; }
-.template-field label { display: block; margin-bottom: 6px; font-size: 13px; color: #555; font-weight: 500; }
+.template-field label { display: block; margin-bottom: 6px; font-size: 13px; color: var(--admin-text-secondary); font-weight: 500; }
 .template-field select {
-    width: 100%; padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px;
-    font-size: 14px; color: #333; background: #fff;
+    width: 100%; padding: 8px 12px; border: 1px solid var(--admin-border-light); border-radius: 4px;
+    font-size: 14px; color: var(--admin-text); background: var(--admin-surface);
 }
 .template-submit { padding-bottom: 0; }
 .template-submit .btn-primary {
     padding: 8px 20px; font-size: 14px; border-radius: 4px;
-    background: #4A6CF7; border: 1px solid #4A6CF7; color: #fff;
+    background: var(--admin-primary); border: 1px solid var(--admin-primary); color: var(--admin-surface);
     cursor: pointer; font-weight: 500;
 }
 .template-submit .btn-primary:hover { background: #3B5AEC; }

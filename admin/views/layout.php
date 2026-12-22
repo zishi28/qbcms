@@ -441,7 +441,45 @@ foreach ($menu as $group) {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><?php echo e($siteName); ?> 管理后台</title>
-<link rel="stylesheet" href="assets/admin.css">
+<link rel="stylesheet" href="assets/admin.css?v=<?php echo defined('QBCMS_VERSION') ? QBCMS_VERSION : '1.13.0'; ?>">
+<?php
+// 后台换肤：内置主题（dark=明澈 / compact）走固定 CSS 路径随核心发布，不依赖插件表启用状态；
+// 第三方主题走插件钩子 adminAssets()，由 getAdminAssets() 按 admin_theme 单选注入。
+// 主题 CSS 注入到 body 末尾（content 之后），晚于所有视图 <style>，同权重下胜出。
+$adminTheme = 'default';
+try {
+    $themeSettings = new \model\SettingsModel();
+    $adminTheme = (string)$themeSettings->get('admin_theme', 'default');
+} catch (\Throwable $e) {
+    $adminTheme = 'default';
+}
+// 内置主题白名单；第三方主题名只做格式校验（getAdminAssets 内部再核对 enabled 状态）
+if (!in_array($adminTheme, ['default', 'dark', 'compact'], true)
+    && !preg_match('/^[a-z][a-z0-9_-]{0,49}$/', $adminTheme)) {
+    $adminTheme = 'default';
+}
+// 顶栏/设置页共用的主题选项：内置三项 + 已启用的第三方主题插件
+$adminThemeOptions = [
+    'default' => '默认',
+    'dark'    => '明澈',
+    'compact' => '紧凑',
+];
+if (isset($pluginManager)) {
+    try {
+        foreach ($pluginManager->getEnabled() as $pn => $pmeta) {
+            $pf = APP_PATH . '/plugins/' . $pn . '/Plugin.php';
+            if (is_file($pf) && strpos(file_get_contents($pf), 'function adminAssets') !== false) {
+                $adminThemeOptions[$pn] = (string)($pmeta['title'] ?? $pn);
+            }
+        }
+    } catch (\Throwable $e) {
+        // 扫描失败仅保留内置主题
+    }
+}
+if (!isset($adminThemeOptions[$adminTheme])) {
+    $adminTheme = 'default';
+}
+?>
 </head>
 <body>
 <div class="admin-layout" id="adminLayout">
@@ -611,12 +649,12 @@ foreach ($menu as $group) {
             <div class="user-info">
                 <span class="cache-icon-wrap btn-topbar btn-topbar-cache" style="position:relative;cursor:pointer;" id="cacheDropdown" title="<?php echo e($cacheBtnTitle); ?>">
                     <?php echo e($cacheBtnLabel); ?>
-                    <div class="cache-dropdown" id="cacheDropdownMenu" style="display:none;position:absolute;right:0;top:100%;margin-top:8px;background:#fff;border:1px solid #ddd;border-radius:8px;padding:12px 16px;box-shadow:0 4px 12px rgba(0,0,0,.1);min-width:220px;z-index:1000;text-align:left;">
-                        <div style="font-size:13px;color:#555;margin-bottom:4px;font-weight:500;">缓存状态</div>
+                    <div class="cache-dropdown" id="cacheDropdownMenu" style="display:none;position:absolute;right:0;top:100%;margin-top:8px;background:var(--admin-surface);border:1px solid var(--admin-border-light);border-radius:8px;padding:12px 16px;box-shadow:0 4px 12px rgba(0,0,0,.1);min-width:220px;z-index:1000;text-align:left;">
+                        <div style="font-size:13px;color:var(--admin-text-secondary);margin-bottom:4px;font-weight:500;">缓存状态</div>
                         <div id="cacheStatsLine" style="font-size:12px;color:#888;margin-bottom:8px;"><?php echo (int)$cacheStats['count']; ?> 个文件 / <?php echo e($cacheStats['size']); ?></div>
                         <div id="cacheFileList" style="max-height:120px;overflow-y:auto;margin-bottom:10px;border-top:1px solid #eee;padding-top:6px;<?php echo empty($cacheStats['files']) ? 'display:none;' : ''; ?>">
                             <?php foreach ($cacheStats['files'] as $cf): ?>
-                            <div style="font-size:11px;color:#666;line-height:1.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="<?php echo e($cf['name']); ?>">
+                            <div style="font-size:11px;color:var(--admin-text-secondary);line-height:1.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="<?php echo e($cf['name']); ?>">
                                 <?php echo e($cf['name']); ?>
                             </div>
                             <?php endforeach; ?>
@@ -624,7 +662,7 @@ foreach ($menu as $group) {
                         <?php if ($hasPerm('cache')): ?>
                         <button type="button" class="btn btn-primary" onclick="clearTplCacheQuick()" id="cacheQuickBtn" style="font-size:12px;padding:5px 12px;width:100%;">立即清除</button>
                         <?php else: ?>
-                        <div style="font-size:11px;color:#999;text-align:center;padding:4px 0;">无权限清除缓存</div>
+                        <div style="font-size:11px;color:var(--admin-text-muted);text-align:center;padding:4px 0;">无权限清除缓存</div>
                         <?php endif; ?>
                         <span id="cacheQuickMsg" style="font-size:12px;color:#888;margin-top:6px;display:block;text-align:center;"></span>
                     </div>
@@ -643,6 +681,11 @@ foreach ($menu as $group) {
                     }
                 }
                 ?>
+                <select id="adminThemeQuick" class="btn-topbar btn-topbar-select" title="切换后台外观主题" onchange="quickSwitchAdminTheme()">
+                    <?php foreach ($adminThemeOptions as $tid => $tlabel): ?>
+                    <option value="<?php echo e($tid); ?>" <?php echo $tid === $adminTheme ? 'selected' : ''; ?>><?php echo e($tlabel); ?></option>
+                    <?php endforeach; ?>
+                </select>
                 <a class="user-name" href="<?php echo admin_url('AdminProfile', 'index'); ?>" title="<?php echo e('个人信息 · 用户名：' . ($admin['username'] ?? '')); ?>" style="text-decoration:none;"><?php echo e($__meDisplay); ?></a>
                 <a href="<?php echo admin_url('Login', 'logout'); ?>" class="btn-topbar btn-topbar-logout">退出</a>
                 <a href="<?php echo base_url(); ?>/" target="_blank" class="btn-topbar btn-topbar-primary">查看前台</a>
@@ -657,6 +700,57 @@ foreach ($menu as $group) {
     </div>
 
 </div>
+
+<?php
+// ===== 后台换肤主题 CSS 注入（body 末尾，晚于视图 <style>，同权重胜出）=====
+$themeCssUrl = '';
+if (in_array($adminTheme, ['dark', 'compact'], true)) {
+    // 内置主题：随核心发布的固定路径
+    $themeCssUrl = 'assets/themes/' . $adminTheme . '.css?v=' . (defined('QBCMS_VERSION') ? QBCMS_VERSION : '1.13.0');
+} elseif ($adminTheme !== 'default' && isset($pluginManager)) {
+    // 第三方主题：插件钩子，按 admin_theme 单选
+    $themeAssets = $pluginManager->getAdminAssets($adminTheme);
+    foreach ($themeAssets['css'] as $themeAssetUrl) {
+        echo '<link rel="stylesheet" href="' . e($themeAssetUrl) . '">' . "\n";
+    }
+    foreach ($themeAssets['js'] as $themeAssetUrl) {
+        echo '<script src="' . e($themeAssetUrl) . '"></script>' . "\n";
+    }
+    if ($themeAssets['head'] !== '') {
+        echo $themeAssets['head'] . "\n";
+    }
+}
+if ($themeCssUrl !== '') {
+    echo '<link rel="stylesheet" href="' . e($themeCssUrl) . '">' . "\n";
+}
+?>
+<script>
+// 顶栏快速切换后台主题（v1.13.0）
+function quickSwitchAdminTheme() {
+    var sel = document.getElementById('adminThemeQuick');
+    if (!sel) return;
+    var fd = new FormData();
+    fd.append('admin_theme', sel.value);
+    // CSRF 由全局 inject_csrf_js 拦截 XHR 自动加 X-CSRF-Token 头
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', '<?php echo admin_url("Settings", "saveAdminTheme"); ?>');
+    xhr.onload = function() {
+        if (xhr.status === 200) {
+            try {
+                var res = JSON.parse(xhr.responseText);
+                if (res.success) { window.location.reload(); return; }
+            } catch (e) {}
+        }
+        sel.value = '<?php echo e($adminTheme); ?>';
+        alert('主题切换失败，请重试');
+    };
+    xhr.onerror = function() {
+        sel.value = '<?php echo e($adminTheme); ?>';
+        alert('主题切换失败，请重试');
+    };
+    xhr.send(fd);
+}
+</script>
 
 <script>
 // M1 修复：删除/清空/恢复/彻底删除类链接统一转为 POST 提交（防 CSRF）
@@ -787,7 +881,7 @@ function renderCacheStats(stats) {
             var html = '';
             for (var i = 0; i < files.length; i++) {
                 var name = files[i] && files[i].name ? files[i].name : '';
-                html += '<div style="font-size:11px;color:#666;line-height:1.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="' + cacheEsc(name) + '">' + cacheEsc(name) + '</div>';
+                html += '<div style="font-size:11px;color:var(--admin-text-secondary);line-height:1.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="' + cacheEsc(name) + '">' + cacheEsc(name) + '</div>';
             }
             list.innerHTML = html;
             list.style.display = '';

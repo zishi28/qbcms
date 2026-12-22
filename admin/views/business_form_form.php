@@ -104,7 +104,7 @@ $rows     = !empty($fields) ? $fields : [
             <button type="button" class="btn btn-secondary" onclick="addRow();">+ 添加字段</button>
             <button type="submit" class="btn btn-primary" style="margin-left:8px;">保存表单</button>
         </p>
-        <p class="hint" style="color:#999;font-size:12px;">
+        <p class="hint" style="color:var(--admin-text-muted);font-size:12px;">
             字段名规则：字母或下划线开头，可含数字；保留名（_token、biz_type、id、form_id 等）不可用。
             保存时会按内核规范重新校验并去重。
         </p>
@@ -133,21 +133,18 @@ $rows     = !empty($fields) ? $fields : [
 
 <style>
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-.page-header h2 { font-size: 20px; color: #333; margin-bottom: 4px; }
-.page-header .page-desc { font-size: 13px; color: #999; }
+.page-header .page-desc { font-size: 13px; color: var(--admin-text-muted); }
 
 .field-table { width: 100%; border-collapse: collapse; }
-.field-table th { background: #fafafa; padding: 8px 10px; text-align: left; font-size: 12px; color: #666; font-weight: 500; border-bottom: 1px solid #e8e8e8; }
+.field-table th { background: var(--admin-surface-alt); padding: 8px 10px; text-align: left; font-size: 12px; color: var(--admin-text-secondary); font-weight: 500; border-bottom: 1px solid var(--admin-border); }
 .field-table td { padding: 6px 8px; border-bottom: 1px solid #f2f2f2; }
-.field-table input, .field-table select { width: 100%; padding: 6px 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px; box-sizing: border-box; }
+.field-table input, .field-table select { width: 100%; padding: 6px 8px; border: 1px solid var(--admin-border-light); border-radius: 4px; font-size: 13px; box-sizing: border-box; }
 
-.btn-mini, .btn-danger-mini { display: inline-block; padding: 3px 10px; font-size: 12px; border-radius: 3px; border: 1px solid #ddd; color: #555; background: #fff; cursor: pointer; }
-.btn-mini:hover { border-color: #4A6CF7; color: #4A6CF7; }
-.btn-danger-mini { color: #e74c3c; border-color: #f5c6c2; }
+.btn-mini, .btn-danger-mini { display: inline-block; padding: 3px 10px; font-size: 12px; border-radius: 3px; border: 1px solid var(--admin-border-light); color: var(--admin-text-secondary); background: var(--admin-surface); cursor: pointer; }
+.btn-mini:hover { border-color: var(--admin-primary); color: var(--admin-primary); }
 .btn-danger-mini:hover { background: #fdecea; color: #c0392b; }
 
 .alert { padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-size: 14px; }
-.alert-error { background: #fff2f0; border: 1px solid #ffccc7; color: #cf1322; }
 </style>
 
 <script>

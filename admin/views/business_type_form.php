@@ -183,7 +183,7 @@ $val = function ($field, $default = '') use ($row, $isEdit) {
                 $__picked = array_filter(array_map('trim', explode(',', (string)$val('fee_methods'))));
                 ?>
                 <?php foreach (\model\PaymentModel::METHODS as $__mk => $__ml): ?>
-                <label style="display:inline-flex;align-items:center;gap:6px;margin-right:18px;<?php echo isset($__enabledPay[$__mk]) ? '' : 'color:#94a3b8;'; ?>">
+                <label style="display:inline-flex;align-items:center;gap:6px;margin-right:18px;<?php echo isset($__enabledPay[$__mk]) ? '' : 'color:var(--admin-text-muted);'; ?>">
                     <input type="checkbox" name="fee_methods[]" value="<?php echo e($__mk); ?>" <?php echo in_array($__mk, $__picked, true) ? 'checked' : ''; ?>>
                     <?php echo e($__ml); ?><?php echo isset($__enabledPay[$__mk]) ? '' : '（未启用）'; ?>
                 </label>

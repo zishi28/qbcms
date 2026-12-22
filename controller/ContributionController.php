@@ -184,7 +184,7 @@ class ContributionController extends Controller
             }
 $switchForm = '<form method="get" action="' . e($this->url('create')) . '" class="contribution-switch">'
                 . '<label class="switch-label" for="switch-category">切换栏目</label>'
-                . '<select id="switch-category" name="category_id" onchange="this.form.submit()">' . $this->renderCategoryOptions($tree, $allowedIds, (int)$selCatId) . '</select>'
+                . '<select id="switch-category" name="category_id" class="cat-tree-select" onchange="this.form.submit()">' . $this->renderCategoryOptions($tree, $allowedIds, (int)$selCatId) . '</select>'
                 . '<noscript><button type="submit" class="btn-outline">切换</button></noscript>'
                 . '<p class="switch-hint">切换栏目会按该栏目的字段重新加载表单。</p></form>';
             $this->display('member/contribution/model_form', [
@@ -1027,16 +1027,38 @@ $allowedIds = $memberModel->getCategories($member['id']);
      * Render category <select> options, filtered by allowed IDs
      */
     private function renderCategoryOptions($tree, $allowedIds, $selectedId = 0) {
+        // v1.13.0：与后台「栏目管理」同款树形结构 —— 顶级 📁、子级缩进 + └─ 引导线；
+        // 不可投稿的父栏目作为 disabled 骨架行补出，保证层级完整、能看出子栏目挂在哪。
+        // 层级符号由 Helper/Category.php 统一生成，后台/前台一处改动全局一致。
         $html = '';
+        $emitted = [];
         foreach ($tree as $cat) {
-            if (!in_array((int)$cat['id'], $allowedIds)) {
+            $id = (int)$cat['id'];
+            if (!in_array($id, $allowedIds)) {
                 continue;
             }
-            // 2026-12-20：前台投稿下拉显示「父栏目 / 子栏目」完整路径，
-            // 只选到子栏目时也能看出它挂在哪个父栏目下（原来只输出「|--子栏目名」）。
-            $label = !empty($cat['path']) ? (string)$cat['path'] : (string)$cat['name'];
-            $sel = ((int)$cat['id'] === $selectedId) ? ' selected' : '';
-            $html .= '<option value="' . (int)$cat['id'] . '"' . $sel . '>'
+            $path = !empty($cat['path']) ? (string)$cat['path'] : (string)$cat['name'];
+            $parts = array_values(array_filter(
+                array_map('trim', explode(' / ', $path)),
+                function ($p) { return $p !== ''; }
+            ));
+            $name = $parts ? (string)array_pop($parts) : (string)$cat['name'];
+            $parents = $parts; // 剩余即父链
+
+            // 补出尚未输出的父级骨架（不可选，仅用于显示层级）
+            foreach ($parents as $i => $parentName) {
+                $key = implode(' / ', array_slice($parents, 0, $i + 1));
+                if (isset($emitted[$key])) {
+                    continue;
+                }
+                $emitted[$key] = true;
+                $html .= '<option value="" disabled>' . e(category_tree_prefix($i) . $parentName) . '</option>';
+            }
+            // 真实可投稿项的路径也登记，避免随后被当作骨架重复输出
+            $emitted[$path] = true;
+            $label = category_tree_prefix(count($parents)) . $name;
+            $sel = ($id === $selectedId) ? ' selected' : '';
+            $html .= '<option value="' . $id . '"' . $sel . '>'
                    . e($label)
                    . '</option>';
         }

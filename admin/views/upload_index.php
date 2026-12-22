@@ -80,12 +80,12 @@ function upload_file_label_html($ext, $extCategory, $typeLabels) {
 <!-- 工具栏：视图切换 + 面包屑 -->
 <div class="upload-toolbar" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
     <!-- 面包屑 -->
-    <div class="breadcrumb" style="display:flex;align-items:center;gap:4px;font-size:13px;color:#64748b;">
-        <a href="<?php echo admin_url('Upload', 'index'); ?>" style="color:#4A6CF7;">uploads</a>
+    <div class="breadcrumb" style="display:flex;align-items:center;gap:4px;font-size:13px;color:var(--admin-text-secondary);">
+        <a href="<?php echo admin_url('Upload', 'index'); ?>" style="color:var(--admin-primary);">uploads</a>
         <?php if (!empty($breadcrumbs)): ?>
             <?php foreach ($breadcrumbs as $crumb): ?>
-                <span style="color:#94a3b8;">/</span>
-                <a href="<?php echo admin_url('Upload', 'index', ['dir' => $crumb['path']]); ?>" style="color:#4A6CF7;"><?php echo e($crumb['name']); ?></a>
+                <span style="color:var(--admin-text-muted);">/</span>
+                <a href="<?php echo admin_url('Upload', 'index', ['dir' => $crumb['path']]); ?>" style="color:var(--admin-primary);"><?php echo e($crumb['name']); ?></a>
             <?php endforeach; ?>
         <?php endif; ?>
     </div>
@@ -130,10 +130,10 @@ function upload_file_label_html($ext, $extCategory, $typeLabels) {
                                 </a>
                             </td>
                             <td style="text-align:left;">
-                                <a href="<?php echo admin_url('Upload', 'index', ['dir' => $f['relative']]); ?>" style="color:#4A6CF7;text-decoration:none;">
+                                <a href="<?php echo admin_url('Upload', 'index', ['dir' => $f['relative']]); ?>" style="color:var(--admin-primary);text-decoration:none;">
                                     <strong><?php echo e($f['name']); ?></strong>
                                 </a>
-                                <span style="color:#94a3b8;font-size:12px;">(<?php echo e($f['relative']); ?>)</span>
+                                <span style="color:var(--admin-text-muted);font-size:12px;">(<?php echo e($f['relative']); ?>)</span>
                             </td>
                             <td style="text-align:right;">-</td>
                             <td style="text-align:center;">-</td>
@@ -152,7 +152,7 @@ function upload_file_label_html($ext, $extCategory, $typeLabels) {
                             <td style="text-align:center;">
                                 <?php if ($isImg): ?>
                                 <a href="/uploads/<?php echo e($f['relative']); ?>" target="_blank" title="点击打开图片">
-                                    <img src="/uploads/<?php echo e($f['relative']); ?>" alt="" style="width:50px;height:50px;object-fit:cover;border-radius:4px;background:#f1f5f9;display:block;margin:0 auto;"
+                                    <img src="/uploads/<?php echo e($f['relative']); ?>" alt="" style="width:50px;height:50px;object-fit:cover;border-radius:var(--admin-radius);background:#f1f5f9;display:block;margin:0 auto;"
                                          onerror="this.style.display='none';this.parentNode.innerHTML='<span style=font-size:12px;color:#94a3b8>&#128247;</span>';">
                                 </a>
                                 <?php else: ?>
@@ -163,7 +163,7 @@ function upload_file_label_html($ext, $extCategory, $typeLabels) {
                                 <a href="/uploads/<?php echo e($f['relative']); ?>" target="_blank" style="color:#334155;text-decoration:none;" title="打开文件">
                                     <?php echo e($f['relative']); ?>
                                 </a>
-                                <span style="color:#94a3b8;font-size:12px;">(<?php echo e($fLabel); ?>)</span>
+                                <span style="color:var(--admin-text-muted);font-size:12px;">(<?php echo e($fLabel); ?>)</span>
                             </td>
                             <td style="text-align:right;"><?php echo e($f['size']); ?></td>
                             <td style="text-align:center;"><?php echo e($f['mtime']); ?></td>
@@ -290,12 +290,12 @@ function deleteFile(file) {
 }
 .view-switcher .view-btn:hover {
     background: #f1f5f9;
-    border-color: #94a3b8;
+    border-color: var(--admin-text-muted);
     color: #1e293b;
 }
 .view-switcher .view-btn.active {
-    background: #4A6CF7;
-    border-color: #4A6CF7;
+    background: var(--admin-primary);
+    border-color: var(--admin-primary);
     color: #ffffff;
     font-weight: 600;
 }
@@ -315,7 +315,7 @@ function deleteFile(file) {
     padding: 0 0 10px;
     border: 1px solid #e2e8f0;
     border-radius: 8px;
-    background: #fff;
+    background: var(--admin-surface);
     cursor: pointer;
     transition: all 0.2s;
     text-align: center;
@@ -323,7 +323,7 @@ function deleteFile(file) {
     overflow: hidden;
 }
 .icon-item:hover {
-    border-color: #4A6CF7;
+    border-color: var(--admin-primary);
     box-shadow: 0 2px 8px rgba(74,108,247,0.15);
     transform: translateY(-1px);
 }
@@ -358,7 +358,7 @@ function deleteFile(file) {
 }
 .file-type-badge {
     font-size: 10px;
-    color: #64748b;
+    color: var(--admin-text-secondary);
     background: #e2e8f0;
     border-radius: 8px;
     padding: 1px 8px;
@@ -371,7 +371,7 @@ function deleteFile(file) {
 .file-placeholder {
     font-size: 36px;
     line-height: 1;
-    color: #94a3b8;
+    color: var(--admin-text-muted);
 }
 
 .icon-name {
@@ -384,7 +384,7 @@ function deleteFile(file) {
 }
 .icon-meta {
     font-size: 11px;
-    color: #94a3b8;
+    color: var(--admin-text-muted);
     padding: 0 8px;
 }
 .icon-actions {
@@ -400,6 +400,6 @@ function deleteFile(file) {
 
 .folder-item .icon-name {
     font-weight: 600;
-    color: #4A6CF7;
+    color: var(--admin-primary);
 }
 </style>

@@ -45,7 +45,7 @@ $currentSource = $tag['data_source'] ?? 'article';
                 <label class="form-label">标签名称 <span style="color:#ff4d4f;">*</span></label>
                 <input type="text" name="tag_name" value="<?php echo e($tag['tag_name'] ?? ''); ?>"
                        placeholder="英文字母/数字/下划线，如 hot_articles"
-                       style="<?php echo $tag ? 'background:#f5f5f5;' : ''; ?>">
+                       style="<?php echo $tag ? 'background:var(--admin-surface-alt);' : ''; ?>">
                 <div class="form-hint">小写英文字母、数字、下划线，前后台唯一。名称保存后作为引用必须保持一致。</div>
             </div>
             <div class="form-row">
@@ -75,7 +75,7 @@ $currentSource = $tag['data_source'] ?? 'article';
                 <?php foreach ($sources as $key => $def): ?>
                 <?php $fields = $def['fields']; ?>
                 <div class="source-conds" data-source="<?php echo e($key); ?>" <?php echo $currentSource === $key ? '' : 'style="display:none;"'; ?>>
-                    <div style="font-size:12px;color:#999;margin-bottom:8px;">筛选条件（留空表示不筛选；仅限下方白名单字段）</div>
+                    <div style="font-size:12px;color:var(--admin-text-muted);margin-bottom:8px;">筛选条件（留空表示不筛选；仅限下方白名单字段）</div>
                     <?php foreach ($fields as $fieldName): ?>
                     <?php
                     $fieldLabel = $fieldName;
@@ -90,11 +90,11 @@ $currentSource = $tag['data_source'] ?? 'article';
                     $fieldLabel = $def['descs'][$fieldName] ?? $descMap[$fieldName] ?? $fieldName;
                     ?>
                     <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;max-width:560px;">
-                        <span style="width:60px;font-size:13px;color:#333;flex-shrink:0;"><code><?php echo e($fieldName); ?></code></span>
+                        <span style="width:60px;font-size:13px;color:var(--admin-text);flex-shrink:0;"><code><?php echo e($fieldName); ?></code></span>
                         <input type="text" name="conditions[<?php echo e($fieldName); ?>]"
                                value="<?php echo e($conds[$fieldName] ?? ''); ?>"
                                placeholder="<?php echo e($fieldLabel); ?>"
-                               style="flex:1;padding:8px 10px;border:1px solid #ddd;border-radius:4px;font-size:13px;">
+                               style="flex:1;padding:8px 10px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);font-size:13px;">
                     </div>
                     <?php endforeach; ?>
                 </div>
@@ -179,31 +179,27 @@ $currentSource = $tag['data_source'] ?? 'article';
 <!-- 预览结果面板 -->
 <div class="panel" id="previewPanel" style="display:none;">
     <div class="panel-header"><h3>预览结果</h3></div>
-    <div class="panel-body" id="previewBody" style="border:1px dashed #d9e2f3;border-radius:4px;background:#fbfcfe;line-height:1.8;"></div>
+    <div class="panel-body" id="previewBody" style="border:1px dashed #d9e2f3;border-radius:var(--admin-radius);background:#fbfcfe;line-height:1.8;"></div>
 </div>
 
 <style>
 .page-header { display:flex;justify-content:space-between;align-items:center;margin-bottom:20px; }
-.page-header h2 { font-size:20px;color:#333;margin-bottom:4px; }
-.page-header .page-desc { font-size:13px;color:#999; }
+.page-header .page-desc { font-size:13px;color:var(--admin-text-muted); }
 .page-header-right { display:flex;gap:8px; }
 
 .alert { padding:12px 16px;border-radius:4px;margin-bottom:20px;font-size:14px; }
-.alert-error { background:#fff2f0;border:1px solid #ffccc7;color:#cf1322; }
 
-.panel { background:#fff;border:1px solid #e8e8e8;border-radius:6px;margin-bottom:20px;overflow:hidden; }
-.panel-header { padding:12px 20px;background:#fafafa;border-bottom:1px solid #e8e8e8; }
-.panel-header h3 { font-size:15px;color:#333;margin:0; }
-.panel-body { padding:20px; }
+.panel { background:var(--admin-surface);border:1px solid var(--admin-border);border-radius:6px;margin-bottom:20px;overflow:hidden; }
+.panel-header h3 { font-size:15px;color:var(--admin-text);margin:0; }
 
 .form-row { margin-bottom:16px; }
-.form-label { display:block;margin-bottom:6px;font-size:13px;color:#555;font-weight:500; }
+.form-label { display:block;margin-bottom:6px;font-size:13px;color:var(--admin-text-secondary);font-weight:500; }
 .form-row input[type="text"], .form-row input[type="number"], .form-row select,
 .form-row textarea {
-    width:100%;padding:8px 12px;border:1px solid #ddd;border-radius:4px;font-size:14px;background:#fff;
+    width:100%;padding:8px 12px;border:1px solid var(--admin-border-light);border-radius:4px;font-size:14px;background:var(--admin-surface);
 }
 .form-row textarea { line-height:1.7; }
-.form-hint { font-size:12px;color:#999;margin-top:4px;line-height:1.6; }
+.form-hint { font-size:12px;color:var(--admin-text-muted);margin-top:4px;line-height:1.6; }
 
 /* 统一表单控件样式 */
 .form-control {
@@ -211,28 +207,27 @@ $currentSource = $tag['data_source'] ?? 'article';
     border:1px solid #d9d9d9;
     border-radius:4px;
     font-size:14px;
-    background:#fff;
-    color:#333;
+    background:var(--admin-surface);
+    color:var(--admin-text);
 }
 .form-control:focus {
     outline:none;
-    border-color:#4A6CF7;
+    border-color:var(--admin-primary);
     box-shadow:0 0 0 2px rgba(74,108,247,0.15);
 }
 .form-group-box {
-    border:1px solid #e8e8e8;
+    border:1px solid var(--admin-border);
     border-radius:6px;
     padding:14px 16px;
     background:#fafbfc;
 }
 .form-group-box .form-label { margin-top:0; }
-.form-group-box .form-control { background:#fff; }
+.form-group-box .form-control { background:var(--admin-surface); }
 
 .btn { padding:8px 16px;font-size:14px;border-radius:4px;cursor:pointer;text-decoration:none;display:inline-block;border:1px solid transparent; }
-.btn-primary { background:#4A6CF7;border-color:#4A6CF7;color:#fff; }
-.btn-primary:hover { background:#3B5AEC; }
-.btn-default { background:#fff;border-color:#ddd;color:#555; }
-.btn-default:hover { border-color:#4A6CF7;color:#4A6CF7; }
+.btn-primary { background:var(--admin-primary);border-color:var(--admin-primary);color:var(--admin-on-primary); }
+.btn-default { background:var(--admin-surface);border-color:var(--admin-border-light);color:var(--admin-text-secondary); }
+.btn-default:hover { border-color:var(--admin-primary);color:var(--admin-primary); }
 </style>
 
 <script>

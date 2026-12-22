@@ -1,0 +1,21 @@
+/* QBCMS 后台主题 · 紧凑（Compact）· v1.13.0
+ * 仅调整密度类令牌：字号、间距感通过缩小内边距/行高实现，配色保持默认。
+ * 只覆盖 :root 令牌，不写组件结构选择器。
+ */
+:root {
+    --admin-font-size: 13px;
+    --admin-line-height: 1.45;
+    --admin-radius: 3px;
+    --admin-radius-md: 4px;
+    --admin-radius-lg: 6px;
+    --admin-sidebar-width: 176px;
+    --admin-header-height: 44px;
+}
+
+/* 紧凑密度：压缩通用组件内边距，不改配色 */
+.btn, .btn-primary { padding: 5px 14px; }
+.btn-mini, .btn-danger-mini { padding: 3px 8px; }
+.panel-header { padding: 9px 12px; }
+.panel-body { padding: 10px 12px; }
+.data-table th, .data-table td { padding: 6px 10px; }
+.form-group { margin-bottom: 10px; }

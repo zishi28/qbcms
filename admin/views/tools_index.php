@@ -55,16 +55,15 @@ foreach ($entries as $e) {
 
 <style>
 .tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
-.tool-card { border: 1px solid #e8e8e8; border-radius: 8px; padding: 14px 16px; background: #fff; display: flex; flex-direction: column; gap: 8px; }
-.tool-card-off { background: #fafafa; }
+.tool-card { border: 1px solid var(--admin-border); border-radius: 8px; padding: 14px 16px; background: var(--admin-surface); display: flex; flex-direction: column; gap: 8px; }
+.tool-card-off { background: var(--admin-surface-alt); }
 .tool-card-head { display: flex; align-items: center; gap: 8px; }
 .tool-card-icon { font-size: 18px; line-height: 1; }
-.tool-card-name { font-size: 15px; font-weight: 500; color: #333; }
-.tool-badge-off { font-size: 12px; color: #999; background: #f0f0f0; border-radius: 10px; padding: 1px 8px; margin-left: auto; }
-.tool-card-desc { font-size: 13px; color: #666; line-height: 1.7; flex: 1; }
+.tool-card-name { font-size: 15px; font-weight: 500; color: var(--admin-text); }
+.tool-badge-off { font-size: 12px; color: var(--admin-text-muted); background: var(--admin-surface-alt); border-radius: 10px; padding: 1px 8px; margin-left: auto; }
+.tool-card-desc { font-size: 13px; color: var(--admin-text-secondary); line-height: 1.7; flex: 1; }
 .tool-card-foot { display: flex; align-items: center; gap: 8px; }
-.tool-card-denied { font-size: 12px; color: #999; }
-.tool-card-denied code { background: #f5f5f5; border-radius: 3px; padding: 1px 5px; }
-.tool-note { margin-top: 16px; font-size: 12px; color: #999; line-height: 1.8; }
-.btn-sm { padding: 5px 14px; font-size: 13px; }
+.tool-card-denied { font-size: 12px; color: var(--admin-text-muted); }
+.tool-card-denied code { background: var(--admin-surface-alt); border-radius: 3px; padding: 1px 5px; }
+.tool-note { margin-top: 16px; font-size: 12px; color: var(--admin-text-muted); line-height: 1.8; }
 </style>

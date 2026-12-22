@@ -54,6 +54,12 @@ require APP_PATH . '/Core/Helper.php';
 // register() 幂等，与 index.php 共用同一实现。
 \qbcms\Core\DynamicContentTag::register();
 
+// 系统版本号标签：静态生成在后台进程内渲染前台模板，此处不注册则 {qbcms:version}
+// 会原样写进静态页（模板引擎另有 parseSiteVars 兜底，两处保持一致，幂等无副作用）
+\qbcms\Core\View::registerTag('version', function ($content = '', $attrs = [], $data = []) {
+    return defined('QBCMS_VERSION') ? QBCMS_VERSION : '';
+});
+
 // 市场标签：后台静态生成同样会渲染「市场」栏目模板，注册点与前台保持一致（幂等）
 // 该标签属官网专有：标签手册只在官网版展示，标准版不出现（按官网统计模块是否存在判定）
 \qbcms\Core\View::setOfficialEdition(is_file(__DIR__ . '/controllers/StatsController.php'));

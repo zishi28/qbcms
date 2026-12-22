@@ -93,8 +93,8 @@ $canDelete = in_array('*', $admin['permissions'] ?? []) || in_array('log_delete'
             <tbody>
                 <?php foreach ($objectData as $field => $value): ?>
                 <tr>
-                    <td style="font-weight:500;color:#555;"><?php echo e($field); ?></td>
-                    <td style="font-size:13px;color:#333;word-break:break-all;">
+                    <td style="font-weight:500;color:var(--admin-text-secondary);"><?php echo e($field); ?></td>
+                    <td style="font-size:13px;color:var(--admin-text);word-break:break-all;">
                         <?php
                         if (is_array($value) || is_object($value)) {
                             echo e(json_encode($value, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
@@ -112,7 +112,7 @@ $canDelete = in_array('*', $admin['permissions'] ?? []) || in_array('log_delete'
             </tbody>
         </table>
         <?php else: ?>
-        <pre style="background:#f5f5f5;padding:12px;border-radius:4px;font-size:13px;overflow-x:auto;margin:0;white-space:pre-wrap;word-break:break-all;"><?php echo e((string)$objectData); ?></pre>
+        <pre style="background:var(--admin-surface-alt);padding:12px;border-radius:var(--admin-radius);font-size:13px;overflow-x:auto;margin:0;white-space:pre-wrap;word-break:break-all;"><?php echo e((string)$objectData); ?></pre>
         <?php endif; ?>
     </div>
 </div>
@@ -126,53 +126,46 @@ $canDelete = in_array('*', $admin['permissions'] ?? []) || in_array('log_delete'
 
 <style>
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-.page-header h2 { font-size: 20px; color: #333; margin-bottom: 4px; }
-.page-header .page-desc { font-size: 13px; color: #999; }
+.page-header .page-desc { font-size: 13px; color: var(--admin-text-muted); }
 .page-header-right { display: flex; gap: 8px; }
 
 .alert { padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-size: 14px; }
-.alert-error { background: #fff2f0; border: 1px solid #ffccc7; color: #cf1322; }
 
-.detail-info { background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; overflow: hidden; }
-.info-row { display: flex; border-bottom: 1px solid #f0f0f0; }
+.detail-info { background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 6px; overflow: hidden; }
+.info-row { display: flex; border-bottom: 1px solid var(--admin-surface-alt); }
 .info-row:last-child { border-bottom: none; }
-.info-label { width: 120px; min-width: 120px; padding: 12px 16px; font-size: 13px; color: #999; background: #fafafa; font-weight: 500; }
-.info-value { padding: 12px 16px; font-size: 14px; color: #333; flex: 1; }
+.info-label { width: 120px; min-width: 120px; padding: 12px 16px; font-size: 13px; color: var(--admin-text-muted); background: var(--admin-surface-alt); font-weight: 500; }
+.info-value { padding: 12px 16px; font-size: 14px; color: var(--admin-text); flex: 1; }
 
 .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; line-height: 1.6; }
-.badge-module-category  { background: #e6f7ff; color: #1890ff; }
+.badge-module-category  { background: var(--admin-info-bg); color: #1890ff; }
 .badge-module-article   { background: #f6ffed; color: #52c41a; }
 .badge-module-comment   { background: #fff7e6; color: #fa8c16; }
 .badge-module-guestbook { background: #fff0f6; color: #eb2f96; }
 .badge-module-topic     { background: #f9f0ff; color: #722ed1; }
 .badge-module-member    { background: #e6fffb; color: #13c2c2; }
-.badge-module-setting   { background: #f5f5f5; color: #595959; }
+.badge-module-setting   { background: var(--admin-surface-alt); color: #595959; }
 .badge-module-admin     { background: #fff1f0; color: #cf1322; }
 .badge-module-role      { background: #fcffe6; color: #a0d911; }
 .badge-module-recycle   { background: #fffbe6; color: #d4b106; }
 .badge-module-login     { background: #e6f4ff; color: #0958d9; }
 
 .badge-action-add     { background: #f6ffed; color: #389e0d; }
-.badge-action-edit    { background: #e6f7ff; color: #096dd9; }
+.badge-action-edit    { background: var(--admin-info-bg); color: #096dd9; }
 .badge-action-delete  { background: #fff1f0; color: #cf1322; }
 .badge-action-audit   { background: #fff7e6; color: #d46b08; }
 .badge-action-login   { background: #e6fffb; color: #08979c; }
-.badge-action-logout  { background: #f5f5f5; color: #595959; }
+.badge-action-logout  { background: var(--admin-surface-alt); color: #595959; }
 .badge-action-clear   { background: #fff1f0; color: #cf1322; }
 .badge-action-restore { background: #f6ffed; color: #389e0d; }
 .badge-action-config  { background: #fff7e6; color: #d46b08; }
 
-.panel { background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; overflow: hidden; }
-.panel-header { padding: 14px 20px; border-bottom: 1px solid #f0f0f0; background: #fafafa; }
-.panel-header h3 { font-size: 15px; color: #333; margin: 0; }
-.panel-body { padding: 20px; }
+.panel { background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 6px; overflow: hidden; }
+.panel-header h3 { font-size: 15px; color: var(--admin-text); margin: 0; }
 
 .data-table { width: 100%; border-collapse: collapse; }
-.data-table th { background: #fafafa; padding: 10px 12px; text-align: left; font-size: 13px; color: #666; font-weight: 500; border-bottom: 1px solid #e8e8e8; }
-.data-table td { padding: 10px 12px; font-size: 14px; color: #333; border-bottom: 1px solid #f0f0f0; }
+.data-table th { background: var(--admin-surface-alt); padding: 10px 12px; text-align: left; font-size: 13px; color: var(--admin-text-secondary); font-weight: 500; border-bottom: 1px solid var(--admin-border); }
 
-.btn { display: inline-block; padding: 8px 18px; border: none; border-radius: 4px; color: #fff; font-size: 14px; cursor: pointer; text-decoration: none; }
-.btn:hover { opacity: 0.9; }
-.btn-danger { background: #ff4d4f; }
+.btn { display: inline-block; padding: 8px 18px; border: none; border-radius: 4px; color: var(--admin-surface); font-size: 14px; cursor: pointer; text-decoration: none; }
 .btn-danger:hover { background: #ff7875; }
 </style>

@@ -20,7 +20,7 @@
 <!-- 主题切换 -->
 <div class="panel" style="margin-bottom:16px;">
     <div class="panel-body" style="display:flex;align-items:center;gap:12px;">
-        <label style="font-size:14px;color:#64748b;">当前主题：</label>
+        <label style="font-size:14px;color:var(--admin-text-secondary);">当前主题：</label>
         <select id="theme-selector" class="form-select-inline" style="width:auto;min-width:150px;" onchange="switchTheme(this.value)">
             <?php foreach ($themes as $t): ?>
                 <?php
@@ -35,7 +35,7 @@
                 <option value="<?php echo e($t); ?>" <?php echo $t === $current ? 'selected' : ''; ?>><?php echo $label; ?></option>
             <?php endforeach; ?>
         </select>
-        <span style="font-size:13px;color:#94a3b8;">共 <?php echo count($themes); ?> 个主题</span>
+        <span style="font-size:13px;color:var(--admin-text-muted);">共 <?php echo count($themes); ?> 个主题</span>
     </div>
 </div>
 
@@ -68,9 +68,9 @@
 .tree-file { color: #475569; }
 .tree-file a { color: #2563eb; text-decoration: none; }
 .tree-file a:hover { text-decoration: underline; }
-.tree-file .file-meta { color: #94a3b8; font-size: 12px; margin-left: 8px; }
+.tree-file .file-meta { color: var(--admin-text-muted); font-size: 12px; margin-left: 8px; }
 .tree-actions { margin-left: 8px; }
-.tree-actions a { font-size: 12px; color: #64748b; text-decoration: none; margin-right: 8px; }
+.tree-actions a { font-size: 12px; color: var(--admin-text-secondary); text-decoration: none; margin-right: 8px; }
 .tree-actions a:hover { color: #2563eb; }
 </style>
 

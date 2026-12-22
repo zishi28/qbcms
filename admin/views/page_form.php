@@ -157,34 +157,30 @@ $formAction = ($action === 'edit')
 
 <style>
 .page-header { margin-bottom: 20px; }
-.page-header h2 { font-size: 20px; color: #333; margin-bottom: 4px; }
-.page-header .page-desc { font-size: 13px; color: #999; }
+.page-header .page-desc { font-size: 13px; color: var(--admin-text-muted); }
 
 .alert { padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-size: 14px; }
-.alert-error { background: #fff2f0; border: 1px solid #ffccc7; color: #cf1322; }
 
-.panel { background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
-.panel-header { padding: 12px 20px; background: #fafafa; border-bottom: 1px solid #e8e8e8; }
-.panel-header h3 { font-size: 15px; color: #333; margin: 0; }
-.panel-body { padding: 20px; }
+.panel { background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
+.panel-header h3 { font-size: 15px; color: var(--admin-text); margin: 0; }
 
 .settings-form .form-group { margin-bottom: 16px; }
-.settings-form .form-group label { display: block; margin-bottom: 6px; font-size: 14px; color: #555; font-weight: 500; }
+.settings-form .form-group label { display: block; margin-bottom: 6px; font-size: 14px; color: var(--admin-text-secondary); font-weight: 500; }
 .settings-form .form-group .required { color: #ff4d4f; }
 .settings-form .form-group input[type="text"],
 .settings-form .form-group input[type="number"],
 .settings-form .form-group textarea,
 .settings-form .form-group select {
-    width: 100%; padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px;
-    font-size: 14px; color: #333; font-family: inherit;
+    width: 100%; padding: 8px 12px; border: 1px solid var(--admin-border-light); border-radius: 4px;
+    font-size: 14px; color: var(--admin-text); font-family: inherit;
 }
 .settings-form .form-group input:focus,
 .settings-form .form-group textarea:focus,
 .settings-form .form-group select:focus {
-    border-color: #4A6CF7; outline: none; box-shadow: 0 0 0 2px rgba(74,108,247,0.1);
+    border-color: var(--admin-primary); outline: none; box-shadow: 0 0 0 2px rgba(74,108,247,0.1);
 }
 .settings-form .form-group textarea { resize: vertical; }
-.settings-form .form-group .hint { font-size: 12px; color: #999; margin-top: 4px; }
+.settings-form .form-group .hint { font-size: 12px; color: var(--admin-text-muted); margin-top: 4px; }
 
 .settings-form .checkbox-group { padding-top: 4px; }
 .settings-form .checkbox-group label { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; cursor: pointer; }
@@ -195,9 +191,9 @@ $formAction = ($action === 'edit')
 
 /* 封面图区域样式 */
 .thumb-layout { display: flex; gap: 16px; align-items: flex-start; }
-.thumb-preview { width: 200px; min-height: 100px; border: 1px solid #e8e8e8; border-radius: 6px; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.thumb-preview { width: 200px; min-height: 100px; border: 1px solid var(--admin-border); border-radius: 6px; background: var(--admin-surface); display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .thumb-preview img { max-height: 140px; max-width: 100%; object-fit: cover; }
-.thumb-placeholder { font-size: 13px; color: #999; padding: 20px; }
+.thumb-placeholder { font-size: 13px; color: var(--admin-text-muted); padding: 20px; }
 .thumb-info { flex: 1; }
 .thumb-info input { margin-bottom: 10px; }
 .thumb-actions { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -210,20 +206,20 @@ $formAction = ($action === 'edit')
 
 /* 修复 KindEditor 弹窗外边框 */
 .ke-dialog-content {
-    border: 1px solid #999 !important;
+    border: 1px solid var(--admin-text-muted) !important;
     border-radius: 6px;
     box-shadow: 0 6px 24px rgba(0,0,0,0.18) !important;
 }
 .ke-dialog-header {
     border-radius: 6px 6px 0 0;
-    background: #f5f5f5 !important;
+    background: var(--admin-surface-alt) !important;
     border-bottom: 1px solid #d0d0d0 !important;
     font-weight: 600;
 }
 .ke-dialog-footer {
     border-top: 1px solid #e0e0e0;
     padding: 8px 12px;
-    background: #fafafa;
+    background: var(--admin-surface-alt);
     border-radius: 0 0 6px 6px;
 }
 </style>

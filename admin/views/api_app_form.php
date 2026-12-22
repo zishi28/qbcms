@@ -73,7 +73,7 @@ $statusVal = $isEdit ? (int)$editApp['status'] : 1;
 
             <div class="form-group">
                 <label>状态</label>
-                <select name="status" style="width:160px;padding:8px 10px;border:1px solid #ddd;border-radius:4px;font-size:14px;">
+                <select name="status" style="width:160px;padding:8px 10px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);font-size:14px;">
                     <option value="1" <?php echo $statusVal === 1 ? 'selected' : ''; ?>>启用</option>
                     <option value="0" <?php echo $statusVal === 0 ? 'selected' : ''; ?>>停用</option>
                 </select>
@@ -87,7 +87,7 @@ $statusVal = $isEdit ? (int)$editApp['status'] : 1;
 
             <div class="form-actions">
                 <button type="submit" class="btn" style="background:#1a73e8;"><?php echo $isEdit ? '保存修改' : '创建应用'; ?></button>
-                <a href="<?php echo admin_url('ApiApp'); ?>" class="btn" style="background:#999;text-decoration:none;">取消</a>
+                <a href="<?php echo admin_url('ApiApp'); ?>" class="btn" style="background:var(--admin-text-muted);text-decoration:none;">取消</a>
             </div>
         </form>
     </div>
@@ -125,22 +125,18 @@ $statusVal = $isEdit ? (int)$editApp['status'] : 1;
 
 <style>
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-.page-header h2 { font-size: 20px; color: #333; margin-bottom: 4px; }
-.page-header .page-desc { font-size: 13px; color: #999; }
+.page-header .page-desc { font-size: 13px; color: var(--admin-text-muted); }
 
 .alert { padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-size: 14px; }
-.alert-success { background: #f0fff0; border: 1px solid #b7eb8f; color: #389e0d; }
-.alert-error   { background: #fff2f0; border: 1px solid #ffccc7; color: #cf1322; }
+.alert-success { background: var(--admin-success-bg); border: 1px solid #b7eb8f; color: #389e0d; }
 
-.panel { background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
-.panel-header { padding: 14px 20px; border-bottom: 1px solid #f0f0f0; background: #fafafa; }
-.panel-header h3 { font-size: 15px; color: #333; margin: 0; }
-.panel-body { padding: 20px; }
+.panel { background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
+.panel-header h3 { font-size: 15px; color: var(--admin-text); margin: 0; }
 
 .admin-form .form-group { margin-bottom: 20px; }
-.form-group > label { display: block; font-size: 13px; color: #666; font-weight: 500; margin-bottom: 8px; }
+.form-group > label { display: block; font-size: 13px; color: var(--admin-text-secondary); font-weight: 500; margin-bottom: 8px; }
 .admin-form .form-group input[type=text],
-.admin-form .form-group input[type=number] { padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
+.admin-form .form-group input[type=number] { padding: 8px 12px; border: 1px solid var(--admin-border-light); border-radius: 4px; font-size: 14px; }
 .admin-form .form-group input:focus,
 .admin-form .form-group select:focus { border-color: #1a73e8; outline: none; }
 .admin-form .required { color: #ff4d4f; }
@@ -149,9 +145,8 @@ $statusVal = $isEdit ? (int)$editApp['status'] : 1;
 
 .form-actions { margin-top: 24px; display: flex; gap: 10px; align-items: center; }
 
-.btn { display: inline-block; padding: 8px 18px; border: none; border-radius: 4px; color: #fff; font-size: 14px; cursor: pointer; text-decoration: none; }
-.btn:hover { opacity: 0.9; }
+.btn { display: inline-block; padding: 8px 18px; border: none; border-radius: 4px; color: var(--admin-surface); font-size: 14px; cursor: pointer; text-decoration: none; }
 
-.hint { font-size: 12px; color: #999; line-height: 1.8; margin-top: 6px; }
+.hint { font-size: 12px; color: var(--admin-text-muted); line-height: 1.8; margin-top: 6px; }
 code { background: #f5f6f8; padding: 1px 5px; border-radius: 3px; font-size: 12px; color: #c7254e; }
 </style>

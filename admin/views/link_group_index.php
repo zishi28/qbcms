@@ -43,7 +43,7 @@ $deleted = (int)input('deleted', 0, 'get');
             <tbody>
                 <?php if (empty($groups)): ?>
                 <tr>
-                    <td colspan="5" style="text-align: center; padding: 40px; color: #999;">
+                    <td colspan="5" style="text-align: center; padding: 40px; color: var(--admin-text-muted);">
                         暂无分组，点击右上角"添加分组"创建
                     </td>
                 </tr>

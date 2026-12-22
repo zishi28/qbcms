@@ -45,11 +45,11 @@ $isRegisterDefault = $isEdit && $roleId > 0 && $roleId === (int)($defaultRoleId 
                        placeholder="如：高级会员" required maxlength="50" style="width:300px;"
                        <?php echo $isBuiltinRole ? 'readonly' : ''; ?>>
                 <?php if ($isBuiltinRole): ?>
-                <span style="font-size:12px;color:#999;margin-left:8px;">内置角色名称不可修改</span>
+                <span style="font-size:12px;color:var(--admin-text-muted);margin-left:8px;">内置角色名称不可修改</span>
                 <?php endif; ?>
                 <?php if ($isRegisterDefault): ?>
                 <span class="badge badge-super" style="margin-left:8px;" title="由系统设置指定">注册默认</span>
-                <span style="font-size:12px;color:#999;">该角色为新会员注册时的默认角色，如需改选请在系统设置中调整</span>
+                <span style="font-size:12px;color:var(--admin-text-muted);">该角色为新会员注册时的默认角色，如需改选请在系统设置中调整</span>
                 <?php endif; ?>
             </div>
 
@@ -62,11 +62,11 @@ $isRegisterDefault = $isEdit && $roleId > 0 && $roleId === (int)($defaultRoleId 
             <?php if (!$isBuiltinRole): ?>
             <div class="form-group">
                 <label>状态</label>
-                <select name="status" style="padding:8px 12px;border:1px solid #ddd;border-radius:4px;font-size:14px;">
+                <select name="status" style="padding:8px 12px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);font-size:14px;">
                     <option value="1" <?php echo ($isEdit && $role['status'] == 1) ? 'selected' : ''; ?>>启用</option>
                     <option value="0" <?php echo ($isEdit && $role['status'] == 0) ? 'selected' : ''; ?>>禁用</option>
                 </select>
-                <span style="font-size:12px;color:#999;margin-left:8px;">禁用后该角色会员将无法使用前台功能</span>
+                <span style="font-size:12px;color:var(--admin-text-muted);margin-left:8px;">禁用后该角色会员将无法使用前台功能</span>
             </div>
             <?php else: ?>
             <input type="hidden" name="status" value="1">
@@ -81,7 +81,7 @@ $isRegisterDefault = $isEdit && $roleId > 0 && $roleId === (int)($defaultRoleId 
                                <?php echo $isBuiltinRole ? 'disabled' : ''; ?>
                                onchange="toggleAllPerms(this);">
                         <span><strong>全部权限</strong></span>
-                        <span style="font-size:12px;color:#999;margin-left:6px;">勾选后拥有所有前台功能权限</span>
+                        <span style="font-size:12px;color:var(--admin-text-muted);margin-left:6px;">勾选后拥有所有前台功能权限</span>
                     </label>
 
                     <div class="perm-grid" id="permGrid" style="<?php echo $isSuper ? 'opacity:0.5;pointer-events:none;' : ''; ?>">
@@ -99,23 +99,15 @@ $isRegisterDefault = $isEdit && $roleId > 0 && $roleId === (int)($defaultRoleId 
 
             <div class="form-group">
                 <label>投稿栏目授权</label>
-                <p class="section-desc" style="font-size:12px;color:#999;margin:0 0 10px;">勾选该角色可投稿的栏目，角色下所有会员自动获得；保存后即时生效。个别会员额外栏目在「会员管理 → 编辑会员」中追加。</p>
-                <?php
-                $selectedIds = array_map('intval', (array)$selectedPostCats);
-                $catById = [];
-                foreach ($catTree as $c) {
-                    $catById[(int)$c['id']] = $c;
-                }
-                ?>
+                <p class="section-desc" style="font-size:12px;color:var(--admin-text-muted);margin:0 0 10px;">勾选该角色可投稿的栏目，角色下所有会员自动获得；保存后即时生效。个别会员额外栏目在「会员管理 → 编辑会员」中追加。</p>
+                <?php $selectedIds = array_map('intval', (array)$selectedPostCats); ?>
                 <div class="cat-picker">
-                    <div class="cat-chips" id="postCatChips">
-                        <?php foreach ($selectedIds as $sid): if (!isset($catById[$sid])) continue; ?>
-                        <span class="cat-chip" data-id="<?php echo (int)$sid; ?>">
-                            <span class="cat-chip-path" title="<?php echo e($catById[$sid]['path']); ?>"><?php echo e($catById[$sid]['path']); ?></span>
-                            <button type="button" class="cat-chip-x" onclick="catChipRemove(<?php echo (int)$sid; ?>)" title="移除">×</button>
-                        </span>
-                        <?php endforeach; ?>
-                        <span class="cat-empty" id="postCatEmpty"<?php echo empty($selectedIds) ? '' : ' style="display:none;"'; ?>>未选择栏目</span>
+                    <div class="cat-result" id="postCatResult">
+                        <?php echo category_selected_groups_html($catTree, $selectedIds, [
+                            'remove_handler' => 'catChipRemove',
+                            'empty_id'       => 'postCatEmpty',
+                            'grid_id'        => 'catResultGrid',
+                        ]); ?>
                     </div>
                     <button type="button" class="btn-cat-open" onclick="openCatPicker()">选择投稿栏目</button>
                 </div>
@@ -145,7 +137,7 @@ $isRegisterDefault = $isEdit && $roleId > 0 && $roleId === (int)($defaultRoleId 
                                 <?php else: ?>
                                 <input type="checkbox" disabled>
                                 <?php endif; ?>
-                                <span class="cat-row-name"><?php echo e($cat['name']); ?></span>
+                                <?php echo category_tree_node_html($cat, false, true); ?>
                                 <?php if (!$cat['postable']): ?><span class="cat-row-reason"><?php echo e($cat['reason']); ?></span><?php endif; ?>
                             </label>
                             <?php endforeach; ?>
@@ -163,7 +155,7 @@ $isRegisterDefault = $isEdit && $roleId > 0 && $roleId === (int)($defaultRoleId 
 
             <div class="form-actions">
                 <button type="submit" class="btn" style="background:#1a73e8;"><?php echo $isEdit ? '保存修改' : '创建角色'; ?></button>
-                <a href="<?php echo admin_url('MemberRole'); ?>" class="btn" style="background:#999;text-decoration:none;">取消</a>
+                <a href="<?php echo admin_url('MemberRole'); ?>" class="btn" style="background:var(--admin-text-muted);text-decoration:none;">取消</a>
             </div>
         </form>
     </div>
@@ -218,34 +210,28 @@ function catPickAllToggle(el) {
     catChipSync();
 }
 function catChipSync() {
-    var chips = document.getElementById('postCatChips');
-    if (!chips) return;
     var checked = [];
     document.querySelectorAll('#catPickerList input[name="post_cats[]"]:checked').forEach(function (cb) {
-        checked.push(cb);
+        checked.push(cb.value);
     });
-    chips.querySelectorAll('.cat-chip').forEach(function (c) { c.remove(); });
-    checked.forEach(function (cb) {
-        var row = cb.closest('.cat-row');
-        var id = cb.value;
-        var path = row ? (row.getAttribute('data-path') || '') : id;
-        var chip = document.createElement('span');
-        chip.className = 'cat-chip';
-        chip.setAttribute('data-id', id);
-        var label = document.createElement('span');
-        label.className = 'cat-chip-path';
-        label.title = path;
-        label.textContent = path;
-        var btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'cat-chip-x';
-        btn.title = '移除';
-        btn.textContent = '×';
-        btn.onclick = function () { catChipRemove(parseInt(id, 10)); };
-        chip.appendChild(label);
-        chip.appendChild(btn);
-        chips.appendChild(chip);
-    });
+    var map = {};
+    checked.forEach(function (v) { map[v] = true; });
+    /* 选中结果：按顶级父栏目分组横向展示，结构由 category_selected_groups_html() 输出，这里只切换显隐 */
+    var grid = document.getElementById('catResultGrid');
+    if (grid) {
+        grid.querySelectorAll('.cat-result-item').forEach(function (it) {
+            it.style.display = map[it.getAttribute('data-id')] ? '' : 'none';
+        });
+        grid.querySelectorAll('.cat-result-group').forEach(function (g) {
+            var n = 0;
+            g.querySelectorAll('.cat-result-item').forEach(function (it) {
+                if (it.style.display !== 'none') n++;
+            });
+            g.style.display = n ? '' : 'none';
+            var gcnt = g.querySelector('.cat-result-count');
+            if (gcnt) gcnt.textContent = n ? n + ' 项' : '';
+        });
+    }
     var empty = document.getElementById('postCatEmpty');
     if (empty) empty.style.display = checked.length ? 'none' : '';
     var cnt = document.getElementById('catPickCount');
@@ -266,64 +252,54 @@ function catChipRemove(id) {
 </script>
 
 <style>
-/* 投稿栏目：已选标签 + 全栏目树弹窗 */
-.cat-picker { display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
-.cat-chips { flex: 1 1 420px; min-height: 38px; display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 8px; border: 1px solid #e0e0e0; border-radius: 4px; background: #fafafa; }
-.cat-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 3px 6px; background: #eef3ff; color: #1a4fa0; border: 1px solid #d6e2ff; border-radius: 3px; font-size: 12px; }
-.cat-chip-path { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cat-chip-x { border: 0; background: transparent; color: #7a8fb8; cursor: pointer; font-size: 14px; line-height: 1; padding: 0 2px; }
-.cat-chip-x:hover { color: #cf1322; }
-.cat-empty { color: #bbb; font-size: 12px; padding: 4px 2px; }
-.btn-cat-open { height: 38px; padding: 0 14px; border: 1px solid #1a73e8; color: #1a73e8; background: #fff; border-radius: 4px; cursor: pointer; }
+/* 投稿栏目：已选结果分组（公共层 .cat-result-*）+ 全栏目树弹窗 */
+.cat-picker { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+.cat-result { flex: 1 1 auto; }
+.btn-cat-open { align-self: flex-start; height: 38px; padding: 0 14px; border: 1px solid #1a73e8; color: #1a73e8; background: var(--admin-surface); border-radius: 4px; cursor: pointer; }
 .btn-cat-open:hover { background: #f3f7ff; }
 .cat-modal { display: none; position: fixed; inset: 0; z-index: 9998; align-items: center; justify-content: center; }
 .cat-modal-mask { position: absolute; inset: 0; background: rgba(0, 0, 0, .35); }
-.cat-modal-box { position: relative; width: 640px; max-width: calc(100vw - 32px); max-height: 80vh; display: flex; flex-direction: column; background: #fff; border-radius: 8px; box-shadow: 0 8px 30px rgba(0, 0, 0, .18); }
-.cat-modal-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+.cat-modal-box { position: relative; width: 640px; max-width: calc(100vw - 32px); max-height: 80vh; display: flex; flex-direction: column; background: var(--admin-surface); border-radius: 8px; box-shadow: 0 8px 30px rgba(0, 0, 0, .18); }
+.cat-modal-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--admin-surface-alt); }
 .cat-modal-head strong { font-size: 15px; white-space: nowrap; }
-.cat-modal-head input[type=text] { flex: 1; height: 32px; padding: 0 10px; border: 1px solid #ddd; border-radius: 4px; }
-.cat-modal-close { border: 0; background: transparent; font-size: 22px; line-height: 1; color: #999; cursor: pointer; }
-.cat-modal-tools { display: flex; justify-content: space-between; gap: 10px; padding: 8px 16px; border-bottom: 1px solid #f5f5f5; font-size: 12px; color: #666; }
+.cat-modal-head input[type=text] { flex: 1; height: 32px; padding: 0 10px; border: 1px solid var(--admin-border-light); border-radius: 4px; }
+.cat-modal-close { border: 0; background: transparent; font-size: 22px; line-height: 1; color: var(--admin-text-muted); cursor: pointer; }
+.cat-modal-tools { display: flex; justify-content: space-between; gap: 10px; padding: 8px 16px; border-bottom: 1px solid var(--admin-surface-alt); font-size: 12px; color: var(--admin-text-secondary); }
 .cat-modal-tip { color: #aaa; }
 .cat-modal-list { flex: 1; overflow: auto; padding: 6px 0; }
 .cat-row { display: flex; align-items: center; gap: 8px; padding: 7px 12px 7px 0; cursor: pointer; font-size: 13px; }
 .cat-row:hover { background: #f7f9ff; }
-.cat-row.is-disabled { color: #b3b3b3; cursor: not-allowed; background: #fafafa; }
+.cat-row.is-disabled { color: #b3b3b3; cursor: not-allowed; background: var(--admin-surface-alt); }
 .cat-row.is-disabled input { cursor: not-allowed; }
 .cat-row-reason { font-size: 11px; color: #888; background: #f2f2f2; border: 1px solid #e5e5e5; padding: 1px 5px; border-radius: 3px; }
-.cat-modal-empty { padding: 24px; text-align: center; color: #999; }
-.cat-modal-foot { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-top: 1px solid #f0f0f0; font-size: 13px; color: #666; }
+.cat-modal-empty { padding: 24px; text-align: center; color: var(--admin-text-muted); }
+.cat-modal-foot { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-top: 1px solid var(--admin-surface-alt); font-size: 13px; color: var(--admin-text-secondary); }
 
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-.page-header h2 { font-size: 20px; color: #333; margin-bottom: 4px; }
-.page-header .page-desc { font-size: 13px; color: #999; }
+.page-header .page-desc { font-size: 13px; color: var(--admin-text-muted); }
 
 .alert { padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-size: 14px; }
-.alert-error { background: #fff2f0; border: 1px solid #ffccc7; color: #cf1322; }
 
-.panel { background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
-.panel-header { padding: 14px 20px; border-bottom: 1px solid #f0f0f0; background: #fafafa; }
-.panel-header h3 { font-size: 15px; color: #333; margin: 0; }
-.panel-body { padding: 20px; }
+.panel { background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
+.panel-header h3 { font-size: 15px; color: var(--admin-text); margin: 0; }
 
 .role-form .form-group { margin-bottom: 20px; }
-.role-form .form-group > label { display: block; font-size: 13px; color: #666; font-weight: 500; margin-bottom: 8px; }
-.role-form .form-group input[type=text] { padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
+.role-form .form-group > label { display: block; font-size: 13px; color: var(--admin-text-secondary); font-weight: 500; margin-bottom: 8px; }
+.role-form .form-group input[type=text] { padding: 8px 12px; border: 1px solid var(--admin-border-light); border-radius: 4px; font-size: 14px; }
 .role-form .form-group input[type=text]:focus { border-color: #1a73e8; outline: none; }
 .role-form .required { color: #ff4d4f; }
 
-.perm-options { border: 1px solid #e8e8e8; border-radius: 6px; padding: 16px; background: #fafafa; }
-.perm-all { display: flex; align-items: center; padding: 10px 12px; margin-bottom: 12px; background: #fff; border: 1px solid #d9d9d9; border-radius: 4px; }
+.perm-options { border: 1px solid var(--admin-border); border-radius: 6px; padding: 16px; background: var(--admin-surface-alt); }
+.perm-all { display: flex; align-items: center; padding: 10px 12px; margin-bottom: 12px; background: var(--admin-surface); border: 1px solid #d9d9d9; border-radius: 4px; }
 .perm-all input { margin-right: 8px; }
 
 .perm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
-.perm-checkbox { display: flex; align-items: center; padding: 8px 12px; background: #fff; border: 1px solid #e8e8e8; border-radius: 4px; cursor: pointer; font-size: 14px; }
+.perm-checkbox { display: flex; align-items: center; padding: 8px 12px; background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 4px; cursor: pointer; font-size: 14px; }
 .perm-checkbox:hover { border-color: #1a73e8; background: #f7f9fc; }
 .perm-checkbox input { margin-right: 8px; }
-.perm-checkbox code { background: #f5f5f5; padding: 0 4px; border-radius: 2px; }
+.perm-checkbox code { background: var(--admin-surface-alt); padding: 0 4px; border-radius: 2px; }
 
 .form-actions { margin-top: 24px; display: flex; gap: 10px; align-items: center; }
 
-.btn { display: inline-block; padding: 8px 18px; border: none; border-radius: 4px; color: #fff; font-size: 14px; cursor: pointer; text-decoration: none; }
-.btn:hover { opacity: 0.9; }
+.btn { display: inline-block; padding: 8px 18px; border: none; border-radius: 4px; color: var(--admin-surface); font-size: 14px; cursor: pointer; text-decoration: none; }
 </style>

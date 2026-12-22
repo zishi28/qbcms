@@ -72,15 +72,15 @@ if (!function_exists('recycle_page_url')) {
                 </select>
             </div>
         </form>
-        <div style="display:flex;align-items:center;gap:4px;font-size:13px;color:#666;">
-            <label style="font-size:13px;color:#666;">每页</label>
+        <div style="display:flex;align-items:center;gap:4px;font-size:13px;color:var(--admin-text-secondary);">
+            <label style="font-size:13px;color:var(--admin-text-secondary);">每页</label>
             <select class="form-select-inline" onchange="location.href='<?php echo admin_url("Recycle","index",["type"=>urlencode($typeFilter)]); ?>&pageSize='+this.value">
                 <option value="10" <?php echo $pageSize==10?'selected':''; ?>>10</option>
                 <option value="20" <?php echo $pageSize==20?'selected':''; ?>>20</option>
                 <option value="50" <?php echo $pageSize==50?'selected':''; ?>>50</option>
                 <option value="100" <?php echo $pageSize==100?'selected':''; ?>>100</option>
             </select>
-            <label style="font-size:13px;color:#666;">条</label>
+            <label style="font-size:13px;color:var(--admin-text-secondary);">条</label>
         </div>
     </div>
 </div>
@@ -102,7 +102,7 @@ if (!function_exists('recycle_page_url')) {
             <tbody>
                 <?php if (empty($list)): ?>
                 <tr>
-                    <td colspan="6" style="text-align: center; padding: 40px; color: #999;">
+                    <td colspan="6" style="text-align: center; padding: 40px; color: var(--admin-text-muted);">
                         回收站为空
                     </td>
                 </tr>
@@ -113,12 +113,12 @@ if (!function_exists('recycle_page_url')) {
                         <td>
                             <span class="badge badge-type-<?php echo e($row['type']); ?>"><?php echo e($row['type_label']); ?></span>
                         </td>
-                        <td style="font-size: 13px; color: #555;">
+                        <td style="font-size: 13px; color: var(--admin-text-secondary);">
                             <?php echo e(mb_substr($row['title'], 0, 80)); ?>
                             <?php if (mb_strlen($row['title']) > 80) echo '...'; ?>
                         </td>
-                        <td style="font-size: 12px; color: #999;"><?php echo e($row['admin_name']); ?></td>
-                        <td style="font-size: 12px; color: #999;"><?php echo e($row['delete_time_str']); ?></td>
+                        <td style="font-size: 12px; color: var(--admin-text-muted);"><?php echo e($row['admin_name']); ?></td>
+                        <td style="font-size: 12px; color: var(--admin-text-muted);"><?php echo e($row['delete_time_str']); ?></td>
                         <td class="td-actions">
                             <a href="<?php echo admin_url('Recycle', 'restore', ['id' => $row['id']]); ?>"
                                class="btn-mini">恢复</a>
@@ -161,47 +161,36 @@ if (!function_exists('recycle_page_url')) {
 
 <style>
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-.page-header h2 { font-size: 20px; color: #333; margin-bottom: 4px; }
-.page-header .page-desc { font-size: 13px; color: #999; }
+.page-header .page-desc { font-size: 13px; color: var(--admin-text-muted); }
 
 .alert { padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-size: 14px; }
-.alert-success { background: #f0fff0; border: 1px solid #b7eb8f; color: #389e0d; }
-.alert-error { background: #fff2f0; border: 1px solid #ffccc7; color: #cf1322; }
+.alert-success { background: var(--admin-success-bg); border: 1px solid #b7eb8f; color: #389e0d; }
 
-.panel { background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
-.panel-body { padding: 20px; }
+.panel { background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
 
 .filter-bar { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; }
 .filter-group { display: flex; flex-direction: column; gap: 4px; }
-.filter-group label { font-size: 12px; color: #666; }
-.filter-group select { padding: 6px 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; min-width: 120px; }
+.filter-group label { font-size: 12px; color: var(--admin-text-secondary); }
+.filter-group select { padding: 6px 10px; border: 1px solid var(--admin-border-light); border-radius: 4px; font-size: 14px; min-width: 120px; }
 .filter-group select:focus { border-color: #1a73e8; outline: none; }
 
 .data-table { width: 100%; border-collapse: collapse; }
-.data-table th { background: #fafafa; padding: 10px 12px; text-align: left; font-size: 13px; color: #666; font-weight: 500; border-bottom: 1px solid #e8e8e8; }
-.data-table td { padding: 10px 12px; font-size: 14px; color: #333; border-bottom: 1px solid #f0f0f0; }
+.data-table th { background: var(--admin-surface-alt); padding: 10px 12px; text-align: left; font-size: 13px; color: var(--admin-text-secondary); font-weight: 500; border-bottom: 1px solid var(--admin-border); }
 .data-table tbody tr:hover { background: #f7f9fc; }
 
 .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; line-height: 1.6; }
-.badge-type-article { background: #e6f7ff; color: #1890ff; }
+.badge-type-article { background: var(--admin-info-bg); color: #1890ff; }
 .badge-type-comment { background: #f6ffed; color: #52c41a; }
 .badge-type-guestbook { background: #fff7e6; color: #fa8c16; }
 
-.btn-mini, .btn-danger-mini { display: inline-block; padding: 3px 10px; font-size: 12px; border-radius: 3px; text-decoration: none; margin-right: 4px; border: 1px solid #ddd; color: #555; background: #fff; }
-.btn-mini:hover { border-color: #4A6CF7; color: #4A6CF7; }
-.btn-danger-mini { color: #ff4d4f; border-color: #ffccc7; }
-.btn-danger-mini:hover { background: #fff2f0; }
+.btn-mini, .btn-danger-mini { display: inline-block; padding: 3px 10px; font-size: 12px; border-radius: 3px; text-decoration: none; margin-right: 4px; border: 1px solid var(--admin-border-light); color: var(--admin-text-secondary); background: var(--admin-surface); }
+.btn-mini:hover { border-color: var(--admin-primary); color: var(--admin-primary); }
+.btn-danger-mini:hover { background: var(--admin-danger-bg); }
 
-.btn { display: inline-block; padding: 8px 18px; border: none; border-radius: 4px; color: #fff; font-size: 14px; cursor: pointer; text-decoration: none; }
-.btn:hover { opacity: 0.9; }
-.btn-danger { background: #ff4d4f; }
+.btn { display: inline-block; padding: 8px 18px; border: none; border-radius: 4px; color: var(--admin-surface); font-size: 14px; cursor: pointer; text-decoration: none; }
 .btn-danger:hover { background: #ff7875; }
 
-.td-actions { white-space: nowrap; }
-
 .pagination { display: flex; gap: 4px; justify-content: center; align-items: center; margin-top: 20px; }
-.page-link { padding: 6px 12px; border: 1px solid #ddd; border-radius: 4px; text-decoration: none; color: #555; font-size: 13px; }
-.page-link:hover { border-color: #4A6CF7; color: #4A6CF7; }
-.page-link.active { background: #4A6CF7; color: #fff; border-color: #4A6CF7; }
-.page-info { margin-left: 12px; font-size: 13px; color: #999; }
+.page-link:hover { border-color: var(--admin-primary); color: var(--admin-primary); }
+.page-info { margin-left: 12px; font-size: 13px; color: var(--admin-text-muted); }
 </style>

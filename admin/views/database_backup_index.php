@@ -28,42 +28,42 @@
     <div class="panel-body">
         <table class="data-table" style="max-width: 600px;">
             <tr>
-                <td style="width: 120px; color: #64748b;">数据库类型</td>
+                <td style="width: 120px; color: var(--admin-text-secondary);">数据库类型</td>
                 <td><?php echo e(strtoupper($dbType)); ?></td>
             </tr>
             <?php if ($dbType === 'sqlite'): ?>
                 <tr>
-                    <td style="color: #64748b;">数据库文件</td>
+                    <td style="color: var(--admin-text-secondary);">数据库文件</td>
                     <td><code><?php echo e($dbInfo['name'] ?? ''); ?></code></td>
                 </tr>
                 <tr>
-                    <td style="color: #64748b;">当前大小</td>
+                    <td style="color: var(--admin-text-secondary);">当前大小</td>
                     <td><?php echo e($dbInfo['size'] ?? '未知'); ?></td>
                 </tr>
             <?php else: ?>
                 <tr>
-                    <td style="color: #64748b;">主机:端口</td>
+                    <td style="color: var(--admin-text-secondary);">主机:端口</td>
                     <td><?php echo e(($dbInfo['host'] ?? '') . ':' . ($dbInfo['port'] ?? '3306')); ?></td>
                 </tr>
                 <tr>
-                    <td style="color: #64748b;">数据库名</td>
+                    <td style="color: var(--admin-text-secondary);">数据库名</td>
                     <td><code><?php echo e($dbInfo['dbname'] ?? ''); ?></code></td>
                 </tr>
                 <tr>
-                    <td style="color: #64748b;">字符集</td>
+                    <td style="color: var(--admin-text-secondary);">字符集</td>
                     <td><?php echo e($dbInfo['charset'] ?? 'utf8mb4'); ?></td>
                 </tr>
                 <tr>
-                    <td style="color: #64748b;">用户名</td>
+                    <td style="color: var(--admin-text-secondary);">用户名</td>
                     <td><?php echo e($dbInfo['user'] ?? ''); ?></td>
                 </tr>
             <?php endif; ?>
             <tr>
-                <td style="color: #64748b;">备份目录</td>
+                <td style="color: var(--admin-text-secondary);">备份目录</td>
                 <td><code><?php echo e($backupDir); ?></code></td>
             </tr>
             <tr>
-                <td style="color: #64748b;">备份数量</td>
+                <td style="color: var(--admin-text-secondary);">备份数量</td>
                 <td><?php echo count($backups); ?> / 10（最多保留 10 个）</td>
             </tr>
         </table>
@@ -83,7 +83,7 @@
     </div>
     <div class="panel-body">
         <?php if (empty($backups)): ?>
-            <div class="alert" style="background: #f8fafc; border: 1px dashed #e2e8f0; color: #64748b;">
+            <div class="alert" style="background: #f8fafc; border: 1px dashed #e2e8f0; color: var(--admin-text-secondary);">
                 暂无备份记录，请点击上方「立即备份」按钮创建第一份备份。
             </div>
         <?php else: ?>
@@ -124,7 +124,7 @@
 
 <!-- 恢复确认弹窗 -->
 <div id="restore-modal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.4); z-index:9999; align-items:center; justify-content:center;">
-    <div style="background:#fff; border-radius:8px; padding:24px; max-width:420px; width:90%; box-shadow:0 10px 40px rgba(0,0,0,0.15);">
+    <div style="background:var(--admin-surface); border-radius:8px; padding:24px; max-width:420px; width:90%; box-shadow:0 10px 40px rgba(0,0,0,0.15);">
         <h3 style="margin:0 0 12px; font-size:16px; color:#dc2626;">&#9888; 确认恢复数据库</h3>
         <p style="margin:0 0 8px; font-size:14px; color:#475569; line-height:1.6;">
             即将用备份文件 <code id="restore-filename" style="background:#f1f5f9; padding:2px 6px; border-radius:3px;"></code> 覆盖当前数据库。
@@ -165,7 +165,7 @@ function doBackup() {
             } catch(e) {
                 // 调试信息：显示原始响应以便定位问题
                 var snippet = xhr.responseText ? xhr.responseText.substring(0, 300) : '(无响应内容)';
-                msg.innerHTML = '<span style="color:#dc2626;">&#10007; 请求失败（HTTP ' + xhr.status + '）：<br><pre style="font-size:11px;margin:4px 0;background:#f8fafc;padding:6px;border-radius:4px;max-height:120px;overflow:auto;">' + snippet.replace(/</g, '&lt;') + '</pre></span>';
+                msg.innerHTML = '<span style="color:#dc2626;">&#10007; 请求失败（HTTP ' + xhr.status + '）：<br><pre style="font-size:11px;margin:4px 0;background:#f8fafc;padding:6px;border-radius:var(--admin-radius);max-height:120px;overflow:auto;">' + snippet.replace(/</g, '&lt;') + '</pre></span>';
             }
         }
     };

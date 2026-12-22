@@ -51,14 +51,14 @@
             <tbody>
                 <?php if (empty($list)): ?>
                 <tr>
-                    <td colspan="7" style="text-align:center;padding:40px;color:#999;">暂无管理员</td>
+                    <td colspan="7" style="text-align:center;padding:40px;color:var(--admin-text-muted);">暂无管理员</td>
                 </tr>
                 <?php else: ?>
                     <?php foreach ($list as $row): ?>
                     <tr>
                         <td style="text-align:center;"><?php echo (int)$row['id']; ?></td>
                         <td>
-                            <a href="<?php echo admin_url('AdminAccount', 'form', ['id' => $row['id']]); ?>" title="编辑该管理员" style="color:#4A6CF7;text-decoration:none;"><?php echo e($row['username']); ?></a>
+                            <a href="<?php echo admin_url('AdminAccount', 'form', ['id' => $row['id']]); ?>" title="编辑该管理员" style="color:var(--admin-primary);text-decoration:none;"><?php echo e($row['username']); ?></a>
                             <?php if ((int)$row['id'] === $current_admin_id): ?>
                             <span class="badge badge-self">当前</span>
                             <?php endif; ?>
@@ -66,7 +66,7 @@
                             <span class="badge badge-super">超级</span>
                             <?php endif; ?>
                         </td>
-                        <td style="font-size:13px;color:#555;">
+                        <td style="font-size:13px;color:var(--admin-text-secondary);">
                             <?php $nicknameText = trim((string)($row['nickname'] ?? '')); ?>
                             <?php echo $nicknameText !== '' ? e($nicknameText) : '<span style="color:#ccc;">-</span>'; ?>
                         </td>
@@ -77,14 +77,14 @@
                             <span style="color:#ccc;">未分配</span>
                             <?php endif; ?>
                         </td>
-                        <td style="font-size:13px;color:#666;">
+                        <td style="font-size:13px;color:var(--admin-text-secondary);">
                             <?php if (!empty($row['login_time']) && $row['login_time'] > 0): ?>
                             <?php echo date('Y-m-d H:i', (int)$row['login_time']); ?>
                             <?php else: ?>
                             <span style="color:#ccc;">-</span>
                             <?php endif; ?>
                         </td>
-                        <td style="font-size:13px;color:#666;">
+                        <td style="font-size:13px;color:var(--admin-text-secondary);">
                             <?php echo e($row['login_ip'] ?: '-'); ?>
                         </td>
                         <td class="td-actions">
@@ -105,34 +105,25 @@
 
 <style>
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-.page-header h2 { font-size: 20px; color: #333; margin-bottom: 4px; }
-.page-header .page-desc { font-size: 13px; color: #999; }
+.page-header .page-desc { font-size: 13px; color: var(--admin-text-muted); }
 
 .alert { padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-size: 14px; }
-.alert-success { background: #f0fff0; border: 1px solid #b7eb8f; color: #389e0d; }
-.alert-error   { background: #fff2f0; border: 1px solid #ffccc7; color: #cf1322; }
+.alert-success { background: var(--admin-success-bg); border: 1px solid #b7eb8f; color: #389e0d; }
 
-.panel { background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
-.panel-header { padding: 14px 20px; border-bottom: 1px solid #f0f0f0; background: #fafafa; }
-.panel-header h3 { font-size: 15px; color: #333; margin: 0; }
-.panel-body { padding: 20px; }
+.panel { background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
+.panel-header h3 { font-size: 15px; color: var(--admin-text); margin: 0; }
 
-.btn { display: inline-block; padding: 8px 18px; border: none; border-radius: 4px; color: #fff; font-size: 14px; cursor: pointer; text-decoration: none; }
-.btn:hover { opacity: 0.9; }
+.btn { display: inline-block; padding: 8px 18px; border: none; border-radius: 4px; color: var(--admin-surface); font-size: 14px; cursor: pointer; text-decoration: none; }
 
 .data-table { width: 100%; border-collapse: collapse; }
-.data-table th { background: #fafafa; padding: 10px 12px; text-align: left; font-size: 13px; color: #666; font-weight: 500; border-bottom: 1px solid #e8e8e8; }
-.data-table td { padding: 10px 12px; font-size: 14px; color: #333; border-bottom: 1px solid #f0f0f0; }
+.data-table th { background: var(--admin-surface-alt); padding: 10px 12px; text-align: left; font-size: 13px; color: var(--admin-text-secondary); font-weight: 500; border-bottom: 1px solid var(--admin-border); }
 .data-table tbody tr:hover { background: #f7f9fc; }
 
 .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; line-height: 1.6; }
-.badge-self { background: #e6f7ff; color: #1890ff; }
+.badge-self { background: var(--admin-info-bg); color: #1890ff; }
 .badge-super { background: #fff7e6; color: #fa8c16; }
 
-.btn-mini, .btn-danger-mini { display: inline-block; padding: 3px 10px; font-size: 12px; border-radius: 3px; text-decoration: none; margin-right: 4px; border: 1px solid #ddd; color: #555; background: #fff; }
-.btn-mini:hover { border-color: #4A6CF7; color: #4A6CF7; }
-.btn-danger-mini { color: #ff4d4f; border-color: #ffccc7; }
-.btn-danger-mini:hover { background: #fff2f0; }
-
-.td-actions { white-space: nowrap; }
+.btn-mini, .btn-danger-mini { display: inline-block; padding: 3px 10px; font-size: 12px; border-radius: 3px; text-decoration: none; margin-right: 4px; border: 1px solid var(--admin-border-light); color: var(--admin-text-secondary); background: var(--admin-surface); }
+.btn-mini:hover { border-color: var(--admin-primary); color: var(--admin-primary); }
+.btn-danger-mini:hover { background: var(--admin-danger-bg); }
 </style>

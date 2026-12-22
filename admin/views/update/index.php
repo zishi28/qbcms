@@ -53,7 +53,7 @@ $lockedMsg = $isLocked
     </div>
     <div class="stat-card">
         <div class="stat-label">最新版本</div>
-        <div class="stat-value" style="color:<?php echo $hasUpdate ? '#f59e0b' : '#333'; ?>;">
+        <div class="stat-value" style="color:<?php echo $hasUpdate ? '#f59e0b' : 'var(--admin-text)'; ?>;">
             <?php echo $latest !== '' ? 'v' . e($latest) : '—'; ?>
         </div>
     </div>
@@ -86,32 +86,32 @@ $lockedMsg = $isLocked
             <?php if ($hasUpdate): ?>
             <style>
             /* 升级确认卡片：沿用后台琥珀警示调性，统一圆角/间距/控件样式（局部作用，不污染全局） */
-            #upgrade-box { border:1px solid #fde68a; background:#fff; border-radius:8px; box-shadow:0 1px 3px rgba(0,0,0,.06); overflow:hidden; }
-            #upgrade-box .upg-head { display:flex; align-items:center; gap:12px; padding:14px 18px; background:linear-gradient(90deg,#fffbeb,#fff); border-bottom:1px solid #fde68a; }
+            #upgrade-box { border:1px solid #fde68a; background:var(--admin-surface); border-radius:8px; box-shadow:0 1px 3px rgba(0,0,0,.06); overflow:hidden; }
+            #upgrade-box .upg-head { display:flex; align-items:center; gap:12px; padding:14px 18px; background:linear-gradient(90deg,#fffbeb,var(--admin-surface)); border-bottom:1px solid #fde68a; }
             #upgrade-box .upg-badge { flex:none; width:36px; height:36px; border-radius:50%; background:#fef3c7; color:#d97706; display:flex; align-items:center; justify-content:center; font-size:19px; line-height:1; }
             #upgrade-box .upg-title { font-size:15px; font-weight:600; color:#b45309; }
-            #upgrade-box .upg-sub { font-size:12px; color:#999; margin-top:2px; }
+            #upgrade-box .upg-sub { font-size:12px; color:var(--admin-text-muted); margin-top:2px; }
             #upgrade-box .upg-ver { margin-left:auto; font-size:12px; color:#b45309; background:#fef3c7; border:1px solid #fde68a; border-radius:12px; padding:2px 10px; white-space:nowrap; }
             #upgrade-box .upg-body { padding:16px 18px; }
             #upgrade-box .upg-log { font-size:13px; color:#57534e; background:#fffbeb; border:1px solid #fde68a; border-radius:6px; padding:10px 12px; margin-bottom:14px; max-height:150px; overflow:auto; white-space:pre-wrap; line-height:1.6; }
             #upgrade-box .upg-meta { width:100%; border-collapse:collapse; margin-bottom:14px; }
-            #upgrade-box .upg-meta td { padding:8px 12px; font-size:13px; border-bottom:1px solid #f5f5f5; vertical-align:top; }
+            #upgrade-box .upg-meta td { padding:8px 12px; font-size:13px; border-bottom:1px solid var(--admin-surface-alt); vertical-align:top; }
             #upgrade-box .upg-meta td.upg-label { width:110px; color:#888; white-space:nowrap; }
             #upgrade-box .upg-meta td.upg-url { word-break:break-all; color:#475569; }
             #upgrade-box .upg-meta td.upg-md5 { font-family:Consolas,Monaco,monospace; font-size:12px; color:#475569; }
             #upgrade-box .upg-confirm { background:#fffbeb; border:1px solid #fde68a; border-radius:6px; padding:14px; }
             #upgrade-box .upg-confirm-label { font-size:13px; color:#b45309; font-weight:500; margin-bottom:8px; }
             #upgrade-box .upg-confirm-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-            #upgrade-box .upg-input { flex:1; min-width:220px; padding:8px 12px; border:1px solid #ddd; border-radius:4px; font-size:14px; font-family:inherit; transition:border-color .2s, box-shadow .2s; }
+            #upgrade-box .upg-input { flex:1; min-width:220px; padding:8px 12px; border:1px solid var(--admin-border-light); border-radius:4px; font-size:14px; font-family:inherit; transition:border-color .2s, box-shadow .2s; }
             #upgrade-box .upg-input:focus { border-color:#f59e0b; outline:none; box-shadow:0 0 0 3px rgba(245,158,11,.15); }
-            #upgrade-box .upg-btn { padding:8px 20px; background:#f59e0b; border:1px solid #f59e0b; border-radius:4px; color:#fff; font-size:14px; font-family:inherit; cursor:pointer; transition:background .2s; white-space:nowrap; }
+            #upgrade-box .upg-btn { padding:8px 20px; background:#f59e0b; border:1px solid #f59e0b; border-radius:4px; color:var(--admin-on-primary); font-size:14px; font-family:inherit; cursor:pointer; transition:background .2s; white-space:nowrap; }
             #upgrade-box .upg-btn:hover { background:#d97706; border-color:#d97706; }
             #upgrade-box .upg-btn:disabled { opacity:.6; cursor:not-allowed; }
-            #upgrade-box .upg-note { font-size:12px; color:#999; margin-top:12px; line-height:1.7; }
+            #upgrade-box .upg-note { font-size:12px; color:var(--admin-text-muted); margin-top:12px; line-height:1.7; }
             /* 升级路径表：逐级升级的步骤序列（完全取自服务端版本序列） */
             #upgrade-box .upg-path { width:100%; border-collapse:collapse; margin-bottom:10px; }
-            #upgrade-box .upg-path th { text-align:left; font-size:12px; color:#888; font-weight:500; padding:6px 12px; border-bottom:1px solid #eee; background:#fafafa; }
-            #upgrade-box .upg-path td { padding:8px 12px; font-size:13px; color:#475569; border-bottom:1px solid #f5f5f5; }
+            #upgrade-box .upg-path th { text-align:left; font-size:12px; color:#888; font-weight:500; padding:6px 12px; border-bottom:1px solid #eee; background:var(--admin-surface-alt); }
+            #upgrade-box .upg-path td { padding:8px 12px; font-size:13px; color:#475569; border-bottom:1px solid var(--admin-surface-alt); }
             #upgrade-box .upg-path tr.upg-path-final td { background:#fffbeb; color:#b45309; }
             #upgrade-box .upg-path-summary { font-size:13px; color:#57534e; margin-bottom:14px; line-height:1.7; }
             #upgrade-box .upg-btn-alt { background:#2563eb; border-color:#2563eb; }
@@ -287,7 +287,7 @@ $lockedMsg = $isLocked
 <!-- 升级中全屏遮罩：提交后立即置灰按钮并阻断重复点击（服务端另有原子升级锁兜底） -->
 <div id="upgrade-mask" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(255,255,255,.86);z-index:9999;align-items:center;justify-content:center;flex-direction:column;">
     <div style="width:38px;height:38px;border:4px solid #e5e7eb;border-top-color:#f59e0b;border-radius:50%;animation:upgspin 1s linear infinite;"></div>
-    <p style="color:#333;font-size:15px;margin:16px 0 6px;" id="upgrade-mask-title">正在下载更新包并执行升级</p>
+    <p style="color:var(--admin-text);font-size:15px;margin:16px 0 6px;" id="upgrade-mask-title">正在下载更新包并执行升级</p>
     <p style="color:#888;font-size:13px;margin:0;" id="upgrade-mask-sub">请勿刷新或关闭页面，升级完成后本页会自动刷新</p>
 </div>
 <style>@keyframes upgspin { to { transform: rotate(360deg); } }</style>

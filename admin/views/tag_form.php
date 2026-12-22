@@ -53,31 +53,27 @@ $formAction = ($action === 'edit')
 
 <style>
 .page-header { margin-bottom: 20px; }
-.page-header h2 { font-size: 20px; color: #333; margin-bottom: 4px; }
-.page-header .page-desc { font-size: 13px; color: #999; }
+.page-header .page-desc { font-size: 13px; color: var(--admin-text-muted); }
 
 .alert { padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-size: 14px; }
-.alert-error { background: #fff2f0; border: 1px solid #ffccc7; color: #cf1322; }
 
-.panel { background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
-.panel-header { padding: 12px 20px; background: #fafafa; border-bottom: 1px solid #e8e8e8; }
-.panel-header h3 { font-size: 15px; color: #333; margin: 0; }
-.panel-body { padding: 20px; }
+.panel { background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
+.panel-header h3 { font-size: 15px; color: var(--admin-text); margin: 0; }
 
 .settings-form .form-group { margin-bottom: 16px; }
-.settings-form .form-group label { display: block; margin-bottom: 6px; font-size: 14px; color: #555; font-weight: 500; }
+.settings-form .form-group label { display: block; margin-bottom: 6px; font-size: 14px; color: var(--admin-text-secondary); font-weight: 500; }
 .settings-form .form-group .required { color: #ff4d4f; }
 .settings-form .form-group input[type="text"],
 .settings-form .form-group .form-select {
-    width: 100%; padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px;
-    font-size: 14px; color: #333; font-family: inherit; background: #fff;
+    width: 100%; padding: 8px 12px; border: 1px solid var(--admin-border-light); border-radius: 4px;
+    font-size: 14px; color: var(--admin-text); font-family: inherit; background: var(--admin-surface);
 }
 .settings-form .form-group input:focus,
 .settings-form .form-group .form-select:focus {
-    border-color: #4A6CF7; outline: none; box-shadow: 0 0 0 2px rgba(74,108,247,0.1);
+    border-color: var(--admin-primary); outline: none; box-shadow: 0 0 0 2px rgba(74,108,247,0.1);
 }
-.settings-form .form-group .hint { font-size: 12px; color: #999; margin-top: 4px; }
-.static-value { font-size: 14px; color: #333; padding: 8px 0; }
+.settings-form .form-group .hint { font-size: 12px; color: var(--admin-text-muted); margin-top: 4px; }
+.static-value { font-size: 14px; color: var(--admin-text); padding: 8px 0; }
 
 .form-actions { text-align: center; padding: 20px 0; }
 .form-actions .btn { margin: 0 6px; }

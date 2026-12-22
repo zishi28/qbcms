@@ -2192,9 +2192,15 @@ if ($useCache && $cacheKey !== '') {
             'guestbook_keywords'    => $configs['guestbook_seo_keywords'] ?? '',
             'guestbook_description' => $configs['guestbook_seo_description'] ?? '',
             'guestbook_image'       => $configs['guestbook_image'] ?? '',
+            // 系统版本号：取自 config.php 的 QBCMS_VERSION。
+            // 前台入口 index.php 里虽有 registerTag('version') 注册，但静态生成运行在后台进程
+            // （admin/index.php → StaticHtml::captureToFile），那里不注册该标签，未命中就会
+            // 把 {qbcms:version} 原样写进静态 HTML。放在此处兜底，所有渲染路径（前台/后台静态
+            // 生成/模板预览）都能解析；已注册时 parseBlockTags 先行替换，此处不会重复处理。
+            'version'               => defined('QBCMS_VERSION') ? QBCMS_VERSION : '',
         ];
 
-        $pattern = '/\{qbcms:(site_\w+|guestbook_\w+|contact_\w+|page_url|search_url|link_apply_url|topic_list_url|tag_cloud_url)\}/';
+        $pattern = '/\{qbcms:(site_\w+|guestbook_\w+|contact_\w+|page_url|search_url|link_apply_url|topic_list_url|tag_cloud_url|version)\}/';
         return preg_replace_callback($pattern, function ($matches) use ($configs, $map) {
             $key = $matches[1];
             if (isset($map[$key])) {

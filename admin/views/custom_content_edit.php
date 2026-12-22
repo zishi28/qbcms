@@ -23,56 +23,52 @@ $callCode = '{qbcms:custom name="' . ($name !== '' ? $name : '标识') . '"}';
 <style>
 .cc-page { max-width: 1560px; }
 .cc-head { display:flex;justify-content:space-between;align-items:flex-start;gap:24px;margin-bottom:18px;flex-wrap:wrap; }
-.cc-head h2 { font-size:20px;color:#333;margin:0 0 6px;display:flex;align-items:center;gap:8px; }
+.cc-head h2 { font-size:20px;color:var(--admin-text);margin:0 0 6px;display:flex;align-items:center;gap:8px; }
 .cc-head .cc-desc { font-size:13px;color:#8c8c8c;line-height:1.7;margin:0;max-width:860px; }
 .cc-callcode { display:inline-flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;color:#8c8c8c; }
-.cc-callcode code { padding:3px 8px;background:#f5f7fa;border:1px solid #e6e8eb;border-radius:4px;color:#4A6CF7;font-family:Consolas,Monaco,monospace; }
-.cc-callcode button { border:1px solid #ddd;background:#fff;border-radius:4px;padding:2px 8px;font-size:12px;color:#595959;cursor:pointer; }
-.cc-callcode button:hover { border-color:#4A6CF7;color:#4A6CF7; }
+.cc-callcode code { padding:3px 8px;background:#f5f7fa;border:1px solid #e6e8eb;border-radius:4px;color:var(--admin-primary);font-family:Consolas,Monaco,monospace; }
+.cc-callcode button { border:1px solid var(--admin-border-light);background:var(--admin-surface);border-radius:4px;padding:2px 8px;font-size:12px;color:#595959;cursor:pointer; }
+.cc-callcode button:hover { border-color:var(--admin-primary);color:var(--admin-primary); }
 .cc-actions { display:flex;gap:8px;flex-shrink:0;align-items:center;margin-left:auto; }
 
 .cc-grid { display:grid;grid-template-columns:minmax(0,1fr) 520px;gap:20px;align-items:start; }
 .cc-main, .cc-side { min-width:0; }
 .cc-side { position:sticky;top:16px; }
 
-.panel { background:#fff;border:1px solid #e8e8e8;border-radius:6px;margin-bottom:20px;overflow:hidden; }
-.panel-header { padding:12px 20px;background:#fafafa;border-bottom:1px solid #e8e8e8;display:flex;justify-content:space-between;align-items:center;gap:12px; }
-.panel-header h3 { font-size:15px;color:#333;margin:0; }
+.panel { background:var(--admin-surface);border:1px solid var(--admin-border);border-radius:6px;margin-bottom:20px;overflow:hidden; }
+.panel-header { padding:12px 20px;background:var(--admin-surface-alt);border-bottom:1px solid var(--admin-border);display:flex;justify-content:space-between;align-items:center;gap:12px; }
+.panel-header h3 { font-size:15px;color:var(--admin-text);margin:0; }
 .panel-header .panel-tip { font-size:12px;color:#a6a6a6; }
-.panel-body { padding:20px; }
 
 .form-row { margin-bottom:16px; }
 .form-row:last-child { margin-bottom:0; }
-.form-label { display:block;margin-bottom:6px;font-size:13px;color:#555;font-weight:500; }
+.form-label { display:block;margin-bottom:6px;font-size:13px;color:var(--admin-text-secondary);font-weight:500; }
 .form-row input[type="text"], .form-row input[type="number"], .form-row select, .form-row textarea {
-    width:100%;padding:8px 12px;border:1px solid #ddd;border-radius:4px;font-size:14px;background:#fff;box-sizing:border-box;
+    width:100%;padding:8px 12px;border:1px solid var(--admin-border-light);border-radius:4px;font-size:14px;background:var(--admin-surface);box-sizing:border-box;
 }
-.form-row input[readonly] { background:#f5f5f5;color:#8c8c8c; }
-.form-hint { font-size:12px;color:#999;margin-top:4px;line-height:1.6; }
-.form-hint code { color:#4A6CF7; }
+.form-row input[readonly] { background:var(--admin-surface-alt);color:#8c8c8c; }
+.form-hint { font-size:12px;color:var(--admin-text-muted);margin-top:4px;line-height:1.6; }
+.form-hint code { color:var(--admin-primary); }
 
 #contentBox { font-family:Consolas,Monaco,monospace;font-size:13px;line-height:1.75;min-height:440px;resize:vertical;tab-size:4; }
 
 .cc-tag-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;font-size:13px;line-height:1.7; }
-.cc-tag-grid code { color:#4A6CF7;font-family:Consolas,Monaco,monospace; }
+.cc-tag-grid code { color:var(--admin-primary);font-family:Consolas,Monaco,monospace; }
 .cc-tag-grid .form-hint { margin-top:2px; }
 
 .alert { padding:12px 16px;border-radius:4px;margin-bottom:18px;font-size:14px; }
-.alert-error { background:#fff2f0;border:1px solid #ffccc7;color:#cf1322; }
 
 .btn { padding:8px 16px;font-size:14px;border-radius:4px;cursor:pointer;text-decoration:none;display:inline-block;border:1px solid transparent;line-height:1.4; }
-.btn-sm { padding:5px 12px;font-size:13px; }
-.btn-primary { background:#4A6CF7;border-color:#4A6CF7;color:#fff; }
-.btn-primary:hover { background:#3B5AEC; }
-.btn-default { background:#fff;border-color:#ddd;color:#555; }
-.btn-default:hover { border-color:#4A6CF7;color:#4A6CF7; }
+.btn-primary { background:var(--admin-primary);border-color:var(--admin-primary);color:var(--admin-on-primary); }
+.btn-default { background:var(--admin-surface);border-color:var(--admin-border-light);color:var(--admin-text-secondary); }
+.btn-default:hover { border-color:var(--admin-primary);color:var(--admin-primary); }
 
 /* 预览 */
-.preview-state { font-size:12px;color:#999; }
+.preview-state { font-size:12px;color:var(--admin-text-muted); }
 .preview-state.is-error { color:#cf1322; }
-#previewFrame { display:block;width:100%;height:400px;border:0;background:#fff;border-top:1px solid #f0f0f0; }
-.preview-hint { padding:8px 16px 12px;font-size:12px;color:#999;line-height:1.6;border-top:1px solid #f0f0f0; }
-.preview-toolbar { display:flex;gap:8px;align-items:center;padding:10px 16px;background:#fafafa;border-bottom:1px solid #f0f0f0; }
+#previewFrame { display:block;width:100%;height:400px;border:0;background:var(--admin-surface);border-top:1px solid var(--admin-surface-alt); }
+.preview-hint { padding:8px 16px 12px;font-size:12px;color:var(--admin-text-muted);line-height:1.6;border-top:1px solid var(--admin-surface-alt); }
+.preview-toolbar { display:flex;gap:8px;align-items:center;padding:10px 16px;background:var(--admin-surface-alt);border-bottom:1px solid var(--admin-surface-alt); }
 .preview-toolbar .cc-spacer { flex:1; }
 
 .cc-pub-row { display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap; }
@@ -141,7 +137,7 @@ $callCode = '{qbcms:custom name="' . ($name !== '' ? $name : '标识') . '"}';
                                       placeholder="&lt;div class=&quot;notice&quot;&gt;这里写要显示的内容，可含 HTML 与 {qbcms:...} 标签&lt;/div&gt;"
                                       ><?php echo e($tag['tpl_content'] ?? ''); ?></textarea>
                             <div class="form-hint">
-                                可直接写 HTML；<strong style="color:#555;">片段内支持系统标签</strong>（<code>{qbcms:arclist}</code>、<code>{qbcms:catlist}</code>、<code>{qbcms:slider}</code>、站点变量 <code>{qbcms:site_name}</code> 等）。<br>
+                                可直接写 HTML；<strong style="color:var(--admin-text-secondary);">片段内支持系统标签</strong>（<code>{qbcms:arclist}</code>、<code>{qbcms:catlist}</code>、<code>{qbcms:slider}</code>、站点变量 <code>{qbcms:site_name}</code> 等）。<br>
                                 <code>{include:...}</code>、<code>{if}</code>、<code>{foreach}</code> 不能写进片段（保存时会提示）；片段互相嵌套最多 5 层，引用自身会被忽略。
                             </div>
                         </div>
@@ -151,7 +147,7 @@ $callCode = '{qbcms:custom name="' . ($name !== '' ? $name : '标识') . '"}';
                 <div class="panel">
                     <div class="panel-header">
                         <h3>标签速查</h3>
-                        <span class="panel-tip">完整参数见 <a href="<?php echo admin_url('TagGuide', 'index'); ?>" target="_blank" style="color:#4A6CF7;">标签手册</a></span>
+                        <span class="panel-tip">完整参数见 <a href="<?php echo admin_url('TagGuide', 'index'); ?>" target="_blank" style="color:var(--admin-primary);">标签手册</a></span>
                     </div>
                     <div class="panel-body">
                         <div class="cc-tag-grid">
@@ -190,11 +186,11 @@ $callCode = '{qbcms:custom name="' . ($name !== '' ? $name : '标识') . '"}';
                         <div class="cc-pub-row">
                             <div>
                                 <label class="form-label">缓存时间（秒）</label>
-                                <input type="number" name="cache_time" class="form-control" value="<?php echo $cacheTime; ?>" min="0" max="86400" style="width:120px;padding:6px 10px;border:1px solid #d9d9d9;border-radius:4px;">
+                                <input type="number" name="cache_time" class="form-control" value="<?php echo $cacheTime; ?>" min="0" max="86400" style="width:120px;padding:6px 10px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);">
                             </div>
                             <div>
                                 <label class="form-label">状态</label>
-                                <select name="status" class="form-control" style="width:120px;padding:6px 10px;border:1px solid #d9d9d9;border-radius:4px;background:#fff;">
+                                <select name="status" class="form-control" style="width:120px;padding:6px 10px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);background:var(--admin-surface);">
                                     <option value="1" <?php echo $status === 1 ? 'selected' : ''; ?>>启用</option>
                                     <option value="0" <?php echo $status === 0 ? 'selected' : ''; ?>>停用</option>
                                 </select>
@@ -212,7 +208,7 @@ $callCode = '{qbcms:custom name="' . ($name !== '' ? $name : '标识') . '"}';
                     <div class="panel-header"><h3>调用方式</h3></div>
                     <div class="panel-body">
                         <div class="form-hint" style="margin:0 0 8px;">在主题模板里写一行即可输出这一段内容：</div>
-                        <code id="ccCallCodeBlock" style="display:block;padding:8px 10px;background:#f5f7fa;border:1px solid #e6e8eb;border-radius:4px;color:#4A6CF7;font-family:Consolas,Monaco,monospace;font-size:12px;word-break:break-all;"><?php echo e($callCode); ?></code>
+                        <code id="ccCallCodeBlock" style="display:block;padding:8px 10px;background:#f5f7fa;border:1px solid #e6e8eb;border-radius:var(--admin-radius);color:var(--admin-primary);font-family:Consolas,Monaco,monospace;font-size:12px;word-break:break-all;"><?php echo e($callCode); ?></code>
                         <div class="form-hint">成对写法 <code>{qbcms:custom name="标识"}默认内容{/qbcms:custom}</code> 亦可用：片段有内容时以片段为准。</div>
                     </div>
                 </div>
@@ -265,7 +261,7 @@ $callCode = '{qbcms:custom name="' . ($name !== '' ? $name : '标识') . '"}';
     function render(force) {
         var code = box.value || '';
         if (code.trim() === '') {
-            frame.srcdoc = docWrap('<p style="color:#999">内容为空</p>');
+            frame.srcdoc = docWrap('<p style="color:var(--admin-text-muted)">内容为空</p>');
             setState('内容为空');
             lastKey = '';
             return;
@@ -289,7 +285,7 @@ $callCode = '{qbcms:custom name="' . ($name !== '' ? $name : '标识') . '"}';
                 setState('渲染失败', true);
                 return;
             }
-            frame.srcdoc = docWrap((data && data.html) ? data.html : '<p style="color:#999">无输出内容</p>');
+            frame.srcdoc = docWrap((data && data.html) ? data.html : '<p style="color:var(--admin-text-muted)">无输出内容</p>');
             setState('已渲染 ' + nowText());
         }).catch(function () {
             if (my !== seq) { return; }

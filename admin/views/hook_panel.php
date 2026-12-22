@@ -45,7 +45,7 @@ $hookClearUrl = admin_url('Hook', 'clear');
             </thead>
             <tbody>
                 <?php if (empty($events)): ?>
-                <tr><td colspan="3" style="text-align:center;color:#999;padding:24px 0;">暂无内置事件</td></tr>
+                <tr><td colspan="3" style="text-align:center;color:var(--admin-text-muted);padding:24px 0;">暂无内置事件</td></tr>
                 <?php else: ?>
                 <?php foreach ($events as $ev): ?>
                 <tr>
@@ -68,7 +68,7 @@ $hookClearUrl = admin_url('Hook', 'clear');
     <div class="panel">
         <div class="panel-title">当前已注册监听器（共 <?php echo (int)$listenerCount; ?> 个）</div>
         <?php if (empty($listeners)): ?>
-        <p style="color:#999;padding:12px 0;">当前请求未注册任何监听器。插件注册后，这里会显示其回调与优先级。</p>
+        <p style="color:var(--admin-text-muted);padding:12px 0;">当前请求未注册任何监听器。插件注册后，这里会显示其回调与优先级。</p>
         <?php else: ?>
         <table class="table table-hover">
             <thead>
@@ -99,7 +99,7 @@ $hookClearUrl = admin_url('Hook', 'clear');
     <div class="panel">
         <div class="panel-title">
             触发日志
-            <span style="font-size:12px;color:#999;font-weight:normal;">
+            <span style="font-size:12px;color:var(--admin-text-muted);font-weight:normal;">
                 <?php if ($logExists): ?>
                 （<?php echo count($logLines); ?> 条 / <?php echo round($logSize / 1024, 1); ?> KB，最近在前）
                 <?php else: ?>
@@ -113,7 +113,7 @@ $hookClearUrl = admin_url('Hook', 'clear');
         <?php endif; ?>
 
         <?php if (empty($logLines)): ?>
-        <p style="color:#999;padding:12px 0;">暂无触发记录<?php echo $debugEnabled ? '，执行一次业务操作后再来查看。' : '。'; ?></p>
+        <p style="color:var(--admin-text-muted);padding:12px 0;">暂无触发记录<?php echo $debugEnabled ? '，执行一次业务操作后再来查看。' : '。'; ?></p>
         <?php else: ?>
         <div class="qbh-log">
             <?php foreach ($logLines as $line): ?><?php echo e($line); ?><?php echo "\n"; ?><?php endforeach; ?>
@@ -130,8 +130,8 @@ $hookClearUrl = admin_url('Hook', 'clear');
 
 <style>
 /* 全部选择器限定在 .qbh-wrap 内，避免影响页面上其它面板样式 */
-.qbh-wrap .panel { background:#fff; border:1px solid #e3e6ef; border-radius:10px; padding:18px 20px; margin-bottom:16px; }
-.qbh-wrap .panel-title { font-size:15px; font-weight:600; color:#333; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid #f0f2f7; }
+.qbh-wrap .panel { background:var(--admin-surface); border:1px solid #e3e6ef; border-radius:10px; padding:18px 20px; margin-bottom:16px; }
+.qbh-wrap .panel-title { font-size:15px; font-weight:600; color:var(--admin-text); margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid #f0f2f7; }
 .qbh-wrap code { background:#f4f6fb; border:1px solid #e6e9f2; border-radius:4px; padding:1px 6px; font-size:12px; color:#4050b5; }
 .qbh-wrap .alert-warning { background:#fff8e6; border:1px solid #f5e2b0; color:#8a6d1a; border-radius:8px; padding:10px 14px; font-size:13px; }
 .qbh-wrap .btn-danger { background:#d9534f; border:1px solid #d43f3a; }

@@ -58,7 +58,7 @@ $created  = isset($seed['created']) && is_array($seed['created']) ? $seed['creat
     </div>
     <div class="panel-body">
         <?php if (empty($rows)): ?>
-        <p style="padding:24px;color:#999;">暂无业务类型，点击右上角「新建业务类型」创建。</p>
+        <p style="padding:24px;color:var(--admin-text-muted);">暂无业务类型，点击右上角「新建业务类型」创建。</p>
         <?php else: ?>
         <table class="data-table">
             <thead>
@@ -90,23 +90,23 @@ $created  = isset($seed['created']) && is_array($seed['created']) ? $seed['creat
                 $uite    = isset($usedQuota[$key]) ? (int)$usedQuota[$key] : 0;
                 ?>
                 <tr>
-                    <td><code style="font-size:12px;color:#4A6CF7;background:#f0f4ff;padding:2px 6px;border-radius:4px;"><?php echo e($key); ?></code></td>
+                    <td><code style="font-size:12px;color:var(--admin-primary);background:#f0f4ff;padding:2px 6px;border-radius:var(--admin-radius);"><?php echo e($key); ?></code></td>
                     <td><?php echo e($r['name']); ?></td>
                     <td>
                         <?php if ($fkey === ''): ?>
                         <span class="badge badge-muted">未绑定</span>
                         <?php else: ?>
                         <?php echo e(isset($formNames[$fkey]) ? $formNames[$fkey] : $fkey); ?>
-                        <span style="color:#999;font-size:12px;">（<?php echo $fnum; ?> 字段）</span>
+                        <span style="color:var(--admin-text-muted);font-size:12px;">（<?php echo $fnum; ?> 字段）</span>
                         <?php endif; ?>
                     </td>
                     <td><?php echo $r['model'] !== '' ? e($r['model']) : '<span class="badge badge-muted">不落库</span>'; ?></td>
-                    <td><?php echo $r['perm'] !== '' ? e($r['perm']) : '<span style="color:#999;">仅需登录</span>'; ?></td>
+                    <td><?php echo $r['perm'] !== '' ? e($r['perm']) : '<span style="color:var(--admin-text-muted);">仅需登录</span>'; ?></td>
                     <td><?php echo isset($counts[$key]) ? (int)$counts[$key] : 0; ?></td>
                     <?php /* 单元格顺序必须与表头一致：名额 → 默认栏目（曾错位，导致两列内容互换） */ ?>
                     <td>
                         <?php if ($cap <= 0): ?>
-                        <span style="color:#999;">不限</span>
+                        <span style="color:var(--admin-text-muted);">不限</span>
                         <?php elseif ($uite >= $cap): ?>
                         <span class="badge badge-warn">已满 <?php echo $uite; ?>/<?php echo $cap; ?></span>
                         <?php else: ?>
@@ -128,7 +128,7 @@ $created  = isset($seed['created']) && is_array($seed['created']) ? $seed['creat
                         $feeOn  = !empty($r['fee_enabled']);
                         $feeFen = isset($r['fee_amount']) ? (int)$r['fee_amount'] : 0;
                         if (!$feeOn) {
-                            echo '<span style="color:#999;">不收费</span>';
+                            echo '<span style="color:var(--admin-text-muted);">不收费</span>';
                         } elseif ($feeFen <= 0) {
                             echo '<span class="badge badge-warn">金额未填</span>';
                         } else {
@@ -199,34 +199,25 @@ $created  = isset($seed['created']) && is_array($seed['created']) ? $seed['creat
 
 <style>
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-.page-header h2 { font-size: 20px; color: #333; margin-bottom: 4px; }
-.page-header .page-desc { font-size: 13px; color: #999; }
+.page-header .page-desc { font-size: 13px; color: var(--admin-text-muted); }
 .page-header-right { display: flex; align-items: center; }
 
-.btn-primary { display: inline-block; padding: 8px 16px; font-size: 14px; border-radius: 4px; text-decoration: none; background: #4A6CF7; color: #fff; }
-.btn-primary:hover { background: #3b5de7; }
-.btn-mini, .btn-danger-mini { display: inline-block; padding: 3px 10px; font-size: 12px; border-radius: 3px; border: 1px solid #ddd; color: #555; background: #fff; text-decoration: none; cursor: pointer; margin-right: 4px; }
-.btn-mini:hover { border-color: #4A6CF7; color: #4A6CF7; }
-.btn-danger-mini { color: #e74c3c; border-color: #f5c6c2; }
+.btn-primary { display: inline-block; padding: 8px 16px; font-size: 14px; border-radius: 4px; text-decoration: none; background: var(--admin-primary); color: var(--admin-surface); }
+.btn-mini, .btn-danger-mini { display: inline-block; padding: 3px 10px; font-size: 12px; border-radius: 3px; border: 1px solid var(--admin-border-light); color: var(--admin-text-secondary); background: var(--admin-surface); text-decoration: none; cursor: pointer; margin-right: 4px; }
+.btn-mini:hover { border-color: var(--admin-primary); color: var(--admin-primary); }
 .btn-danger-mini:hover { background: #fdecea; color: #c0392b; }
 
 .alert { padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-size: 14px; }
-.alert-success { background: #f0fff0; border: 1px solid #b7eb8f; color: #389e0d; }
-.alert-error { background: #fff2f0; border: 1px solid #ffccc7; color: #cf1322; }
+.alert-success { background: var(--admin-success-bg); border: 1px solid #b7eb8f; color: #389e0d; }
 
-.panel { background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
-.panel-header { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
-.panel-header h3 { font-size: 15px; color: #333; font-weight: 500; }
-.panel-body { padding: 0; overflow-x: auto; }
+.panel { background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
+.panel-header h3 { font-size: 15px; color: var(--admin-text); font-weight: 500; }
 
 .data-table { width: 100%; border-collapse: collapse; }
-.data-table th { background: #fafafa; padding: 10px 12px; text-align: left; font-size: 13px; color: #666; font-weight: 500; border-bottom: 1px solid #e8e8e8; white-space: nowrap; }
-.data-table td { padding: 10px 12px; font-size: 14px; color: #333; border-bottom: 1px solid #f0f0f0; }
+.data-table th { background: var(--admin-surface-alt); padding: 10px 12px; text-align: left; font-size: 13px; color: var(--admin-text-secondary); font-weight: 500; border-bottom: 1px solid var(--admin-border); white-space: nowrap; }
 .data-table tbody tr:hover { background: #f7f9fc; }
-.td-actions { white-space: nowrap; }
 
-.badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; line-height: 1.6; background: #f5f5f5; color: #666; }
-.badge-success { background: #f0fff0; color: #52c41a; }
-.badge-muted { background: #f5f5f5; color: #999; }
+.badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; line-height: 1.6; background: var(--admin-surface-alt); color: var(--admin-text-secondary); }
+.badge-success { background: var(--admin-success-bg); color: #52c41a; }
 .badge-warn { background: #fff7e6; color: #d46b08; }
 </style>

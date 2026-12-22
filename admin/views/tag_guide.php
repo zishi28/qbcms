@@ -51,14 +51,14 @@ $modelLabels = [
             <input type="hidden" name="c" value="TagGuide">
             <input type="hidden" name="a" value="index">
             <input type="text" name="keyword" value="<?php echo e($keyword); ?>" placeholder="搜索标签名 / 描述 / 参数…"
-                   style="min-width:240px;padding:8px 12px;border:1px solid #ddd;border-radius:4px;font-size:14px;">
-            <select name="category" style="padding:8px 12px;border:1px solid #ddd;border-radius:4px;font-size:14px;background:#fff;">
+                   style="min-width:240px;padding:8px 12px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);font-size:14px;">
+            <select name="category" style="padding:8px 12px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);font-size:14px;background:var(--admin-surface);">
                 <option value="">全部分类</option>
                 <?php foreach ($categories as $c): ?>
                 <option value="<?php echo e($c); ?>" <?php echo $category === $c ? 'selected' : ''; ?>><?php echo e($c); ?></option>
                 <?php endforeach; ?>
             </select>
-            <select name="model" style="padding:8px 12px;border:1px solid #ddd;border-radius:4px;font-size:14px;background:#fff;">
+            <select name="model" style="padding:8px 12px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);font-size:14px;background:var(--admin-surface);">
                 <option value="">全部维度</option>
                 <?php foreach ($modelList as $m): ?>
                 <?php $ml = $modelLabels[$m] ?? $m; ?>
@@ -80,7 +80,7 @@ $modelLabels = [
     </div>
     <div class="panel-body">
         <?php if (empty($columnTags)): ?>
-        <div style="text-align:center;padding:30px 0;color:#999;">
+        <div style="text-align:center;padding:30px 0;color:var(--admin-text-muted);">
             暂无绑定自定义内容模型的栏目。到「栏目管理」新建栏目并绑定自定义模型后，这里会出现该栏目可直接复制的调用代码。
         </div>
         <?php else: ?>
@@ -89,9 +89,9 @@ $modelLabels = [
             <div class="tag-card">
                 <div class="tag-card-head">
                     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-                        <strong style="font-size:14px;color:#333;"><?php echo e($col['name']); ?></strong>
+                        <strong style="font-size:14px;color:var(--admin-text);"><?php echo e($col['name']); ?></strong>
                         <span class="badge" style="background:#e6fffb;color:#08979c;"><?php echo e($col['model_title']); ?></span>
-                        <span style="font-size:12px;color:#999;">
+                        <span style="font-size:12px;color:var(--admin-text-muted);">
                             栏目 ID：<?php echo (int)$col['id']; ?>
                             · 模型标识：<?php echo e($col['model']); ?>
                             <?php if (!$col['visible']): ?>· 前台已隐藏<?php endif; ?>
@@ -132,7 +132,7 @@ $modelLabels = [
     </div>
     <div class="panel-body">
         <?php if (empty($registry)): ?>
-        <div style="text-align:center;padding:50px 0;color:#999;">没有找到匹配的标签</div>
+        <div style="text-align:center;padding:50px 0;color:var(--admin-text-muted);">没有找到匹配的标签</div>
         <?php else: ?>
         <div style="display:flex;flex-direction:column;gap:16px;">
             <?php foreach ($registry as $tag): ?>
@@ -166,7 +166,7 @@ $modelLabels = [
                         <?php foreach ($tag['params'] as $param): ?>
                         <tr>
                             <td><code><?php echo e($param['name']); ?></code></td>
-                            <td style="color:#999;"><?php echo e($param['default']); ?></td>
+                            <td style="color:var(--admin-text-muted);"><?php echo e($param['default']); ?></td>
                             <td><?php echo e($param['desc']); ?></td>
                         </tr>
                         <?php endforeach; ?>
@@ -182,7 +182,7 @@ $modelLabels = [
                         <code class="field-chip">[field:<?php echo e($f); ?>]</code>
                         <?php endforeach; ?>
                     <?php else: ?>
-                        <span style="font-size:13px;color:#666;"><?php echo e($tag['fields']); ?></span>
+                        <span style="font-size:13px;color:var(--admin-text-secondary);"><?php echo e($tag['fields']); ?></span>
                     <?php endif; ?>
                 </div>
                 <?php endif; ?>
@@ -200,35 +200,31 @@ $modelLabels = [
 
 <style>
 .page-header { display:flex;justify-content:space-between;align-items:center;margin-bottom:20px; }
-.page-header h2 { font-size:20px;color:#333;margin-bottom:4px; }
-.page-header .page-desc { font-size:13px;color:#999; }
+.page-header .page-desc { font-size:13px;color:var(--admin-text-muted); }
 .page-header-right { display:flex;gap:8px; }
 
-.panel { background:#fff;border:1px solid #e8e8e8;border-radius:6px;margin-bottom:20px;overflow:hidden; }
-.panel-header { padding:12px 20px;background:#fafafa;border-bottom:1px solid #e8e8e8; }
-.panel-header h3 { font-size:15px;color:#333;margin:0; }
-.panel-body { padding:20px; }
+.panel { background:var(--admin-surface);border:1px solid var(--admin-border);border-radius:6px;margin-bottom:20px;overflow:hidden; }
+.panel-header h3 { font-size:15px;color:var(--admin-text);margin:0; }
 
 .btn { padding:8px 16px;font-size:14px;border-radius:4px;cursor:pointer;text-decoration:none;display:inline-block;border:1px solid transparent; }
-.btn-primary { background:#4A6CF7;border-color:#4A6CF7;color:#fff; }
-.btn-primary:hover { background:#3B5AEC; }
-.btn-default { background:#fff;border-color:#ddd;color:#555; }
-.btn-default:hover { border-color:#4A6CF7;color:#4A6CF7; }
-.btn-mini { display:inline-block;padding:4px 12px;font-size:12px;border-radius:3px;border:1px solid #ddd;color:#555;background:#fff;text-decoration:none;cursor:pointer; }
-.btn-mini:hover { border-color:#4A6CF7;color:#4A6CF7; }
+.btn-primary { background:var(--admin-primary);border-color:var(--admin-primary);color:var(--admin-on-primary); }
+.btn-default { background:var(--admin-surface);border-color:var(--admin-border-light);color:var(--admin-text-secondary); }
+.btn-default:hover { border-color:var(--admin-primary);color:var(--admin-primary); }
+.btn-mini { display:inline-block;padding:4px 12px;font-size:12px;border-radius:3px;border:1px solid var(--admin-border-light);color:var(--admin-text-secondary);background:var(--admin-surface);text-decoration:none;cursor:pointer; }
+.btn-mini:hover { border-color:var(--admin-primary);color:var(--admin-primary); }
 
 .badge { display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;line-height:1.6; }
 
 .tag-card { border:1px solid #eef0f4;border-radius:6px;padding:16px 18px;background:#fbfcfe; }
 .tag-card-head { display:flex;justify-content:space-between;align-items:center;margin-bottom:10px; }
-.tag-name-code { font-size:15px;font-weight:600;color:#4A6CF7;background:#eef2ff;padding:2px 10px;border-radius:4px;font-family:Consolas,Monaco,monospace; }
-.tag-desc { font-size:13px;color:#666;line-height:1.7;margin:0 0 12px; }
-.tag-sec-title { font-size:12px;color:#999;margin:12px 0 6px;font-weight:500; }
+.tag-name-code { font-size:15px;font-weight:600;color:var(--admin-primary);background:#eef2ff;padding:2px 10px;border-radius:4px;font-family:Consolas,Monaco,monospace; }
+.tag-desc { font-size:13px;color:var(--admin-text-secondary);line-height:1.7;margin:0 0 12px; }
+.tag-sec-title { font-size:12px;color:var(--admin-text-muted);margin:12px 0 6px;font-weight:500; }
 .tag-params-table { width:100%;border-collapse:collapse; }
-.tag-params-table th { text-align:left;padding:6px 10px;font-size:12px;color:#666;background:#f7f8fa;border-bottom:1px solid #e8e8e8; }
-.tag-params-table td { padding:6px 10px;font-size:13px;color:#333;border-bottom:1px solid #f2f3f5; }
-.tag-params-table code { background:#f5f5f5;padding:1px 6px;border-radius:3px;font-family:Consolas,Monaco,monospace; }
-.field-chip { background:#f6f8ff;border:1px solid #d6e0ff;color:#4A6CF7;padding:2px 8px;border-radius:3px;font-size:12px;font-family:Consolas,Monaco,monospace; }
+.tag-params-table th { text-align:left;padding:6px 10px;font-size:12px;color:var(--admin-text-secondary);background:#f7f8fa;border-bottom:1px solid var(--admin-border); }
+.tag-params-table td { padding:6px 10px;font-size:13px;color:var(--admin-text);border-bottom:1px solid #f2f3f5; }
+.tag-params-table code { background:var(--admin-surface-alt);padding:1px 6px;border-radius:3px;font-family:Consolas,Monaco,monospace; }
+.field-chip { background:#f6f8ff;border:1px solid #d6e0ff;color:var(--admin-primary);padding:2px 8px;border-radius:3px;font-size:12px;font-family:Consolas,Monaco,monospace; }
 .tag-example { background:#1e1e2e;color:#cdd6f4;border-radius:4px;padding:12px 14px;font-size:13px;line-height:1.6;margin:0;overflow-x:auto; }
 </style>
 

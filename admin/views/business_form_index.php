@@ -42,7 +42,7 @@ $created  = isset($seed['created']) && is_array($seed['created']) ? $seed['creat
     </div>
     <div class="panel-body">
         <?php if (empty($list)): ?>
-        <p style="padding:24px;color:#999;">暂无表单定义。</p>
+        <p style="padding:24px;color:var(--admin-text-muted);">暂无表单定义。</p>
         <?php else: ?>
         <table class="data-table">
             <thead>
@@ -60,7 +60,7 @@ $created  = isset($seed['created']) && is_array($seed['created']) ? $seed['creat
                 <?php foreach ($list as $it): ?>
                 <tr>
                     <td><strong><?php echo e($it['name']); ?></strong></td>
-                    <td><code style="font-size:12px;color:#4A6CF7;background:#f0f4ff;padding:2px 6px;border-radius:4px;"><?php echo e($it['biz_type']); ?></code></td>
+                    <td><code style="font-size:12px;color:var(--admin-primary);background:#f0f4ff;padding:2px 6px;border-radius:var(--admin-radius);"><?php echo e($it['biz_type']); ?></code></td>
                     <td>
                         <?php if ($it['is_bound']): ?>
                         <span class="badge badge-success">已绑定</span> <?php echo e($it['bound']); ?>
@@ -111,7 +111,7 @@ $created  = isset($seed['created']) && is_array($seed['created']) ? $seed['creat
                 <tr>
                     <td><code style="font-size:12px;"><?php echo e($k); ?></code></td>
                     <td><?php echo e($t['name']); ?></td>
-                    <td style="color:#999;font-size:13px;">未配置表单时，前台无法提交，后台下拉也不会出现。</td>
+                    <td style="color:var(--admin-text-muted);font-size:13px;">未配置表单时，前台无法提交，后台下拉也不会出现。</td>
                     <td><a href="<?php echo admin_url('BusinessForm', 'form', ['biz_type' => $k]); ?>" class="btn-mini">建表单</a></td>
                 </tr>
                 <?php endforeach; ?>
@@ -123,30 +123,22 @@ $created  = isset($seed['created']) && is_array($seed['created']) ? $seed['creat
 
 <style>
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-.page-header h2 { font-size: 20px; color: #333; margin-bottom: 4px; }
-.page-header .page-desc { font-size: 13px; color: #999; }
+.page-header .page-desc { font-size: 13px; color: var(--admin-text-muted); }
 
-.btn-mini, .btn-danger-mini { display: inline-block; padding: 3px 10px; font-size: 12px; border-radius: 3px; border: 1px solid #ddd; color: #555; background: #fff; text-decoration: none; cursor: pointer; margin-right: 4px; }
-.btn-mini:hover { border-color: #4A6CF7; color: #4A6CF7; }
-.btn-danger-mini { color: #e74c3c; border-color: #f5c6c2; }
+.btn-mini, .btn-danger-mini { display: inline-block; padding: 3px 10px; font-size: 12px; border-radius: 3px; border: 1px solid var(--admin-border-light); color: var(--admin-text-secondary); background: var(--admin-surface); text-decoration: none; cursor: pointer; margin-right: 4px; }
+.btn-mini:hover { border-color: var(--admin-primary); color: var(--admin-primary); }
 .btn-danger-mini:hover { background: #fdecea; color: #c0392b; }
 
 .alert { padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-size: 14px; }
-.alert-success { background: #f0fff0; border: 1px solid #b7eb8f; color: #389e0d; }
-.alert-error { background: #fff2f0; border: 1px solid #ffccc7; color: #cf1322; }
+.alert-success { background: var(--admin-success-bg); border: 1px solid #b7eb8f; color: #389e0d; }
 
-.panel { background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
-.panel-header { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
-.panel-header h3 { font-size: 15px; color: #333; font-weight: 500; }
-.panel-body { padding: 0; overflow-x: auto; }
+.panel { background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
+.panel-header h3 { font-size: 15px; color: var(--admin-text); font-weight: 500; }
 
 .data-table { width: 100%; border-collapse: collapse; }
-.data-table th { background: #fafafa; padding: 10px 12px; text-align: left; font-size: 13px; color: #666; font-weight: 500; border-bottom: 1px solid #e8e8e8; white-space: nowrap; }
-.data-table td { padding: 10px 12px; font-size: 14px; color: #333; border-bottom: 1px solid #f0f0f0; }
+.data-table th { background: var(--admin-surface-alt); padding: 10px 12px; text-align: left; font-size: 13px; color: var(--admin-text-secondary); font-weight: 500; border-bottom: 1px solid var(--admin-border); white-space: nowrap; }
 .data-table tbody tr:hover { background: #f7f9fc; }
-.td-actions { white-space: nowrap; }
 
-.badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; line-height: 1.6; background: #f5f5f5; color: #666; }
-.badge-success { background: #f0fff0; color: #52c41a; }
-.badge-muted { background: #f5f5f5; color: #999; }
+.badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; line-height: 1.6; background: var(--admin-surface-alt); color: var(--admin-text-secondary); }
+.badge-success { background: var(--admin-success-bg); color: #52c41a; }
 </style>

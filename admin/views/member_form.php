@@ -78,7 +78,7 @@ $currentRoleGrantedNames = isset($roleGrantedNames[(int)$roleId]) ? $roleGranted
                 <input type="text" name="username" value="<?php echo e($username); ?>"
                        placeholder="3-30 个字符" required maxlength="30"
                        <?php echo $isEdit ? 'readonly' : ''; ?>
-                       style="width: 100%; padding: 8px 12px; font-size: 14px; border: 1px solid #ddd; border-radius: 4px;">
+                       style="width: 100%; padding: 8px 12px; font-size: 14px; border: 1px solid var(--admin-border-light); border-radius: 4px;">
                 <?php if ($isEdit): ?>
                 <p class="form-hint">用户名创建后不可修改</p>
                 <?php endif; ?>
@@ -88,7 +88,7 @@ $currentRoleGrantedNames = isset($roleGrantedNames[(int)$roleId]) ? $roleGranted
                 <label>显示名</label>
                 <input type="text" name="display_name" value="<?php echo e($display_name); ?>"
                        placeholder="留空则默认使用用户名" maxlength="50"
-                       style="width: 100%; padding: 8px 12px; font-size: 14px; border: 1px solid #ddd; border-radius: 4px;">
+                       style="width: 100%; padding: 8px 12px; font-size: 14px; border: 1px solid var(--admin-border-light); border-radius: 4px;">
             </div>
 
             <div class="form-group avatar-group">
@@ -100,9 +100,9 @@ $currentRoleGrantedNames = isset($roleGrantedNames[(int)$roleId]) ? $roleGranted
                             <?php if ($isEdit && !empty($avatarPath)): ?>
                             <img src="<?php echo e($avatarPath); ?>" alt="头像" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">
                             <?php elseif ($isEdit): ?>
-                            <div class="member-avatar-text" style="width:80px;height:80px;font-size:32px;background:#1a73e8;color:#fff;display:flex;align-items:center;justify-content:center;border-radius:50%;">&#128100;</div>
+                            <div class="member-avatar-text" style="width:80px;height:80px;font-size:32px;background:#1a73e8;color:var(--admin-on-primary);display:flex;align-items:center;justify-content:center;border-radius:50%;">&#128100;</div>
                             <?php else: ?>
-                            <div class="member-avatar-text" style="width:80px;height:80px;font-size:32px;background:#1a73e8;color:#fff;display:flex;align-items:center;justify-content:center;border-radius:50%;">&#128100;</div>
+                            <div class="member-avatar-text" style="width:80px;height:80px;font-size:32px;background:#1a73e8;color:var(--admin-on-primary);display:flex;align-items:center;justify-content:center;border-radius:50%;">&#128100;</div>
                             <?php endif; ?>
                         </div>
                     </div>
@@ -125,7 +125,7 @@ $currentRoleGrantedNames = isset($roleGrantedNames[(int)$roleId]) ? $roleGranted
                 <input type="password" name="password"
                        placeholder="<?php echo $isEdit ? '留空则不修改密码' : '至少8位，含两类字符'; ?>"
                        <?php echo $isEdit ? '' : 'required'; ?> minlength="8"
-                       style="width: 100%; padding: 8px 12px; font-size: 14px; border: 1px solid #ddd; border-radius: 4px;">
+                       style="width: 100%; padding: 8px 12px; font-size: 14px; border: 1px solid var(--admin-border-light); border-radius: 4px;">
             </div>
 
             <div class="form-row">
@@ -134,7 +134,7 @@ $currentRoleGrantedNames = isset($roleGrantedNames[(int)$roleId]) ? $roleGranted
                         <label>邮箱</label>
                         <input type="email" name="email" value="<?php echo e($email); ?>"
                                placeholder="选填" maxlength="100"
-                               style="width: 100%; padding: 8px 12px; font-size: 14px; border: 1px solid #ddd; border-radius: 4px;">
+                               style="width: 100%; padding: 8px 12px; font-size: 14px; border: 1px solid var(--admin-border-light); border-radius: 4px;">
                     </div>
                 </div>
                 <div class="form-col" style="flex: 1;">
@@ -142,7 +142,7 @@ $currentRoleGrantedNames = isset($roleGrantedNames[(int)$roleId]) ? $roleGranted
                         <label>电话</label>
                         <input type="text" name="phone" value="<?php echo e($phone); ?>"
                                placeholder="选填" maxlength="20"
-                               style="width: 100%; padding: 8px 12px; font-size: 14px; border: 1px solid #ddd; border-radius: 4px;">
+                               style="width: 100%; padding: 8px 12px; font-size: 14px; border: 1px solid var(--admin-border-light); border-radius: 4px;">
                     </div>
                 </div>
             </div>
@@ -153,7 +153,7 @@ $currentRoleGrantedNames = isset($roleGrantedNames[(int)$roleId]) ? $roleGranted
                         <label>QQ号</label>
                         <input type="text" name="qq" value="<?php echo e($qq); ?>"
                                placeholder="选填" maxlength="15"
-                               style="width: 100%; padding: 8px 12px; font-size: 14px; border: 1px solid #ddd; border-radius: 4px;">
+                               style="width: 100%; padding: 8px 12px; font-size: 14px; border: 1px solid var(--admin-border-light); border-radius: 4px;">
                     </div>
                 </div>
                 <div class="form-col" style="flex: 1;">
@@ -161,7 +161,7 @@ $currentRoleGrantedNames = isset($roleGrantedNames[(int)$roleId]) ? $roleGranted
                         <label>微信号</label>
                         <input type="text" name="wechat" value="<?php echo e($wechat); ?>"
                                placeholder="选填" maxlength="50"
-                               style="width: 100%; padding: 8px 12px; font-size: 14px; border: 1px solid #ddd; border-radius: 4px;">
+                               style="width: 100%; padding: 8px 12px; font-size: 14px; border: 1px solid var(--admin-border-light); border-radius: 4px;">
                     </div>
                 </div>
             </div>
@@ -170,7 +170,7 @@ $currentRoleGrantedNames = isset($roleGrantedNames[(int)$roleId]) ? $roleGranted
                 <div class="form-col" style="flex: 1;">
                     <div class="form-group">
                         <label>性别</label>
-                        <select name="gender" style="width: 100%; padding: 8px 12px; font-size: 14px; border: 1px solid #ddd; border-radius: 4px;">
+                        <select name="gender" style="width: 100%; padding: 8px 12px; font-size: 14px; border: 1px solid var(--admin-border-light); border-radius: 4px;">
                             <option value="0" <?php echo ((int)$gender === 0) ? 'selected' : ''; ?>>保密</option>
                             <option value="1" <?php echo ((int)$gender === 1) ? 'selected' : ''; ?>>男</option>
                             <option value="2" <?php echo ((int)$gender === 2) ? 'selected' : ''; ?>>女</option>
@@ -180,7 +180,7 @@ $currentRoleGrantedNames = isset($roleGrantedNames[(int)$roleId]) ? $roleGranted
                 <div class="form-col" style="flex: 1;">
                     <div class="form-group">
                         <label>状态</label>
-                        <select name="status" style="width: 100%; padding: 8px 12px; font-size: 14px; border: 1px solid #ddd; border-radius: 4px;">
+                        <select name="status" style="width: 100%; padding: 8px 12px; font-size: 14px; border: 1px solid var(--admin-border-light); border-radius: 4px;">
                             <option value="1" <?php echo ((int)$status === 1) ? 'selected' : ''; ?>>正常</option>
                             <option value="0" <?php echo ((int)$status === 0) ? 'selected' : ''; ?>>禁用</option>
                         </select>
@@ -190,7 +190,7 @@ $currentRoleGrantedNames = isset($roleGrantedNames[(int)$roleId]) ? $roleGranted
 
             <div class="form-group">
                 <label>会员角色</label>
-                <select name="role_id" style="width: 100%; padding: 8px 12px; font-size: 14px; border: 1px solid #ddd; border-radius: 4px;">
+                <select name="role_id" style="width: 100%; padding: 8px 12px; font-size: 14px; border: 1px solid var(--admin-border-light); border-radius: 4px;">
                     <option value="0" <?php echo ((int)$roleId === 0) ? 'selected' : ''; ?>>-- 未分配角色 --</option>
                     <?php if (!empty($roles)): ?>
                         <?php foreach ($roles as $role): ?>
@@ -208,7 +208,7 @@ $currentRoleGrantedNames = isset($roleGrantedNames[(int)$roleId]) ? $roleGranted
                 <label>地址</label>
                 <input type="text" name="address" value="<?php echo e($address); ?>"
                        placeholder="选填" maxlength="255"
-                       style="width: 100%; padding: 8px 12px; font-size: 14px; border: 1px solid #ddd; border-radius: 4px;">
+                       style="width: 100%; padding: 8px 12px; font-size: 14px; border: 1px solid var(--admin-border-light); border-radius: 4px;">
             </div>
         </div>
     </div>
@@ -294,46 +294,41 @@ $currentRoleGrantedNames = isset($roleGrantedNames[(int)$roleId]) ? $roleGranted
 
 <style>
 .page-header { margin-bottom: 20px; }
-.page-header h2 { font-size: 20px; color: #333; margin-bottom: 4px; }
-.page-header .page-desc { font-size: 13px; color: #999; }
+.page-header .page-desc { font-size: 13px; color: var(--admin-text-muted); }
 
 .alert { padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-size: 14px; }
-.alert-error { background: #fff2f0; border: 1px solid #ffccc7; color: #cf1322; }
 
-.panel { background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; margin-bottom: 20px; }
-.panel-body { padding: 20px; }
+.panel { background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 6px; margin-bottom: 20px; }
 
 .form-group { margin-bottom: 16px; }
-.form-group label { display: block; margin-bottom: 6px; font-size: 14px; color: #333; font-weight: 500; }
 .avatar-group .form-group label { display: block; }
 .avatar-row { display: flex; align-items: flex-start; gap: 20px; flex-wrap: wrap; }
 .avatar-block { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-.avatar-label { font-size: 13px; font-weight: 500; color: #555; line-height: 1; }
+.avatar-label { font-size: 13px; font-weight: 500; color: var(--admin-text-secondary); line-height: 1; }
 .avatar-img.current .member-avatar-img, .avatar-img.current .member-avatar-text { width: 80px; height: 80px; border-radius: 50%; }
-.avatar-preview-box { display: none; position: relative; border: 2px solid #ddd; overflow: hidden; background: #fafafa; width: 80px; height: 80px; border-radius: 50%; }
+.avatar-preview-box { display: none; position: relative; border: 2px solid var(--admin-border-light); overflow: hidden; background: var(--admin-surface-alt); width: 80px; height: 80px; border-radius: 50%; }
 .avatar-preview-box img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
 .avatar-input-file { font-size: 13px; border: none; cursor: pointer; width: auto; color: transparent; }
-.avatar-input-file::file-selector-button { color: #333; cursor: pointer; }
-.form-hint { font-size: 12px; color: #999; margin-top: 4px; }
-.form-hint-inline { font-size: 12px; color: #999; font-weight: normal; }
+.avatar-input-file::file-selector-button { color: var(--admin-text); cursor: pointer; }
+.form-hint { font-size: 12px; color: var(--admin-text-muted); margin-top: 4px; }
+.form-hint-inline { font-size: 12px; color: var(--admin-text-muted); font-weight: normal; }
 .required { color: #ff4d4f; }
 
 .form-row { display: flex; gap: 16px; }
 .form-col { flex: 1; }
 
-.section-title { font-size: 16px; color: #333; margin-bottom: 8px; }
-.section-desc { font-size: 13px; color: #999; margin-bottom: 16px; }
+.section-title { font-size: 16px; color: var(--admin-text); margin-bottom: 8px; }
+.section-desc { font-size: 13px; color: var(--admin-text-muted); margin-bottom: 16px; }
 .role-granted-hint { font-size: 13px; color: #1a73e8; background: #f0f6ff; border: 1px solid #d6e4ff; border-radius: 4px; padding: 8px 12px; margin-bottom: 14px; }
 
 .category-checkbox-list { display: flex; flex-wrap: wrap; gap: 12px; }
-.category-checkbox-item { display: inline-flex; align-items: center; padding: 8px 14px; border: 1px solid #e8e8e8; border-radius: 4px; cursor: pointer; font-size: 14px; }
-.category-checkbox-item:hover { border-color: #4A6CF7; }
+.category-checkbox-item { display: inline-flex; align-items: center; padding: 8px 14px; border: 1px solid var(--admin-border); border-radius: 4px; cursor: pointer; font-size: 14px; }
+.category-checkbox-item:hover { border-color: var(--admin-primary); }
 .category-checkbox-item input { margin-right: 6px; }
-.empty-hint { color: #999; font-size: 14px; padding: 20px 0; text-align: center; }
+.empty-hint { color: var(--admin-text-muted); font-size: 14px; padding: 20px 0; text-align: center; }
 
 .form-actions { display: flex; gap: 12px; margin-top: 20px; }
-.btn-primary { display: inline-block; padding: 8px 24px; font-size: 14px; border-radius: 4px; text-decoration: none; background: #4A6CF7; color: #fff; border: none; cursor: pointer; }
-.btn-primary:hover { background: #3b5de7; }
-.btn-default { display: inline-block; padding: 8px 24px; font-size: 14px; border-radius: 4px; text-decoration: none; background: #fff; color: #666; border: 1px solid #ddd; }
-.btn-default:hover { border-color: #4A6CF7; color: #4A6CF7; }
+.btn-primary { display: inline-block; padding: 8px 24px; font-size: 14px; border-radius: 4px; text-decoration: none; background: var(--admin-primary); color: var(--admin-surface); border: none; cursor: pointer; }
+.btn-default { display: inline-block; padding: 8px 24px; font-size: 14px; border-radius: 4px; text-decoration: none; background: var(--admin-surface); color: var(--admin-text-secondary); border: 1px solid var(--admin-border-light); }
+.btn-default:hover { border-color: var(--admin-primary); color: var(--admin-primary); }
 </style>

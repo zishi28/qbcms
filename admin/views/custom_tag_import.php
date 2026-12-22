@@ -47,9 +47,9 @@ $okCount = $c['created'] + $c['updated'] + $c['renamed'];
             <span>策略：<?php echo e($modeLabels[$mode] ?? $mode); ?></span>
             <span>共 <strong><?php echo (int)$result['total']; ?></strong> 条：</span>
             <span style="color:#52c41a;">新建 <?php echo (int)$c['created']; ?></span>
-            <span style="color:#4A6CF7;">覆盖 <?php echo (int)$c['updated']; ?></span>
+            <span style="color:var(--admin-primary);">覆盖 <?php echo (int)$c['updated']; ?></span>
             <span style="color:#fa8c16;">改名新建 <?php echo (int)$c['renamed']; ?></span>
-            <span style="color:#999;">跳过 <?php echo (int)$c['skipped']; ?></span>
+            <span style="color:var(--admin-text-muted);">跳过 <?php echo (int)$c['skipped']; ?></span>
             <span style="color:#f5222d;">失败 <?php echo (int)$c['failed']; ?></span>
         </div>
         <?php if ($okCount > 0 && !empty($result['static_on'])): ?>
@@ -80,9 +80,9 @@ $okCount = $c['created'] + $c['updated'] + $c['renamed'];
                 <?php $meta = $actionLabels[$row['action']] ?? [$row['action'], '#555']; ?>
                 <tr>
                     <td style="text-align:center;"><?php echo $i + 1; ?></td>
-                    <td><code style="background:#eef2ff;color:#4A6CF7;padding:2px 8px;border-radius:3px;font-size:13px;"><?php echo e($row['name']); ?></code></td>
+                    <td><code style="background:#eef2ff;color:var(--admin-primary);padding:2px 8px;border-radius:3px;font-size:13px;"><?php echo e($row['name']); ?></code></td>
                     <td style="text-align:center;color:<?php echo $meta[1]; ?>;"><?php echo e($meta[0]); ?></td>
-                    <td style="color:#666;font-size:13px;"><?php echo e($row['message']); ?></td>
+                    <td style="color:var(--admin-text-secondary);font-size:13px;"><?php echo e($row['message']); ?></td>
                 </tr>
                 <?php endforeach; ?>
             </tbody>
@@ -100,14 +100,14 @@ $okCount = $c['created'] + $c['updated'] + $c['renamed'];
             <div class="form-group">
                 <label class="form-label">① 上传导出文件</label>
                 <input type="file" name="file" accept=".json,application/json" style="font-size:14px;">
-                <p class="form-tip" style="color:#999;font-size:13px;margin:6px 0 0;">在另一台站点「自定义标签」页点「导出全部」或某条记录的「导出」即可得到该文件；上限 2MB。</p>
+                <p class="form-tip" style="color:var(--admin-text-muted);font-size:13px;margin:6px 0 0;">在另一台站点「自定义标签」页点「导出全部」或某条记录的「导出」即可得到该文件；上限 2MB。</p>
             </div>
 
             <div class="form-group" style="margin-top:18px;">
                 <label class="form-label">② 或粘贴 JSON 内容</label>
                 <textarea name="payload" rows="8" placeholder='{"schema":"qbcms.custom_tags","schema_version":1,"tags":[...]}'
-                          style="width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #ddd;border-radius:4px;font-family:Consolas,Monaco,monospace;font-size:13px;line-height:1.6;"></textarea>
-                <p class="form-tip" style="color:#999;font-size:13px;margin:6px 0 0;">上传文件与粘贴内容二者择一，都填时以上传的文件为准。</p>
+                          style="width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);font-family:Consolas,Monaco,monospace;font-size:13px;line-height:1.6;"></textarea>
+                <p class="form-tip" style="color:var(--admin-text-muted);font-size:13px;margin:6px 0 0;">上传文件与粘贴内容二者择一，都填时以上传的文件为准。</p>
             </div>
 
             <div class="form-group" style="margin-top:18px;">
@@ -138,7 +138,7 @@ $okCount = $c['created'] + $c['updated'] + $c['renamed'];
 
 <div class="panel">
     <div class="panel-heading"><h3>导入前须知</h3></div>
-    <div class="panel-body" style="padding:18px 20px;font-size:13px;line-height:1.9;color:#555;">
+    <div class="panel-body" style="padding:18px 20px;font-size:13px;line-height:1.9;color:var(--admin-text-secondary);">
         <ul style="margin:0;padding-left:20px;">
             <li><strong>单条失败不影响其他条目</strong>：每条独立校验与入库，结果表会逐条列出原因（标识非法、数据源未知、写入冲突等）。</li>
             <li><strong>标签标识</strong>只能用字母、数字、下划线（1–64 位），导出文件里的标识不合法时该条会被拒绝。</li>

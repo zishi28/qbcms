@@ -45,39 +45,39 @@ if (!function_exists('attachment_biz_page_url')) {
 <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
     <div class="panel" style="flex:1;min-width:150px;margin:0;">
         <div class="panel-body" style="padding:14px 16px;">
-            <div style="font-size:12px;color:#64748b;">业务条数</div>
+            <div style="font-size:12px;color:var(--admin-text-secondary);">业务条数</div>
             <div style="font-size:22px;font-weight:600;color:#0f172a;"><?php echo (int)$stats['business']; ?></div>
-            <div style="font-size:12px;color:#94a3b8;">有待归档资料的业务</div>
+            <div style="font-size:12px;color:var(--admin-text-muted);">有待归档资料的业务</div>
         </div>
     </div>
     <div class="panel" style="flex:1;min-width:150px;margin:0;">
         <div class="panel-body" style="padding:14px 16px;">
-            <div style="font-size:12px;color:#64748b;">资料总数</div>
+            <div style="font-size:12px;color:var(--admin-text-secondary);">资料总数</div>
             <div style="font-size:22px;font-weight:600;color:#0f172a;"><?php echo (int)$stats['total']; ?></div>
-            <div style="font-size:12px;color:#94a3b8;">申请材料 + 环节资料</div>
+            <div style="font-size:12px;color:var(--admin-text-muted);">申请材料 + 环节资料</div>
         </div>
     </div>
     <div class="panel" style="flex:1;min-width:150px;margin:0;">
         <div class="panel-body" style="padding:14px 16px;">
-            <div style="font-size:12px;color:#64748b;">占用空间</div>
+            <div style="font-size:12px;color:var(--admin-text-secondary);">占用空间</div>
             <div style="font-size:22px;font-weight:600;color:#0f172a;"><?php echo e($stats['size_text']); ?></div>
-            <div style="font-size:12px;color:#94a3b8;">按文件实际体积统计</div>
+            <div style="font-size:12px;color:var(--admin-text-muted);">按文件实际体积统计</div>
         </div>
     </div>
     <div class="panel" style="flex:1;min-width:150px;margin:0;">
         <div class="panel-body" style="padding:14px 16px;">
-            <div style="font-size:12px;color:#64748b;">会员可见 / 仅内部</div>
+            <div style="font-size:12px;color:var(--admin-text-secondary);">会员可见 / 仅内部</div>
             <div style="font-size:22px;font-weight:600;color:#15803d;"><?php echo (int)$stats['visible']; ?>
                 <span style="color:#b45309;font-size:16px;">/ <?php echo (int)$stats['internal']; ?></span>
             </div>
-            <div style="font-size:12px;color:#94a3b8;">可自行调整每份资料</div>
+            <div style="font-size:12px;color:var(--admin-text-muted);">可自行调整每份资料</div>
         </div>
     </div>
 </div>
 
 <?php if (empty($byBusiness)): ?>
 <div class="panel">
-    <div class="panel-body" style="padding:40px;text-align:center;color:#999;">暂无业务资料</div>
+    <div class="panel-body" style="padding:40px;text-align:center;color:var(--admin-text-muted);">暂无业务资料</div>
 </div>
 <?php else: ?>
     <?php foreach ($byBusiness as $b): ?>
@@ -89,10 +89,10 @@ if (!function_exists('attachment_biz_page_url')) {
                         <span style="color:#2b4eff;"><?php echo e($b['receipt_no']); ?></span>
                         · <?php echo e($b['title']); ?>
                     </div>
-                    <div style="font-size:12px;color:#64748b;margin-top:4px;">
+                    <div style="font-size:12px;color:var(--admin-text-secondary);margin-top:4px;">
                         <?php echo e($b['biz_type_name']); ?> · 会员：<?php echo e($b['member_display']); ?>
                     </div>
-                    <div style="font-size:12px;color:#94a3b8;margin-top:2px;">
+                    <div style="font-size:12px;color:var(--admin-text-muted);margin-top:2px;">
                         申请材料 <?php echo (int)$b['payload']; ?> 份 · 环节资料 <?php echo (int)$b['stage']; ?> 份
                         · 合计 <?php echo e(\qbcms\Core\StageAttachments::humanSize((int)$b['size'])); ?>
                         · 会员可见 <?php echo (int)$b['visible']; ?> / 仅内部 <?php echo (int)$b['internal']; ?>
@@ -125,8 +125,8 @@ if (!function_exists('attachment_biz_page_url')) {
                                     <a href="<?php echo e($it['path']); ?>" target="_blank" rel="noopener" style="color:#1f5fa9;text-decoration:underline;"><?php echo e($it['name']); ?></a>
                                 </td>
                                 <td style="color:#475569;"><?php echo e($it['source']); ?></td>
-                                <td style="color:#64748b;"><?php echo e(\qbcms\Core\StageAttachments::humanSize((int)$it['size'])); ?></td>
-                                <td style="color:#64748b;"><?php echo !empty($it['time']) ? e(date('Y-m-d H:i', (int)$it['time'])) : '-'; ?></td>
+                                <td style="color:var(--admin-text-secondary);"><?php echo e(\qbcms\Core\StageAttachments::humanSize((int)$it['size'])); ?></td>
+                                <td style="color:var(--admin-text-secondary);"><?php echo !empty($it['time']) ? e(date('Y-m-d H:i', (int)$it['time'])) : '-'; ?></td>
                                 <td>
                                     <?php if ((int)$it['visible'] === \qbcms\Core\StageAttachments::VISIBLE_MEMBER): ?>
                                     <span class="badge" style="background:#e7f7ed;color:#15803d;">会员可见</span>
@@ -147,7 +147,7 @@ if (!function_exists('attachment_biz_page_url')) {
                                         </button>
                                     </form>
                                     <?php else: ?>
-                                    <span style="color:#94a3b8;">会员自带</span>
+                                    <span style="color:var(--admin-text-muted);">会员自带</span>
                                     <?php endif; ?>
                                     <a href="<?php echo e($it['path']); ?>" download class="btn-mini" style="text-decoration:none;margin-left:4px;">下载</a>
                                 </td>
@@ -172,12 +172,12 @@ if (!function_exists('attachment_biz_page_url')) {
         for ($p = $start; $p <= $end; $p++):
         ?>
         <a href="<?php echo attachment_biz_page_url($p); ?>"
-           class="btn-mini" style="text-decoration:none;<?php echo $p === $page ? 'background:#1a73e8;color:#fff;' : ''; ?>"><?php echo (int)$p; ?></a>
+           class="btn-mini" style="text-decoration:none;<?php echo $p === $page ? 'background:#1a73e8;color:var(--admin-on-primary);' : ''; ?>"><?php echo (int)$p; ?></a>
         <?php endfor; ?>
         <?php if ($page < $totalPages): ?>
         <a href="<?php echo attachment_biz_page_url($page + 1); ?>" class="btn-mini" style="text-decoration:none;">下一页</a>
         <?php endif; ?>
-        <span style="font-size:12px;color:#94a3b8;">第 <?php echo (int)$page; ?> / <?php echo (int)$totalPages; ?> 页，共 <?php echo (int)$totalBiz; ?> 笔业务</span>
+        <span style="font-size:12px;color:var(--admin-text-muted);">第 <?php echo (int)$page; ?> / <?php echo (int)$totalPages; ?> 页，共 <?php echo (int)$totalBiz; ?> 笔业务</span>
     </div>
     <?php endif; ?>
 <?php endif; ?>

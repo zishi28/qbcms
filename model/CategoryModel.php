@@ -150,7 +150,9 @@ class CategoryModel extends Model
         $tree = [];
         foreach ($categories as $cat) {
             $cat['level'] = $level;
-            $cat['level_prefix'] = str_repeat('|--', $level);
+            // v1.13.0：统一栏目树呈现口径（顶级 📁 / 子级缩进 + └─），
+            // 后台、前台所有拼接 level_prefix 的下拉自动跟随，无需逐页改。
+            $cat['level_prefix'] = category_tree_prefix($level);
             $tree[] = $cat;
             $children = $this->getTree($cat['id'], $level + 1, $visibleOnly);
             $tree = array_merge($tree, $children);
@@ -178,7 +180,7 @@ class CategoryModel extends Model
         $tree = [];
         foreach ($categories as $cat) {
             $cat['level'] = $level;
-            $cat['level_prefix'] = str_repeat('|--', $level);
+            $cat['level_prefix'] = category_tree_prefix($level);
             $tree[] = $cat;
             $children = $this->getTreeByModel($model, $cat['id'], $level + 1, $visibleOnly);
             $tree = array_merge($tree, $children);

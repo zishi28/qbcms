@@ -39,6 +39,28 @@ class SettingsController extends Controller
         $roleModel = $this->model('MemberRole');
         $roles = $roleModel->getAllRoles();
 
+        // v1.13.0 后台外观：当前主题 + 可选主题列表（内置 + 已启用且实现 adminAssets 的插件）
+        $adminThemeCurrent = (string)$settingsModel->get('admin_theme', 'default');
+        $adminThemeOptions = [
+            'default' => '默认（蓝色）',
+            'dark'    => '明澈',
+            'compact' => '紧凑（Compact）',
+        ];
+        try {
+            $themePm = new \qbcms\Core\PluginManager();
+            foreach ($themePm->getEnabled() as $pname => $pmeta) {
+                $pfile = APP_PATH . '/plugins/' . $pname . '/Plugin.php';
+                if (is_file($pfile) && strpos(file_get_contents($pfile), 'function adminAssets') !== false) {
+                    $adminThemeOptions[$pname] = (string)($pmeta['title'] ?? $pname);
+                }
+            }
+        } catch (\Throwable $e) {
+            // 插件扫描失败时仅显示内置主题
+        }
+        if (!isset($adminThemeOptions[$adminThemeCurrent])) {
+            $adminThemeCurrent = 'default';
+        }
+
         $this->adminDisplay('settings', [
             'settings' => $settings,
             'admin'    => $this->getAdmin(),
@@ -48,7 +70,54 @@ class SettingsController extends Controller
             'sms_secret_set'    => $smsSecretSet,
             'sms_logs'          => \qbcms\Core\Sms::recent(8),
             'isSuperAdmin'      => $this->isSuperAdmin(),
+            'admin_theme_current' => $adminThemeCurrent,
+            'admin_theme_options' => $adminThemeOptions,
         ]);
+    }
+
+    /**
+     * 保存后台外观主题（v1.13.0 后台换肤）
+     *
+     * 独立动作，不走 index() 的通用 $fields 白名单；仅 POST + CSRF + 管理员登录。
+     * 主题名做格式校验（防路径穿越），内置主题固定、第三方主题按已启用插件名校验。
+     * 返回 JSON，供顶栏「外观」下拉与设置页表单共用。
+     */
+    public function saveAdminTheme() {
+        header('Content-Type: application/json; charset=utf-8');
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !csrf_verify()) {
+            echo json_encode(['success' => false, 'message' => '非法请求'], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        $theme = (string)input('admin_theme', '', 'post');
+        $builtin = ['default', 'dark', 'compact'];
+        $allowed = $builtin;
+        // 第三方主题：必须是已启用且实现了 adminAssets() 的插件名
+        try {
+            $pm = new \qbcms\Core\PluginManager();
+            foreach (array_keys($pm->getEnabled()) as $name) {
+                $pluginFile = APP_PATH . '/plugins/' . $name . '/Plugin.php';
+                if (is_file($pluginFile) && strpos(file_get_contents($pluginFile), 'function adminAssets') !== false) {
+                    $allowed[] = $name;
+                }
+            }
+        } catch (\Throwable $e) {
+            // 插件扫描失败时仅允许内置主题
+        }
+
+        if (!in_array($theme, $allowed, true)) {
+            echo json_encode(['success' => false, 'message' => '无效的主题'], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        try {
+            $settingsModel = $this->model('Settings');
+            $settingsModel->set('admin_theme', $theme);
+            Log::record('setting', 'edit', 0, '切换后台外观主题：' . $theme);
+            echo json_encode(['success' => true, 'theme' => $theme], JSON_UNESCAPED_UNICODE);
+        } catch (\Throwable $e) {
+            echo json_encode(['success' => false, 'message' => '保存失败'], JSON_UNESCAPED_UNICODE);
+        }
     }
 
     /**

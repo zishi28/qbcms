@@ -17,7 +17,7 @@
                         <div class="form-group">
                             <label>栏目 <span class="required">*</span></label>
                             <?php /* 栏目决定用哪套字段：切换栏目即带 category_id 刷新，非文章栏目会进入对应模型表单 */ ?>
-                            <select name="category_id" required
+                            <select name="category_id" class="cat-tree-select" required
                                     onchange="var v=this.value;location.href='{raw:create_url}'+(v?'?category_id='+encodeURIComponent(v):'');">
                                 <option value="">请选择栏目</option>
                                 {raw:category_options}

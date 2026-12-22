@@ -93,7 +93,7 @@ $psPreviewId = $psPrefix . '-thumb-preview';
 
     <!-- ===== SEO ===== -->
     <div class="panel">
-        <div class="panel-header" style="border-left: 4px solid #4A6CF7;">
+        <div class="panel-header" style="border-left: 4px solid var(--admin-primary);">
             <h3>SEO 信息</h3>
         </div>
         <div class="panel-body">
@@ -143,36 +143,33 @@ $psPreviewId = $psPrefix . '-thumb-preview';
 
 <style>
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-.page-header h2 { font-size: 20px; color: #333; margin-bottom: 4px; }
-.page-header .page-desc { font-size: 13px; color: #999; }
+.page-header .page-desc { font-size: 13px; color: var(--admin-text-muted); }
 .alert { padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-size: 14px; }
-.alert-success { background: #f0fff0; border: 1px solid #b7eb8f; color: #389e0d; }
-.panel { background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
-.panel-header { padding: 14px 20px; border-bottom: 1px solid #f0f0f0; background: #fafafa; }
-.panel-header h3 { font-size: 15px; color: #333; margin: 0; }
-.panel-body { padding: 20px; }
+.alert-success { background: var(--admin-success-bg); border: 1px solid #b7eb8f; color: #389e0d; }
+.panel { background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
+.panel-header h3 { font-size: 15px; color: var(--admin-text); margin: 0; }
 .settings-form .form-group { margin-bottom: 16px; }
-.settings-form .form-group label { display: block; margin-bottom: 6px; font-size: 14px; color: #555; font-weight: 500; }
+.settings-form .form-group label { display: block; margin-bottom: 6px; font-size: 14px; color: var(--admin-text-secondary); font-weight: 500; }
 .settings-form .form-group input[type="text"],
 .settings-form .form-group textarea,
 .settings-form .form-group select {
-    width: 100%; padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px;
-    font-size: 14px; color: #333; font-family: inherit; box-sizing: border-box;
+    width: 100%; padding: 8px 12px; border: 1px solid var(--admin-border-light); border-radius: 4px;
+    font-size: 14px; color: var(--admin-text); font-family: inherit; box-sizing: border-box;
 }
 .settings-form .form-group input:focus,
 .settings-form .form-group textarea:focus,
 .settings-form .form-group select:focus {
-    border-color: #4A6CF7; outline: none; box-shadow: 0 0 0 2px rgba(74,108,247,0.1);
+    border-color: var(--admin-primary); outline: none; box-shadow: 0 0 0 2px rgba(74,108,247,0.1);
 }
 .settings-form .form-group textarea { resize: vertical; }
-.settings-form .form-group .hint { font-size: 12px; color: #999; margin-top: 4px; }
+.settings-form .form-group .hint { font-size: 12px; color: var(--admin-text-muted); margin-top: 4px; }
 .settings-form .form-select { width: 100%; }
 
 /* 封面图区域：与栏目表单 / 文章表单保持同一套缩略图布局 */
 .thumb-layout { display: flex; gap: 16px; align-items: flex-start; }
-.thumb-preview { width: 200px; min-height: 100px; border: 1px solid #e8e8e8; border-radius: 6px; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.thumb-preview { width: 200px; min-height: 100px; border: 1px solid var(--admin-border); border-radius: 6px; background: var(--admin-surface); display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .thumb-preview img { max-height: 140px; max-width: 100%; object-fit: cover; }
-.thumb-placeholder { font-size: 13px; color: #999; padding: 20px; }
+.thumb-placeholder { font-size: 13px; color: var(--admin-text-muted); padding: 20px; }
 .thumb-info { flex: 1; }
 .thumb-info input { margin-bottom: 10px; }
 .thumb-actions { display: flex; gap: 8px; flex-wrap: wrap; }

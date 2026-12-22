@@ -85,13 +85,13 @@ if (!function_exists('ct_page_url')) {
             <input type="hidden" name="a" value="index">
             <input type="hidden" name="tab" value="<?php echo e($tab); ?>">
             <input type="text" name="keyword" value="<?php echo e($keyword); ?>" placeholder="<?php echo $isContent ? '搜索内容标识/说明…' : '搜索标签名称/描述…'; ?>"
-                   style="min-width:220px;padding:8px 12px;border:1px solid #ddd;border-radius:4px;font-size:14px;">
+                   style="min-width:220px;padding:8px 12px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);font-size:14px;">
             <button type="submit" class="btn btn-primary">搜索</button>
             <?php if ($keyword !== ''): ?>
             <a href="<?php echo admin_url('CustomTag', 'index', ['tab' => $tab]); ?>" class="btn-mini">清除</a>
             <?php endif; ?>
         </form>
-        <div style="display:flex;align-items:center;gap:4px;font-size:13px;color:#666;">
+        <div style="display:flex;align-items:center;gap:4px;font-size:13px;color:var(--admin-text-secondary);">
             <label>每页</label>
             <select class="form-select-inline" onchange="location.href='<?php echo admin_url('CustomTag', 'index'); ?>&tab=<?php echo e($tab); ?>&pageSize='+this.value<?php echo $keyword !== '' ? "+'&keyword='+encodeURIComponent('" . e($keyword) . "')" : ''; ?>">
                 <option value="10" <?php echo $pageSize == 10 ? 'selected' : ''; ?>>10</option>
@@ -141,7 +141,7 @@ if (!function_exists('ct_page_url')) {
             <tbody>
                 <?php if (empty($tagList)): ?>
                 <tr>
-                    <td colspan="<?php echo $isContent ? 8 : 9; ?>" style="text-align:center;padding:40px;color:#999;">
+                    <td colspan="<?php echo $isContent ? 8 : 9; ?>" style="text-align:center;padding:40px;color:var(--admin-text-muted);">
                         <?php if ($isContent): ?>
                         暂无自定义内容，点击右上角「+ 新建自定义内容」创建第一段
                         <?php else: ?>
@@ -154,7 +154,7 @@ if (!function_exists('ct_page_url')) {
                     <tr>
                         <td style="text-align:center;"><input type="checkbox" class="row-checkbox" value="<?php echo (int)$tag['id']; ?>"></td>
                         <td style="text-align:center;"><?php echo (int)$tag['id']; ?></td>
-                        <td><code style="background:#eef2ff;color:#4A6CF7;padding:2px 8px;border-radius:3px;font-size:13px;"><?php echo e($tag['tag_name']); ?></code></td>
+                        <td><code style="background:#eef2ff;color:var(--admin-primary);padding:2px 8px;border-radius:3px;font-size:13px;"><?php echo e($tag['tag_name']); ?></code></td>
                         <td><?php echo e($tag['tag_desc']); ?></td>
                         <?php if (!$isContent): ?>
                         <td style="text-align:center;"><?php echo (int)$tag['limit_num']; ?></td>
@@ -165,12 +165,12 @@ if (!function_exists('ct_page_url')) {
                                   onsubmit="return confirm('确定要<?php echo (int)$tag['status'] === 1 ? '停用' : '启用'; ?><?php echo e($tabLabel); ?>「<?php echo e($tag['tag_name']); ?>」吗？');">
                                 <?php echo csrf_field(); ?>
                                 <input type="hidden" name="toggle" value="<?php echo (int)$tag['id']; ?>">
-                                <button type="submit" class="badge" style="background:<?php echo (int)$tag['status'] === 1 ? '#f0fff0;color:#52c41a;' : '#f5f5f5;color:#999;'; ?>border:none;cursor:pointer;">
+                                <button type="submit" class="badge" style="background:<?php echo (int)$tag['status'] === 1 ? 'var(--admin-success-bg);color:#52c41a;' : 'var(--admin-surface-alt);color:var(--admin-text-muted);'; ?>border:none;cursor:pointer;">
                                     <?php echo (int)$tag['status'] === 1 ? '启用' : '停用'; ?>
                                 </button>
                             </form>
                         </td>
-                        <td><code style="background:#f5f5f5;color:#d46b08;padding:2px 6px;border-radius:3px;font-size:12px;">{qbcms:custom name="&quot;<?php echo e($tag['tag_name']); ?>&quot;"}</code></td>
+                        <td><code style="background:var(--admin-surface-alt);color:#d46b08;padding:2px 6px;border-radius:3px;font-size:12px;">{qbcms:custom name="&quot;<?php echo e($tag['tag_name']); ?>&quot;"}</code></td>
                         <td class="td-actions">
                             <a href="<?php echo admin_url('CustomTag', 'edit', ['id' => $tag['id']]); ?>" class="btn-mini">编辑</a>
                             <a href="<?php echo admin_url('CustomTag', 'export', ['id' => $tag['id']]); ?>" class="btn-mini">导出</a>
@@ -212,17 +212,17 @@ if (!function_exists('ct_page_url')) {
 /* 只放本页新增的样式；page-header / panel / btn / data-table / badge / alert 等
    一律沿用 admin.css 全局定义，避免覆盖后台统一外观（阴影、圆角、按钮细节） */
 .ct-help { display:flex;align-items:center;gap:6px;font-size:13px;color:#bbb;margin-right:4px; }
-.ct-help a { color:#4A6CF7;text-decoration:none; }
+.ct-help a { color:var(--admin-primary);text-decoration:none; }
 .ct-help a:hover { text-decoration:underline; }
 
 /* 与后台「应用中心」的一级切换同款胶囊样式（.appcenter-tabs / .appcenter-tab） */
-.ct-tabs { display:flex;gap:6px;padding:4px;margin:0 0 16px;background:#fff;border:1px solid #e8e8e8;border-radius:8px;width:fit-content; }
+.ct-tabs { display:flex;gap:6px;padding:4px;margin:0 0 16px;background:var(--admin-surface);border:1px solid var(--admin-border);border-radius:8px;width:fit-content; }
 .ct-tab { padding:7px 22px;border-radius:6px;font-size:14px;color:#475569;text-decoration:none;transition:background .2s,color .2s; }
-.ct-tab:hover { background:#f5f8ff;color:#4A6CF7; }
-.ct-tab.is-active { background:#4A6CF7;color:#fff; }
-.ct-tab.is-active:hover { background:#4A6CF7;color:#fff; }
-.ct-tab-num { display:inline-block;min-width:18px;padding:0 6px;margin-left:4px;border-radius:9px;background:#eef2ff;color:#4A6CF7;font-size:12px;line-height:18px;text-align:center; }
-.ct-tab.is-active .ct-tab-num { background:rgba(255,255,255,.28);color:#fff; }
+.ct-tab:hover { background:#f5f8ff;color:var(--admin-primary); }
+.ct-tab.is-active { background:var(--admin-primary);color:var(--admin-on-primary); }
+.ct-tab.is-active:hover { background:var(--admin-primary);color:var(--admin-on-primary); }
+.ct-tab-num { display:inline-block;min-width:18px;padding:0 6px;margin-left:4px;border-radius:9px;background:#eef2ff;color:var(--admin-primary);font-size:12px;line-height:18px;text-align:center; }
+.ct-tab.is-active .ct-tab-num { background:rgba(255,255,255,.28);color:var(--admin-on-primary); }
 
 /* 说明文字限宽，避免长句把右侧操作区挤走 */
 .page-header .page-desc { max-width:760px; }

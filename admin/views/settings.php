@@ -399,7 +399,7 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
                     <div class="form-group is-checkbox">
                         <label>访问控制</label>
                         <div class="checkbox-group">
-                            <select name="ip_access_mode" id="ip_access_mode" style="min-width:200px;padding:6px 10px;border:1px solid #ddd;border-radius:6px;">
+                            <select name="ip_access_mode" id="ip_access_mode" style="min-width:200px;padding:6px 10px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius-md);">
                                 <option value="0" <?php echo ($settings['ip_access_mode'] ?? '0') === '0' ? 'selected' : ''; ?>>关闭（不限制访问）</option>
                                 <option value="1" <?php echo ($settings['ip_access_mode'] ?? '0') === '1' ? 'selected' : ''; ?>>白名单模式（仅允许下列 IP 访问后台）</option>
                                 <option value="2" <?php echo ($settings['ip_access_mode'] ?? '0') === '2' ? 'selected' : ''; ?>>黑名单模式（禁止下列 IP 访问后台）</option>
@@ -409,14 +409,14 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
                     <div class="form-group is-checkbox">
                         <label>白名单列表</label>
                         <div class="checkbox-group" style="width:100%;">
-                            <textarea name="ip_whitelist" rows="5" style="width:100%;max-width:560px;padding:8px 10px;border:1px solid #ddd;border-radius:6px;font-family:Consolas,monospace;font-size:13px;line-height:1.6;box-sizing:border-box;"
+                            <textarea name="ip_whitelist" rows="5" style="width:100%;max-width:560px;padding:8px 10px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius-md);font-family:Consolas,monospace;font-size:13px;line-height:1.6;box-sizing:border-box;"
                                 placeholder="每行一个 IP 或网段，支持：# 注释&#10;192.168.1.100&#10;192.168.1.*&#10;10.0.0.0/8&#10;&#10;注意：当前访问 IP 为 <?php echo e(get_client_ip()); ?>，请确保其已列入白名单，否则保存后将被拒之门外！"><?php echo e($settings['ip_whitelist'] ?? ''); ?></textarea>
                         </div>
                     </div>
                     <div class="form-group is-checkbox">
                         <label>黑名单列表</label>
                         <div class="checkbox-group" style="width:100%;">
-                            <textarea name="ip_blacklist" rows="5" style="width:100%;max-width:560px;padding:8px 10px;border:1px solid #ddd;border-radius:6px;font-family:Consolas,monospace;font-size:13px;line-height:1.6;box-sizing:border-box;"
+                            <textarea name="ip_blacklist" rows="5" style="width:100%;max-width:560px;padding:8px 10px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius-md);font-family:Consolas,monospace;font-size:13px;line-height:1.6;box-sizing:border-box;"
                                 placeholder="每行一个 IP 或网段，支持：# 注释&#10;203.0.113.5&#10;198.51.100.*&#10;192.0.2.0/24"><?php echo e($settings['ip_blacklist'] ?? ''); ?></textarea>
                         </div>
                     </div>
@@ -450,7 +450,7 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
                         <label>敏感词库</label>
                         <textarea name="sensitive_words" rows="12"
                                   placeholder="每行一个关键词，支持 * 通配符。命中后将自动替换为等长 * 号。&#10;示例：&#10;色情&#10;法*功&#10;习近平&#10;炸弹&#10;杀人&#10;台独&#10;***"><?php echo e($settings['sensitive_words'] ?? ''); ?></textarea>
-                        <div class="hint" style="color:#999;font-size:12px;margin-top:6px;">
+                        <div class="hint" style="color:var(--admin-text-muted);font-size:12px;margin-top:6px;">
                             <strong>说明：</strong>每行一词，支持 <code>*</code> 作为通配符（如 <code>法*功</code> 可匹配 <code>法轮功</code>）。<br>
                             开启后前台评论、留言、会员投稿及后台文章保存时将自动扫描并替换命中词为等长 <code>*</code> 号，同时记录命中日志到数据库。<br>
                             日志保留 90 天，可在需要时导出用于公安网安报备。
@@ -652,7 +652,7 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
                     </div>
                     <div class="form-group">
                         <label>管理员通知邮箱</label>
-                        <textarea name="notify_admin_email" rows="3" style="width:100%;max-width:560px;padding:8px 10px;border:1px solid #ddd;border-radius:6px;font-family:Consolas,monospace;font-size:13px;line-height:1.6;box-sizing:border-box;"
+                        <textarea name="notify_admin_email" rows="3" style="width:100%;max-width:560px;padding:8px 10px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius-md);font-family:Consolas,monospace;font-size:13px;line-height:1.6;box-sizing:border-box;"
                                   placeholder="admin@example.com&#10;support@example.com"><?php echo e($settings['notify_admin_email'] ?? ''); ?></textarea>
                         <div class="hint">多个邮箱用英文逗号、分号或换行分隔，用于接收注册、留言、评论等系统通知</div>
                     </div>
@@ -729,7 +729,7 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
             }
             ?>
             <?php if ($smsConfigWarning !== ''): ?>
-            <div class="alert alert-warning" style="background:#fff7e6;border:1px solid #ffd591;color:#ad6800;padding:10px 14px;border-radius:6px;margin-bottom:16px;font-size:13px;">
+            <div class="alert alert-warning" style="background:#fff7e6;border:1px solid #ffd591;color:#ad6800;padding:10px 14px;border-radius:var(--admin-radius-md);margin-bottom:16px;font-size:13px;">
                 <?php echo e($smsConfigWarning); ?>
             </div>
             <?php endif; ?>
@@ -867,14 +867,14 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
                     <div class="form-group">
                         <label>报文体模板</label>
                         <textarea name="sms_custom_body" rows="3"
-                                  style="width:100%;max-width:640px;padding:8px 10px;border:1px solid #ddd;border-radius:6px;font-family:Consolas,monospace;font-size:13px;line-height:1.6;box-sizing:border-box;"
+                                  style="width:100%;max-width:640px;padding:8px 10px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius-md);font-family:Consolas,monospace;font-size:13px;line-height:1.6;box-sizing:border-box;"
                                   placeholder="phone={phone}&content={content}&sign={sign}"><?php echo e($settings['sms_custom_body'] ?? ''); ?></textarea>
                         <div class="hint">可用占位符：{phone} 手机号、{template_id} 模板 ID、{sign} 签名、{content} 正文、{params} 全部变量 JSON；也可直接用变量名，如验证码模板写 {code}。GET 请求会拼到查询串</div>
                     </div>
                     <div class="form-group">
                         <label>请求头（每行一个，可留空）</label>
                         <textarea name="sms_custom_headers" rows="2"
-                                  style="width:100%;max-width:640px;padding:8px 10px;border:1px solid #ddd;border-radius:6px;font-family:Consolas,monospace;font-size:13px;line-height:1.6;box-sizing:border-box;"
+                                  style="width:100%;max-width:640px;padding:8px 10px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius-md);font-family:Consolas,monospace;font-size:13px;line-height:1.6;box-sizing:border-box;"
                                   placeholder="Authorization: Bearer xxxx"><?php echo e($settings['sms_custom_headers'] ?? ''); ?></textarea>
                     </div>
                 </div>
@@ -1022,7 +1022,7 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
                                         <span style="color:#dc2626;">失败</span>
                                         <?php endif; ?>
                                     </td>
-                                    <td style="padding:8px 10px;color:#666;"><?php echo e(mb_substr((string)($__log['message'] ?? ''), 0, 40)); ?></td>
+                                    <td style="padding:8px 10px;color:var(--admin-text-secondary);"><?php echo e(mb_substr((string)($__log['message'] ?? ''), 0, 40)); ?></td>
                                 </tr>
                                 <?php endforeach; ?>
                             </tbody>
@@ -1042,7 +1042,7 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
                         这里的参数供本站服务端调用渠道接口（下单、退款、查询）与校验渠道回调使用，前台页面不会输出凭据。
                         至少启用一种渠道并填全必填项后，业务类型里开启的「先付费才受理」才会真正生效。
                     </p>
-                    <ul style="margin:0;padding-left:18px;color:#64748b;font-size:13px;line-height:1.9;">
+                    <ul style="margin:0;padding-left:18px;color:var(--admin-text-secondary);font-size:13px;line-height:1.9;">
                         <li>回调地址必须是<strong>公网可达的 HTTPS 地址</strong>；本机地址、内网地址渠道无法通知，订单会一直停在待支付。</li>
                         <li>统一回调入口：<code>/pay_notify.php?channel=wechat</code>、<code>?channel=alipay</code>、<code>?channel=aggregate</code>；免登录、免 CSRF，凭验签放行。</li>
                         <li>私钥与密钥<strong>不在页面回显</strong>；留空表示保持已保存的值，勾选「清除」才会删除。</li>
@@ -1096,7 +1096,7 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
                     </div>
                     <div class="form-group">
                         <label>商户 API 私钥（apiclient_key.pem）</label>
-                        <textarea name="pay_wechat_private_key" rows="4" style="width:100%;max-width:640px;padding:8px 10px;border:1px solid #ddd;border-radius:6px;font-family:Consolas,monospace;font-size:12px;line-height:1.6;box-sizing:border-box;" placeholder="<?php echo (string)($settings['pay_wechat_private_key'] ?? '') !== '' ? '已保存（留空不修改）' : '-----BEGIN PRIVATE KEY----- ...'; ?>"><?php echo ''; ?></textarea>
+                        <textarea name="pay_wechat_private_key" rows="4" style="width:100%;max-width:640px;padding:8px 10px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius-md);font-family:Consolas,monospace;font-size:12px;line-height:1.6;box-sizing:border-box;" placeholder="<?php echo (string)($settings['pay_wechat_private_key'] ?? '') !== '' ? '已保存（留空不修改）' : '-----BEGIN PRIVATE KEY----- ...'; ?>"><?php echo ''; ?></textarea>
                         <div class="hint">粘贴 PEM 全文（含 BEGIN/END 行）。用于给下单、退款、查询请求做 RSA-SHA256 签名。</div>
                         <label style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-weight:400;font-size:12px;color:#b45309;">
                             <input type="checkbox" name="pay_wechat_private_key_clear" value="1" style="flex:none;margin:0;"> 清除已保存的私钥
@@ -1113,7 +1113,7 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
                     </div>
                     <div class="form-group">
                         <label>微信支付平台证书（或公钥）</label>
-                        <textarea name="pay_wechat_platform_cert" rows="4" style="width:100%;max-width:640px;padding:8px 10px;border:1px solid #ddd;border-radius:6px;font-family:Consolas,monospace;font-size:12px;line-height:1.6;box-sizing:border-box;" placeholder="-----BEGIN CERTIFICATE-----&#10;...&#10;-----END CERTIFICATE-----"><?php echo e($settings['pay_wechat_platform_cert'] ?? ''); ?></textarea>
+                        <textarea name="pay_wechat_platform_cert" rows="4" style="width:100%;max-width:640px;padding:8px 10px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius-md);font-family:Consolas,monospace;font-size:12px;line-height:1.6;box-sizing:border-box;" placeholder="-----BEGIN CERTIFICATE-----&#10;...&#10;-----END CERTIFICATE-----"><?php echo e($settings['pay_wechat_platform_cert'] ?? ''); ?></textarea>
                         <div class="hint">用于校验回调与接口应答的 <code>Wechatpay-Signature</code>。可填平台证书 PEM，或微信支付公钥 PEM；留空时回调一律拒绝（调试期可先留空，但上线前必须补全）。</div>
                     </div>
                     <div class="form-group">
@@ -1156,7 +1156,7 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
                     </div>
                     <div class="form-group">
                         <label>应用私钥</label>
-                        <textarea name="pay_alipay_private_key" rows="4" style="width:100%;max-width:640px;padding:8px 10px;border:1px solid #ddd;border-radius:6px;font-family:Consolas,monospace;font-size:12px;line-height:1.6;box-sizing:border-box;" placeholder="<?php echo (string)($settings['pay_alipay_private_key'] ?? '') !== '' ? '已保存（留空不修改）' : 'MIIEv...（应用私钥，PKCS#8）'; ?>"><?php echo ''; ?></textarea>
+                        <textarea name="pay_alipay_private_key" rows="4" style="width:100%;max-width:640px;padding:8px 10px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius-md);font-family:Consolas,monospace;font-size:12px;line-height:1.6;box-sizing:border-box;" placeholder="<?php echo (string)($settings['pay_alipay_private_key'] ?? '') !== '' ? '已保存（留空不修改）' : 'MIIEv...（应用私钥，PKCS#8）'; ?>"><?php echo ''; ?></textarea>
                         <div class="hint">开放平台「应用详情 → 开发设置 → 接口加签方式」生成；签名算法 RSA2。</div>
                         <label style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-weight:400;font-size:12px;color:#b45309;">
                             <input type="checkbox" name="pay_alipay_private_key_clear" value="1" style="flex:none;margin:0;"> 清除已保存的私钥
@@ -1164,7 +1164,7 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
                     </div>
                     <div class="form-group">
                         <label>支付宝公钥</label>
-                        <textarea name="pay_alipay_public_key" rows="3" style="width:100%;max-width:640px;padding:8px 10px;border:1px solid #ddd;border-radius:6px;font-family:Consolas,monospace;font-size:12px;line-height:1.6;box-sizing:border-box;" placeholder="MIIBI...（支付宝公钥，非应用公钥）"><?php echo e($settings['pay_alipay_public_key'] ?? ''); ?></textarea>
+                        <textarea name="pay_alipay_public_key" rows="3" style="width:100%;max-width:640px;padding:8px 10px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius-md);font-family:Consolas,monospace;font-size:12px;line-height:1.6;box-sizing:border-box;" placeholder="MIIBI...（支付宝公钥，非应用公钥）"><?php echo e($settings['pay_alipay_public_key'] ?? ''); ?></textarea>
                         <div class="hint">用于验证支付宝回调与接口应答签名；填「支付宝公钥」，不要填「应用公钥」。</div>
                     </div>
                     <div class="form-group">
@@ -1192,7 +1192,7 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
             <div class="panel">
                 <div class="panel-header"><h3>聚合支付</h3></div>
                 <div class="panel-body">
-                    <p style="margin:0 0 12px;color:#64748b;font-size:13px;line-height:1.8;">
+                    <p style="margin:0 0 12px;color:var(--admin-text-secondary);font-size:13px;line-height:1.8;">
                         本系统按「通用 HMAC-SHA256 协议」对接：请求体 JSON，除 <code>sign</code> 外的字段按参数名升序拼 <code>k=v&amp;</code>，
                         以商户密钥做 HMAC-SHA256（hex）得到 <code>sign</code>。服务商的字段名或签名规则不同的话，需要按其文档调整 <code>app/Core/PaymentClient.php</code> 的聚合适配。
                     </p>
@@ -1267,6 +1267,53 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
         </div>
 
 <div class="tab-panel <?php echo $activeTab === 'system' ? 'active' : ''; ?>" data-panel="system">
+            <div class="panel">
+                <div class="panel-header"><h3>后台外观主题</h3></div>
+                <div class="panel-body">
+                    <div class="form-group">
+                        <label>主题风格</label>
+                        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+                            <select id="adminThemeSelect" class="form-control" style="max-width:260px;">
+                                <?php foreach ($admin_theme_options as $tid => $tlabel): ?>
+                                <option value="<?php echo e($tid); ?>" <?php echo $tid === $admin_theme_current ? 'selected' : ''; ?>><?php echo e($tlabel); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <button type="button" class="btn btn-primary" id="adminThemeSaveBtn" onclick="saveAdminThemeFromSettings()">应用主题</button>
+                            <span id="adminThemeMsg" style="font-size:12px;color:#888;"></span>
+                        </div>
+                        <div class="hint">切换后立即对全站后台生效（含登录页）；内置主题随系统发布，第三方主题需先在「应用中心」启用。外观偏好仅影响当前站点。</div>
+                    </div>
+                </div>
+            </div>
+            <script>
+            function saveAdminThemeFromSettings() {
+                var sel = document.getElementById('adminThemeSelect');
+                var msg = document.getElementById('adminThemeMsg');
+                var btn = document.getElementById('adminThemeSaveBtn');
+                if (!sel || !msg) return;
+                var theme = sel.value;
+                msg.textContent = '保存中…';
+                var fd = new FormData();
+                fd.append('admin_theme', theme);
+                // CSRF 由全局 inject_csrf_js 拦截 XHR 自动加 X-CSRF-Token 头
+                var xhr = new XMLHttpRequest();
+                xhr.open('POST', '<?php echo admin_url("Settings", "saveAdminTheme"); ?>');
+                xhr.onload = function() {
+                    if (xhr.status !== 200) { msg.textContent = '请求失败'; return; }
+                    try {
+                        var res = JSON.parse(xhr.responseText);
+                        if (res.success) {
+                            msg.textContent = '已应用，正在刷新…';
+                            setTimeout(function(){ window.location.reload(); }, 400);
+                        } else {
+                            msg.textContent = res.message || '保存失败';
+                        }
+                    } catch (e) { msg.textContent = '响应异常'; }
+                };
+                xhr.send(fd);
+            }
+            </script>
+
             <div class="panel">
                 <div class="panel-header"><h3>文章面包屑</h3></div>
                 <div class="panel-body">
@@ -1676,29 +1723,14 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
     gap: 0;
     border-bottom: 2px solid #e2e8f0;
     margin-bottom: 20px;
-    background: #fff;
+    background: var(--admin-surface);
     border-radius: 8px 8px 0 0;
     padding: 0 4px;
     overflow-x: auto;
 }
-.tab-item {
-    padding: 12px 20px;
-    cursor: pointer;
-    font-size: 14px;
-    color: #64748b;
-    border-bottom: 2px solid transparent;
-    transition: all 0.2s;
-    white-space: nowrap;
-    user-select: none;
-}
 .tab-item:hover {
-    color: #4A6CF7;
+    color: var(--admin-primary);
     border-bottom-color: #cbd5e1;
-}
-.tab-item.active {
-    color: #4A6CF7;
-    border-bottom-color: #4A6CF7;
-    font-weight: 500;
 }
 
 /* Tab 面板 */
@@ -1773,7 +1805,7 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
     user-select: none;
 }
 .upload-type-item:hover {
-    color: #4A6CF7;
+    color: var(--admin-primary);
 }
 
 /* 水印位置九宫格 */
@@ -1786,7 +1818,7 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
 .watermark-position-grid .pos-cell {
     width: 36px;
     height: 36px;
-    border: 1px solid #ddd;
+    border: 1px solid var(--admin-border-light);
     border-radius: 4px;
     display: flex;
     align-items: center;
@@ -1796,11 +1828,11 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
     position: relative;
 }
 .watermark-position-grid .pos-cell:hover {
-    border-color: #4A6CF7;
+    border-color: var(--admin-primary);
     background: #f5f7ff;
 }
 .watermark-position-grid .pos-cell.active {
-    border-color: #4A6CF7;
+    border-color: var(--admin-primary);
     background: #eef1ff;
 }
 .watermark-position-grid .pos-cell input {
@@ -1813,11 +1845,11 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: #ddd;
+    background: var(--admin-border-light);
     display: block;
 }
 .watermark-position-grid .pos-cell.active .pos-dot {
-    background: #4A6CF7;
+    background: var(--admin-primary);
 }
 
 /* radio 组横向排列 */
@@ -1832,15 +1864,15 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
     gap: 4px;
     cursor: pointer;
     font-weight: normal;
-    color: #555;
+    color: var(--admin-text-secondary);
 }
 
 /* Logo / 二维码区域 */
 .thumb-layout { display: flex; gap: 16px; align-items: flex-start; }
-.thumb-preview { width: 200px; min-height: 100px; border: 1px solid #e8e8e8; border-radius: 6px; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.thumb-preview { width: 200px; min-height: 100px; border: 1px solid var(--admin-border); border-radius: 6px; background: var(--admin-surface); display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .thumb-preview img { max-height: 140px; max-width: 100%; object-fit: cover; }
 #watermark-preview img { max-height: 80px; max-width: 100%; object-fit: cover; }
-.thumb-placeholder { font-size: 13px; color: #999; padding: 20px; }
+.thumb-placeholder { font-size: 13px; color: var(--admin-text-muted); padding: 20px; }
 .thumb-info { flex: 1; }
 .thumb-info input { margin-bottom: 10px; }
 .thumb-actions { display: flex; gap: 8px; flex-wrap: wrap; }

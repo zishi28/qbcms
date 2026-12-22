@@ -128,14 +128,14 @@ foreach ($fieldTypes as $tName => $tDef) {
         </p>
         <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;">
             <a class="btn-plain" href="<?php echo admin_url('ContentModel', 'create'); ?>"
-               style="<?php echo $presetKey === '' ? 'border-color:#4A6CF7;color:#4A6CF7;' : ''; ?>">新建（空白）</a>
+               style="<?php echo $presetKey === '' ? 'border-color:var(--admin-primary);color:var(--admin-primary);' : ''; ?>">新建（空白）</a>
             <?php foreach ($presets as $pk => $pv): ?>
                 <?php if (!empty($existingPresets[$pk])): ?>
                 <span class="btn-plain" style="opacity:.45;cursor:not-allowed;"
                       title="该模型已存在，可直接在模型列表中编辑"><?php echo e($pv['title']); ?>（已存在）</span>
                 <?php else: ?>
                 <a class="btn-plain" href="<?php echo admin_url('ContentModel', 'create', ['preset' => $pk]); ?>"
-                   style="<?php echo $presetKey === $pk ? 'border-color:#4A6CF7;color:#4A6CF7;' : ''; ?>"><?php echo e($pv['title']); ?></a>
+                   style="<?php echo $presetKey === $pk ? 'border-color:var(--admin-primary);color:var(--admin-primary);' : ''; ?>"><?php echo e($pv['title']); ?></a>
                 <?php endif; ?>
             <?php endforeach; ?>
         </div>
@@ -404,7 +404,7 @@ foreach ($fieldTypes as $tName => $tDef) {
                                 <textarea name="fields[<?php echo $i; ?>][options]" class="cm-in cm-opts" rows="2"
                                           placeholder="每行一项：值|标签"
                                           <?php echo $hasOpt ? '' : 'disabled'; ?>><?php echo e(cmf_options_text($fOptions)); ?></textarea>
-                                <label class="cm-withcap" style="display:<?php echo $capStyle; ?>align-items:center;gap:4px;font-size:12px;color:#555;margin-top:4px;">
+                                <label class="cm-withcap" style="display:<?php echo $capStyle; ?>align-items:center;gap:4px;font-size:12px;color:var(--admin-text-secondary);margin-top:4px;">
                                     <input type="checkbox" name="fields[<?php echo $i; ?>][with_caption]" value="1"
                                            <?php echo $fCaption ? 'checked' : ''; ?>>
                                     每图配说明
@@ -564,7 +564,7 @@ foreach ($fieldTypes as $tName => $tDef) {
                     </div>
                     <?php else: ?>
                     <label style="display:block;font-weight:normal;margin:2px 0 4px 24px;">
-                        <span style="color:#666;">谁可以：</span>
+                        <span style="color:var(--admin-text-secondary);">谁可以：</span>
                         <select name="<?php echo e($capDef['audienceKey']); ?>" style="padding:4px 8px;">
                             <?php foreach (\qbcms\Core\ContentCapabilities::audienceLabels() as $audVal => $audText): ?>
                             <option value="<?php echo e($audVal); ?>" <?php echo $capAudience === $audVal ? 'selected' : ''; ?>><?php echo e($audText); ?></option>
@@ -572,9 +572,9 @@ foreach ($fieldTypes as $tName => $tDef) {
                         </select>
                     </label>
                     <label style="display:block;font-weight:normal;margin:0 0 8px 24px;">
-                        <span style="color:#666;">限定角色（仅当主体选「仅指定会员角色」时生效，可多选；不选表示任意登录会员）：</span>
+                        <span style="color:var(--admin-text-secondary);">限定角色（仅当主体选「仅指定会员角色」时生效，可多选；不选表示任意登录会员）：</span>
                         <?php if (empty($roleList)): ?>
-                        <span style="color:#999;">暂无会员角色</span>
+                        <span style="color:var(--admin-text-muted);">暂无会员角色</span>
                         <?php else: ?>
                         <select name="<?php echo e(\qbcms\Core\ContentCapabilities::audienceRolesKey($capKey)); ?>[]" multiple
                                 size="<?php echo min(4, max(2, count($roleList))); ?>" style="padding:4px 8px;min-width:220px;vertical-align:top;">
@@ -685,7 +685,7 @@ foreach ($fieldTypes as $tName => $tDef) {
         h += '<td><select name="fields[' + i + '][index]" class="cm-in">' + indexOptions(d.index || '') + '</select></td>';
         h += '<td><input type="text" name="fields[' + i + '][default]" value="" class="cm-in" placeholder="选填"></td>';
         h += '<td><textarea name="fields[' + i + '][options]" class="cm-in cm-opts" rows="2" placeholder="每行一项：值|标签"></textarea>';
-        h += '<label class="cm-withcap" style="display:none;align-items:center;gap:4px;font-size:12px;color:#555;margin-top:4px;">';
+        h += '<label class="cm-withcap" style="display:none;align-items:center;gap:4px;font-size:12px;color:var(--admin-text-secondary);margin-top:4px;">';
         h += '<input type="checkbox" name="fields[' + i + '][with_caption]" value="1"> 每图配说明</label></td>';
         h += '<td class="cm-center"><input type="checkbox" name="fields[' + i + '][searchable]" value="1"></td>';
         h += '<td class="cm-center"><input type="number" name="fields[' + i + '][sort_order]" value="" class="cm-in cm-sort" min="0" step="1" placeholder="0"></td>';
@@ -986,89 +986,82 @@ foreach ($fieldTypes as $tName => $tDef) {
 
 <style>
 .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
-.page-header h2 { font-size: 20px; color: #333; margin-bottom: 4px; }
-.page-header .page-desc { font-size: 13px; color: #999; max-width: 720px; line-height: 1.6; }
+.page-header .page-desc { font-size: 13px; color: var(--admin-text-muted); max-width: 720px; line-height: 1.6; }
 
-.btn-primary { display: inline-block; padding: 8px 16px; font-size: 14px; border-radius: 4px; border: none; cursor: pointer; background: #4A6CF7; color: #fff; text-decoration: none; }
-.btn-primary:hover { background: #3b5de7; }
-.btn-plain { display: inline-block; padding: 8px 16px; font-size: 14px; border-radius: 4px; border: 1px solid #ddd; background: #fff; color: #555; text-decoration: none; cursor: pointer; }
-.btn-plain:hover { border-color: #4A6CF7; color: #4A6CF7; }
+.btn-primary { display: inline-block; padding: 8px 16px; font-size: 14px; border-radius: 4px; border: none; cursor: pointer; background: var(--admin-primary); color: var(--admin-surface); text-decoration: none; }
+.btn-plain { display: inline-block; padding: 8px 16px; font-size: 14px; border-radius: 4px; border: 1px solid var(--admin-border-light); background: var(--admin-surface); color: var(--admin-text-secondary); text-decoration: none; cursor: pointer; }
+.btn-plain:hover { border-color: var(--admin-primary); color: var(--admin-primary); }
 
 .alert { padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-size: 14px; }
-.alert-error { background: #fff2f0; border: 1px solid #ffccc7; color: #cf1322; }
 
-.panel { background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; margin-bottom: 20px; }
-.panel-header { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
-.panel-header h3 { font-size: 15px; color: #333; font-weight: 500; }
-.panel-tip { font-size: 12px; color: #999; margin-top: 4px; }
-.panel-body { padding: 16px; }
+.panel { background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 6px; margin-bottom: 20px; }
+.panel-header h3 { font-size: 15px; color: var(--admin-text); font-weight: 500; }
+.panel-tip { font-size: 12px; color: var(--admin-text-muted); margin-top: 4px; }
 
 .form-row { display: flex; gap: 20px; margin-bottom: 16px; }
 .form-row .form-group { flex: 1; }
-.form-group label { display: block; font-size: 13px; color: #555; margin-bottom: 6px; }
 .form-group input[type=text], .form-group input[type=number], .form-group select {
     width: 100%; box-sizing: border-box; padding: 8px 10px; font-size: 14px;
-    border: 1px solid #ddd; border-radius: 4px; background: #fff;
+    border: 1px solid var(--admin-border-light); border-radius: 4px; background: var(--admin-surface);
 }
 .form-group input[readonly] { background: #f7f7f7; color: #888; }
-.form-group .hint { font-size: 12px; color: #999; margin-top: 4px; line-height: 1.5; }
+.form-group .hint { font-size: 12px; color: var(--admin-text-muted); margin-top: 4px; line-height: 1.5; }
 .required { color: #ff4d4f; }
 
 .cm-field-wrap { overflow-x: auto; }
 .cm-field-table { width: 100%; min-width: 1180px; border-collapse: collapse; }
-.cm-field-table th { background: #fafafa; padding: 8px 8px; text-align: left; font-size: 12px; color: #666; font-weight: 500; border-bottom: 1px solid #e8e8e8; white-space: nowrap; }
-.cm-field-table td { padding: 6px 8px; border-bottom: 1px solid #f0f0f0; vertical-align: top; }
+.cm-field-table th { background: var(--admin-surface-alt); padding: 8px 8px; text-align: left; font-size: 12px; color: var(--admin-text-secondary); font-weight: 500; border-bottom: 1px solid var(--admin-border); white-space: nowrap; }
+.cm-field-table td { padding: 6px 8px; border-bottom: 1px solid var(--admin-surface-alt); vertical-align: top; }
 .cm-field-table .cm-center { text-align: center; }
-.cm-in { width: 100%; box-sizing: border-box; padding: 5px 7px; font-size: 13px; border: 1px solid #ddd; border-radius: 3px; background: #fff; }
-.cm-in:disabled { background: #f5f5f5; color: #bbb; }
+.cm-in { width: 100%; box-sizing: border-box; padding: 5px 7px; font-size: 13px; border: 1px solid var(--admin-border-light); border-radius: 3px; background: var(--admin-surface); }
+.cm-in:disabled { background: var(--admin-surface-alt); color: #bbb; }
 .cm-field-row.cm-locked .cm-in[readonly] { background: #f7f7f7; color: #888; }
-.cm-lock-tip { display: inline-block; font-size: 12px; color: #999; line-height: 1.6; }
+.cm-lock-tip { display: inline-block; font-size: 12px; color: var(--admin-text-muted); line-height: 1.6; }
 textarea.cm-in { resize: vertical; line-height: 1.4; }
-.cm-empty { padding: 24px; text-align: center; color: #999; font-size: 13px; border: 1px dashed #e0e0e0; border-radius: 4px; margin-top: 10px; }
+.cm-empty { padding: 24px; text-align: center; color: var(--admin-text-muted); font-size: 13px; border: 1px dashed #e0e0e0; border-radius: 4px; margin-top: 10px; }
 
 .cm-field-actions { margin-top: 14px; display: flex; align-items: center; gap: 12px; }
-.cm-tip { font-size: 12px; color: #999; }
+.cm-tip { font-size: 12px; color: var(--admin-text-muted); }
 
 .form-actions { display: flex; gap: 10px; align-items: center; padding-bottom: 30px; }
 
-.btn-mini, .btn-danger-mini { display: inline-block; padding: 3px 10px; font-size: 12px; border-radius: 3px; border: 1px solid #ddd; color: #555; background: #fff; cursor: pointer; }
-.btn-mini:hover { border-color: #4A6CF7; color: #4A6CF7; }
-.btn-danger-mini { color: #ff4d4f; border-color: #ffccc7; }
-.btn-danger-mini:hover { background: #fff2f0; }
+.btn-mini, .btn-danger-mini { display: inline-block; padding: 3px 10px; font-size: 12px; border-radius: 3px; border: 1px solid var(--admin-border-light); color: var(--admin-text-secondary); background: var(--admin-surface); cursor: pointer; }
+.btn-mini:hover { border-color: var(--admin-primary); color: var(--admin-primary); }
+.btn-danger-mini:hover { background: var(--admin-danger-bg); }
 
 /* ===== L1/L3：能力预设、可展开说明、字段登录可见性清单 ===== */
 .cm-presets { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 2px 0 10px; padding: 8px 12px; background: #f7f8fa; border: 1px dashed #dcdfe6; border-radius: 4px; }
-.cm-presets span { font-size: 13px; color: #666; }
-.cm-presets-tip { font-size: 12px; color: #999; }
-.cm-preset-btn { padding: 4px 12px; font-size: 13px; border: 1px solid #dcdfe6; background: #fff; color: #555; border-radius: 3px; cursor: pointer; }
-.cm-preset-btn:hover { border-color: #4A6CF7; color: #4A6CF7; }
+.cm-presets span { font-size: 13px; color: var(--admin-text-secondary); }
+.cm-presets-tip { font-size: 12px; color: var(--admin-text-muted); }
+.cm-preset-btn { padding: 4px 12px; font-size: 13px; border: 1px solid #dcdfe6; background: var(--admin-surface); color: var(--admin-text-secondary); border-radius: 3px; cursor: pointer; }
+.cm-preset-btn:hover { border-color: var(--admin-primary); color: var(--admin-primary); }
 
 .cm-adv { margin-top: 8px; border: 1px solid #eef0f3; border-radius: 4px; background: #fafbfc; }
-.cm-adv > summary { padding: 8px 12px; font-size: 13px; color: #666; cursor: pointer; list-style: revert; }
+.cm-adv > summary { padding: 8px 12px; font-size: 13px; color: var(--admin-text-secondary); cursor: pointer; list-style: revert; }
 .cm-adv .cm-adv-body { padding: 0 12px 12px; font-size: 12px; color: #777; line-height: 1.7; }
 
 .cm-access-list { border: 1px solid #eef0f3; border-radius: 4px; overflow: hidden; }
-.cm-access-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-bottom: 1px solid #f4f6f8; background: #fff; }
+.cm-access-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-bottom: 1px solid #f4f6f8; background: var(--admin-surface); }
 .cm-access-row:last-child { border-bottom: none; }
 .cm-access-info { display: flex; flex-direction: column; min-width: 0; }
-.cm-access-name { font-size: 13px; color: #333; }
-.cm-access-meta { font-size: 12px; color: #999; }
-.cm-access-switch { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #555; cursor: pointer; white-space: nowrap; margin: 0; }
+.cm-access-name { font-size: 13px; color: var(--admin-text); }
+.cm-access-meta { font-size: 12px; color: var(--admin-text-muted); }
+.cm-access-switch { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--admin-text-secondary); cursor: pointer; white-space: nowrap; margin: 0; }
 .cm-access-switch input[type="checkbox"] { width: 15px; height: 15px; }
 /* 字段登录可见性：空清单提示（清单与字段定义实时同步，故不再要求「先保存再回来」） */
-.cm-access-empty { padding: 18px 12px; text-align: center; color: #999; font-size: 13px; border: 1px dashed #e0e0e0; border-radius: 4px; }
-.cm-access-tip { font-size: 12px; color: #999; margin-top: 10px; line-height: 1.7; }
+.cm-access-empty { padding: 18px 12px; text-align: center; color: var(--admin-text-muted); font-size: 13px; border: 1px dashed #e0e0e0; border-radius: 4px; }
+.cm-access-tip { font-size: 12px; color: var(--admin-text-muted); margin-top: 10px; line-height: 1.7; }
 
 /* 评论权限范围（会员视角两档 + 角色勾选），样式参照栏目编辑页「访问范围」 */
 .cm-scope { margin: 8px 0 10px 24px; padding: 10px 12px; background: #fafbfc; border: 1px solid #eef0f3; border-radius: 4px; }
-.cm-scope-title { font-size: 13px; color: #555; margin-bottom: 6px; }
+.cm-scope-title { font-size: 13px; color: var(--admin-text-secondary); margin-bottom: 6px; }
 .cm-scope-radios { display: flex; flex-wrap: wrap; gap: 6px 18px; }
-.cm-scope-radios label { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; font-size: 13px; color: #333; cursor: pointer; }
+.cm-scope-radios label { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; font-size: 13px; color: var(--admin-text); cursor: pointer; }
 .cm-scope-radios input[type="radio"] { width: 15px; height: 15px; }
-.cm-scope-roles { margin-top: 8px; padding: 8px 10px; background: #fff; border: 1px solid #eef0f3; border-radius: 4px; }
-.cm-scope-roles-title { font-size: 13px; color: #555; margin-bottom: 6px; }
-.cm-scope-sub { font-size: 12px; color: #999; margin-left: 6px; }
+.cm-scope-roles { margin-top: 8px; padding: 8px 10px; background: var(--admin-surface); border: 1px solid #eef0f3; border-radius: 4px; }
+.cm-scope-roles-title { font-size: 13px; color: var(--admin-text-secondary); margin-bottom: 6px; }
+.cm-scope-sub { font-size: 12px; color: var(--admin-text-muted); margin-left: 6px; }
 .cm-role-checks { display: flex; flex-wrap: wrap; gap: 6px 18px; }
-.cm-role-checks label { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; font-size: 13px; color: #333; cursor: pointer; }
+.cm-role-checks label { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; font-size: 13px; color: var(--admin-text); cursor: pointer; }
 .cm-role-checks input[type="checkbox"] { width: 15px; height: 15px; }
 </style>

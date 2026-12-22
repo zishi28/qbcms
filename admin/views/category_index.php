@@ -93,7 +93,7 @@ $contentCounts = isset($contentCounts) ? $contentCounts : [];
             <tbody>
                 <?php if (empty($tree)): ?>
                 <tr>
-                    <td colspan="12" style="text-align: center; padding: 40px; color: #999;">
+                    <td colspan="12" style="text-align: center; padding: 40px; color: var(--admin-text-muted);">
                         暂无栏目，点击右上角"添加栏目"创建第一个栏目
                     </td>
                 </tr>
@@ -103,21 +103,10 @@ $contentCounts = isset($contentCounts) ? $contentCounts : [];
                     <td style="text-align: center;">
                         <input type="checkbox" name="ids[]" value="<?php echo (int)$cat['id']; ?>" class="row-checkbox">
                     </td>
-                    <td style="text-align: center;"><code style="font-size:13px;color:#4A6CF7;background:#f0f4ff;padding:2px 6px;border-radius:4px;"><?php echo (int)$cat['id']; ?></code></td>
+                    <td style="text-align: center;"><code style="font-size:13px;color:var(--admin-primary);background:#f0f4ff;padding:2px 6px;border-radius:var(--admin-radius);"><?php echo (int)$cat['id']; ?></code></td>
                     <td style="text-align: center;"><?php echo (int)$cat['sort_order']; ?></td>
                     <td>
-                        <?php $__level = (int)($cat['level'] ?? 0); ?>
-                        <span class="cat-tree-node<?php echo $__level === 0 ? ' cat-tree-root' : ''; ?>" style="padding-left: <?php echo $__level * 20; ?>px;">
-                            <?php if ($__level > 0): ?>
-                            <span class="cat-tree-elbow" aria-hidden="true">└─</span>
-                            <?php else: ?>
-                            <span class="cat-tree-icon" aria-hidden="true">&#128193;</span>
-                            <?php endif; ?>
-                            <span class="cat-name"><?php echo e($cat['name']); ?></span>
-                            <?php if ($cat['parent_id'] == 0): ?>
-                            <span class="badge badge-top">顶级</span>
-                            <?php endif; ?>
-                        </span>
+                        <?php echo category_tree_node_html($cat, true); ?>
                     </td>
                         <td>
                             <?php
@@ -257,73 +246,39 @@ $contentCounts = isset($contentCounts) ? $contentCounts : [];
 
 <style>
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-.page-header h2 { font-size: 20px; color: #333; margin-bottom: 4px; }
-.page-header .page-desc { font-size: 13px; color: #999; }
+.page-header .page-desc { font-size: 13px; color: var(--admin-text-muted); }
 
 .alert { padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-size: 14px; }
-.alert-success { background: #f0fff0; border: 1px solid #b7eb8f; color: #389e0d; }
-.alert-error { background: #fff2f0; border: 1px solid #ffccc7; color: #cf1322; }
+.alert-success { background: var(--admin-success-bg); border: 1px solid #b7eb8f; color: #389e0d; }
 
 .data-table { width: 100%; border-collapse: collapse; }
 .data-table th { 
-    background: #fafafa; padding: 10px 12px; text-align: left; 
-    font-size: 13px; color: #666; font-weight: 500;
-    border-bottom: 1px solid #e8e8e8;
-}
-.data-table td { 
-    padding: 10px 12px; font-size: 14px; color: #333;
-    border-bottom: 1px solid #f0f0f0;
+    background: var(--admin-surface-alt); padding: 10px 12px; text-align: left; 
+    font-size: 13px; color: var(--admin-text-secondary); font-weight: 500;
+    border-bottom: 1px solid var(--admin-border);
 }
 .data-table tbody tr:hover { background: #f7f9fc; }
-.data-table .cat-name { font-weight: 500; }
 
-/* 栏目树层级：顶级与表头「栏目名称」左对齐（不缩进），子栏目按 level 缩进 + └─ 引导线 */
-.cat-tree-node { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; }
-.cat-tree-root .cat-name { font-weight: 600; color: #1a1a1a; }
-.cat-tree-icon { width: 16px; flex: 0 0 16px; display: inline-block; font-size: 15px; line-height: 1; text-align: center; font-style: normal; }
-.cat-tree-elbow { color: #b0b7c3; font-size: 13px; font-family: Consolas, Monaco, monospace; user-select: none; }
-.data-table .cat-tree-node:not(.cat-tree-root) .cat-name { color: #595959; font-weight: 400; }
-
-.badge {
-    display: inline-block; padding: 1px 8px; border-radius: 10px; 
-    font-size: 12px; font-weight: normal; line-height: 1.6;
-}
-.badge-top { background: #e6f7ff; color: #1890ff; }
-.badge-success { background: #f0fff0; color: #52c41a; }
-.badge-muted { background: #f5f5f5; color: #999; }
+/* 栏目树节点、徽标、树形下拉样式已上移到公共层 admin.css（v1.13.0 复用） */
 
 .btn-mini, .btn-danger-mini {
     display: inline-block; padding: 3px 10px; font-size: 12px;
     border-radius: 3px; text-decoration: none; margin-right: 4px;
-    border: 1px solid #ddd; color: #555; background: #fff;
+    border: 1px solid var(--admin-border-light); color: var(--admin-text-secondary); background: var(--admin-surface);
 }
-.btn-mini:hover { border-color: #4A6CF7; color: #4A6CF7; }
+.btn-mini:hover { border-color: var(--admin-primary); color: var(--admin-primary); }
 /* 状态一体按钮激活态：绿底白字（与文章列表一致） */
-.btn-flag-on { color: #fff; background: #16a34a; border-color: #16a34a; }
-.btn-flag-on:hover { color: #fff; background: #12813c; border-color: #12813c; }
-.btn-danger-mini { color: #ff4d4f; border-color: #ffccc7; }
-.btn-danger-mini:hover { background: #fff2f0; }
-
-.td-actions { white-space: nowrap; }
+.btn-flag-on { color: var(--admin-surface); background: #16a34a; border-color: #16a34a; }
+.btn-flag-on:hover { color: var(--admin-surface); background: #12813c; border-color: #12813c; }
+.btn-danger-mini:hover { background: var(--admin-danger-bg); }
 .td-actions .btn-mini,
 .td-actions .btn-danger-mini { display: inline-block; vertical-align: middle; margin-bottom: 2px; }
-
-/* 批量操作栏 */
-.batch-bar {
-    display: flex;
-    align-items: center;
-    padding: 12px 16px;
-    background: #fafafa;
-    border-bottom: 1px solid #e8e8e8;
-    gap: 16px;
-    flex-wrap: wrap;
-}
 .batch-select-all {
     display: flex;
     align-items: center;
     gap: 6px;
     font-size: 13px;
-    color: #333;
+    color: var(--admin-text);
     cursor: pointer;
     user-select: none;
 }
@@ -339,7 +294,7 @@ $contentCounts = isset($contentCounts) ? $contentCounts : [];
 }
 .batch-hint {
     font-size: 12px;
-    color: #999;
+    color: var(--admin-text-muted);
     margin-left: auto;
 }
 @media (max-width: 768px) {

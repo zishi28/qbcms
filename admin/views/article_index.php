@@ -92,14 +92,8 @@ if (!function_exists('status_text')) {
         <form method="get" action="<?php echo admin_url('Article'); ?>">
             <input type="hidden" name="c" value="Article">
             <input type="hidden" name="a" value="index">
-            <select name="cid" class="form-select-inline">
-                <option value="0">-- 全部栏目 --</option>
-                <?php foreach ($tree as $cat): ?>
-                <option value="<?php echo (int)$cat['id']; ?>" 
-                        <?php echo $cid === (int)$cat['id'] ? 'selected' : ''; ?>>
-                    <?php echo e($cat['level_prefix'] . $cat['name'] . ((isset($cat['is_visible']) && (int)$cat['is_visible'] !== 1) ? '（导航隐藏）' : '')); ?>
-                </option>
-                <?php endforeach; ?>
+            <select name="cid" class="form-select-inline cat-tree-select">
+                <?php echo category_tree_options($tree, ['placeholder' => '-- 全部栏目 --', 'selected' => $cid]); ?>
             </select>
             <input type="text" name="keyword" value="<?php echo e($keyword); ?>" 
                    placeholder="搜索标题..." class="search-input">
@@ -109,7 +103,7 @@ if (!function_exists('status_text')) {
             <?php endif; ?>
         </form>
     </div>
-    <div style="display:flex;align-items:center;gap:4px;font-size:13px;color:#666;">
+    <div style="display:flex;align-items:center;gap:4px;font-size:13px;color:var(--admin-text-secondary);">
         <label>每页</label>
         <select class="form-select-inline" onchange="location.href='<?php echo admin_url("Article","index",$pageSizeQuery); ?>&pageSize='+this.value">
             <option value="10" <?php echo $pageSize==10?'selected':''; ?>>10</option>
@@ -186,10 +180,10 @@ if (!function_exists('status_text')) {
         </form>
         <form method="post" action="<?php echo admin_url('Article', 'batchMove'); ?>" class="batch-form" onsubmit="return confirmBatchMove(this);">
             <input type="hidden" name="ids" id="batchMoveIds" value="">
-            <select name="target_cid" id="batchMoveTarget" class="form-select-inline" style="padding:5px 10px;font-size:13px;">
+            <select name="target_cid" id="batchMoveTarget" class="form-select-inline cat-tree-select" style="padding:5px 10px;font-size:13px;">
                 <option value="">移动到栏目…</option>
                 <?php foreach ($tree as $cat): ?>
-                <option value="<?php echo (int)$cat['id']; ?>"><?php echo e($cat['level_prefix'] . $cat['name'] . ((isset($cat['is_visible']) && (int)$cat['is_visible'] !== 1) ? '（导航隐藏）' : '')); ?></option>
+                <option value="<?php echo (int)$cat['id']; ?>" data-name="<?php echo e($cat['name']); ?>"><?php echo e($cat['level_prefix'] . $cat['name'] . ((isset($cat['is_visible']) && (int)$cat['is_visible'] !== 1) ? '（导航隐藏）' : '')); ?></option>
                 <?php endforeach; ?>
             </select>
             <button type="submit" class="btn-batch btn-batch-move">批量移动</button>
@@ -217,7 +211,7 @@ if (!function_exists('status_text')) {
             <tbody>
                 <?php if (empty($list)): ?>
                 <tr>
-                    <td colspan="13" style="text-align: center; padding: 40px; color: #999;">
+                    <td colspan="13" style="text-align: center; padding: 40px; color: var(--admin-text-muted);">
                         暂无文章，点击右上角"新增文章"开始创作
                     </td>
                 </tr>
@@ -243,7 +237,7 @@ if (!function_exists('status_text')) {
                     <td>
                         <?php if (!empty($row['topic_title'])): ?>
                         <a href="<?php echo admin_url('Article', 'index', ['topic_id' => (int)$row['topic_id']]); ?>"
-                           style="color:#4A6CF7;text-decoration:none;" title="查看该专题下的文章"><?php echo e($row['topic_title']); ?></a>
+                           style="color:var(--admin-primary);text-decoration:none;" title="查看该专题下的文章"><?php echo e($row['topic_title']); ?></a>
                         <?php else: ?>
                         <span style="color:#ccc;">-</span>
                         <?php endif; ?>
@@ -257,7 +251,7 @@ if (!function_exists('status_text')) {
                         <span class="text-yellow"><?php echo (int)($row['favorite_count'] ?? 0); ?></span>
                     </td>
                     <td style="text-align: center;"><?php echo (int)$row['sort_order']; ?></td>
-                        <td style="font-size: 12px; color: #999;">
+                        <td style="font-size: 12px; color: var(--admin-text-muted);">
                             <?php $pubTime = $row['publish_time'] ?? $row['create_time'] ?? 0; echo $pubTime > 0 ? date('Y-m-d H:i', $pubTime) : '-'; ?>
                         </td>
                         <td class="td-actions">
@@ -339,48 +333,42 @@ if (!function_exists('status_text')) {
 
 <style>
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-.page-header h2 { font-size: 20px; color: #333; margin-bottom: 4px; }
-.page-header .page-desc { font-size: 13px; color: #999; }
+.page-header .page-desc { font-size: 13px; color: var(--admin-text-muted); }
 
 .alert { padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-size: 14px; }
-.alert-success { background: #f0fff0; border: 1px solid #b7eb8f; color: #389e0d; }
-.alert-error { background: #fff2f0; border: 1px solid #ffccc7; color: #cf1322; }
+.alert-success { background: var(--admin-success-bg); border: 1px solid #b7eb8f; color: #389e0d; }
 
 .filter-bar { margin-bottom: 16px; }
 .filter-bar form { display: flex; gap: 8px; align-items: center; }
-.form-select-inline { padding: 7px 12px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
-.search-input { padding: 7px 12px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; width: 200px; }
+.form-select-inline { padding: 7px 12px; border: 1px solid var(--admin-border-light); border-radius: 4px; font-size: 14px; }
+.search-input { padding: 7px 12px; border: 1px solid var(--admin-border-light); border-radius: 4px; font-size: 14px; width: 200px; }
 
-.panel { background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
-.panel-body { padding: 0; }
+.panel { background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
 
 .data-table { width: 100%; border-collapse: collapse; }
-.data-table th { background: #fafafa; padding: 10px 12px; text-align: left; font-size: 13px; color: #666; font-weight: 500; border-bottom: 1px solid #e8e8e8; }
-.data-table td { padding: 10px 12px; font-size: 14px; color: #333; border-bottom: 1px solid #f0f0f0; }
+.data-table th { background: var(--admin-surface-alt); padding: 10px 12px; text-align: left; font-size: 13px; color: var(--admin-text-secondary); font-weight: 500; border-bottom: 1px solid var(--admin-border); }
 .data-table tbody tr:hover { background: #f7f9fc; }
-.article-title { color: #333; text-decoration: none; font-weight: 500; }
-.article-title:hover { color: #4A6CF7; }
+.article-title { color: var(--admin-text); text-decoration: none; font-weight: 500; }
+.article-title:hover { color: var(--admin-primary); }
 
 .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; line-height: 1.6; }
-.badge-success { background: #f0fff0; color: #52c41a; }
-.badge-muted { background: #f5f5f5; color: #999; }
-.badge-info { background: #e6f7ff; color: #1890ff; }
+.badge-success { background: var(--admin-success-bg); color: #52c41a; }
+.badge-info { background: var(--admin-info-bg); color: #1890ff; }
 .text-green { color: #52c41a; }
-.text-gray { color: #999; }
+.text-gray { color: var(--admin-text-muted); }
 .text-orange { color: #d46b08; }
 .text-teal { color: #08979c; }
 .text-red { color: #cf1322; }
 .text-yellow { color: #d48806; }
 
-.btn-mini, .btn-danger-mini { display: inline-block; padding: 3px 10px; font-size: 12px; border-radius: 3px; text-decoration: none; margin-right: 4px; border: 1px solid #ddd; color: #555; background: #fff; }
-.btn-mini:hover { border-color: #4A6CF7; color: #4A6CF7; }
-.btn-danger-mini { color: #ff4d4f; border-color: #ffccc7; }
-.btn-danger-mini:hover { background: #fff2f0; }
+.btn-mini, .btn-danger-mini { display: inline-block; padding: 3px 10px; font-size: 12px; border-radius: 3px; text-decoration: none; margin-right: 4px; border: 1px solid var(--admin-border-light); color: var(--admin-text-secondary); background: var(--admin-surface); }
+.btn-mini:hover { border-color: var(--admin-primary); color: var(--admin-primary); }
+.btn-danger-mini:hover { background: var(--admin-danger-bg); }
 
 /* 状态 / 特性按钮统一口径（与自定义模型列表一致）：激活态绿底白字，未激活朴素 */
-.btn-flag-on { color: #fff; background: #16a34a; border-color: #16a34a; }
+.btn-flag-on { color: var(--admin-surface); background: #16a34a; border-color: #16a34a; }
 .btn-flag-on:hover,
-.btn-flag-on:focus { background: #15803d; border-color: #15803d; color: #fff; }
+.btn-flag-on:focus { background: #15803d; border-color: #15803d; color: var(--admin-surface); }
 
 /* 操作区：一条记录一行，按钮横排不换行 */
 .td-actions { white-space: nowrap; }
@@ -388,20 +376,17 @@ if (!function_exists('status_text')) {
 .td-actions .btn-mini,
 .td-actions .btn-danger-mini { display: inline-block; vertical-align: middle; margin-bottom: 2px; }
 
-.badge-member { background: #e6f7ff; color: #1890ff; border: 1px solid #91d5ff; margin-left: 4px; }
+.badge-member { background: var(--admin-info-bg); color: #1890ff; border: 1px solid #91d5ff; margin-left: 4px; }
 
 .pagination { display: flex; gap: 4px; justify-content: center; align-items: center; margin-top: 20px; }
-.page-link { padding: 6px 12px; border: 1px solid #ddd; border-radius: 4px; text-decoration: none; color: #555; font-size: 13px; }
-.page-link:hover { border-color: #4A6CF7; color: #4A6CF7; }
-.page-link.active { background: #4A6CF7; color: #fff; border-color: #4A6CF7; }
-.page-info { margin-left: 12px; font-size: 13px; color: #999; }
+.page-link:hover { border-color: var(--admin-primary); color: var(--admin-primary); }
+.page-info { margin-left: 12px; font-size: 13px; color: var(--admin-text-muted); }
 
 /* 批量操作栏 */
-.btn-sm { padding: 4px 12px; font-size: 12px; border-radius: 3px; border: 1px solid #ddd; cursor: pointer; }
-.btn-success { background: #52c41a; border-color: #389e0d; color: #fff; }
-.btn-warning { background: #faad14; border-color: #d48806; color: #fff; }
-.btn-info { background: #13c2c2; border-color: #08979c; color: #fff; }
-.btn-danger { background: #ff4d4f; border-color: #cf1322; color: #fff; }
+.btn-sm { padding: 4px 12px; font-size: 12px; border-radius: 3px; border: 1px solid var(--admin-border-light); cursor: pointer; }
+.btn-warning { background: #faad14; border-color: #d48806; color: var(--admin-surface); }
+.btn-info { background: #13c2c2; border-color: #08979c; color: var(--admin-surface); }
+.btn-danger { background: #ff4d4f; border-color: #cf1322; color: var(--admin-surface); }
 </style>
 
 <script>
@@ -471,7 +456,8 @@ if (!function_exists('status_text')) {
             if (sel) sel.focus();
             return false;
         }
-        var targetName = sel.options[sel.selectedIndex].text.replace(/^\s*(\|--)+\s*/, '').trim();
+        var opt = sel.options[sel.selectedIndex];
+        var targetName = (opt.getAttribute('data-name') || opt.text).trim();
         return confirm('确定要把选中的 ' + ids.split(',').length + ' 篇文章移动到「' + targetName + '」吗？');
     };
 })();

@@ -58,15 +58,15 @@ if (!function_exists('slider_status_text')) {
         <a href="<?php echo admin_url('Slider'); ?>" class="btn btn-link">重置</a>
         <?php endif; ?>
     </form>
-    <div style="display:flex;align-items:center;gap:4px;font-size:13px;color:#666;">
-        <label style="font-size:13px;color:#666;">每页</label>
+    <div style="display:flex;align-items:center;gap:4px;font-size:13px;color:var(--admin-text-secondary);">
+        <label style="font-size:13px;color:var(--admin-text-secondary);">每页</label>
         <select class="form-select-inline" onchange="location.href='<?php echo admin_url("Slider","index",["keyword"=>urlencode($keyword)]); ?>&pageSize='+this.value">
             <option value="10" <?php echo $pageSize==10?'selected':''; ?>>10</option>
             <option value="20" <?php echo $pageSize==20?'selected':''; ?>>20</option>
             <option value="50" <?php echo $pageSize==50?'selected':''; ?>>50</option>
             <option value="100" <?php echo $pageSize==100?'selected':''; ?>>100</option>
         </select>
-        <label style="font-size:13px;color:#666;">条</label>
+        <label style="font-size:13px;color:var(--admin-text-secondary);">条</label>
     </div>
 </div>
 
@@ -88,7 +88,7 @@ if (!function_exists('slider_status_text')) {
             <tbody>
                 <?php if (empty($list)): ?>
                 <tr>
-                    <td colspan="7" style="text-align: center; padding: 40px; color: #999;">
+                    <td colspan="7" style="text-align: center; padding: 40px; color: var(--admin-text-muted);">
                         暂无轮播图，<a href="<?php echo admin_url('Slider', 'create'); ?>">立即添加</a>
                     </td>
                 </tr>
@@ -98,7 +98,7 @@ if (!function_exists('slider_status_text')) {
                         <td style="text-align: center;"><?php echo (int)$row['id']; ?></td>
                         <td>
                             <strong><?php echo e($row['name']); ?></strong>
-                            <br><span style="color:#999;font-size:12px;">标签: <code style="background:#f5f5f5;padding:2px 6px;border-radius:3px;">{qbcms:slider name="<?php echo e($row['name']); ?>"}</code> <code style="background:#f5f5f5;padding:2px 6px;border-radius:3px;">{qbcms:slider id="<?php echo (int)$row['id']; ?>"}</code></span>
+                            <br><span style="color:var(--admin-text-muted);font-size:12px;">标签: <code style="background:var(--admin-surface-alt);padding:2px 6px;border-radius:3px;">{qbcms:slider name="<?php echo e($row['name']); ?>"}</code> <code style="background:var(--admin-surface-alt);padding:2px 6px;border-radius:3px;">{qbcms:slider id="<?php echo (int)$row['id']; ?>"}</code></span>
                         </td>
                         <td><?php echo slider_type_text($row['type']); ?></td>
                         <td><?php echo (int)$row['width'] ?: '自适应'; ?> x <?php echo (int)$row['height']; ?></td>
@@ -147,13 +147,13 @@ if (!function_exists('slider_status_text')) {
 
 <!-- 预览弹窗 -->
 <div id="previewModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);z-index:9999;justify-content:center;align-items:center;">
-    <div style="background:#fff;border-radius:8px;max-width:90%;max-height:90%;overflow:auto;position:relative;">
+    <div style="background:var(--admin-surface);border-radius:8px;max-width:90%;max-height:90%;overflow:auto;position:relative;">
         <div style="padding:15px 20px;border-bottom:1px solid #eee;display:flex;justify-content:space-between;align-items:center;">
             <h3 style="margin:0;font-size:16px;">轮播预览</h3>
             <button onclick="closePreview()" style="background:none;border:none;font-size:20px;cursor:pointer;">&times;</button>
         </div>
         <div id="previewContent" style="padding:20px;min-width:300px;min-height:200px;">
-            <p style="text-align:center;color:#999;">加载中...</p>
+            <p style="text-align:center;color:var(--admin-text-muted);">加载中...</p>
         </div>
     </div>
 </div>
@@ -167,7 +167,7 @@ function previewSlider(id) {
     var modal = document.getElementById('previewModal');
     var content = document.getElementById('previewContent');
     modal.style.display = 'flex';
-    content.innerHTML = '<p style="text-align:center;color:#999;">加载中...</p>';
+    content.innerHTML = '<p style="text-align:center;color:var(--admin-text-muted);">加载中...</p>';
 
     fetch('<?php echo admin_url("Slider", "preview"); ?>&id=' + id)
         .then(r => r.json())

@@ -44,7 +44,7 @@
     <div class="panel-body" style="padding:0;background:#0f172a;">
         <div style="display:flex;align-items:stretch;">
             <!-- 行号栏：与右侧编辑区同字号同行高，随编辑区滚动同步（见页面底部脚本） -->
-            <pre id="gutter" aria-hidden="true" style="margin:0;padding:16px 10px 16px 14px;min-width:56px;text-align:right;color:#64748b;background:#0b1220;border-right:1px solid #1e293b;font-family:'SF Mono',Monaco,monospace;font-size:13px;line-height:20.8px;overflow:hidden;user-select:none;box-sizing:border-box;height:520px;"></pre>
+            <pre id="gutter" aria-hidden="true" style="margin:0;padding:16px 10px 16px 14px;min-width:56px;text-align:right;color:var(--admin-text-secondary);background:#0b1220;border-right:1px solid #1e293b;font-family:'SF Mono',Monaco,monospace;font-size:13px;line-height:20.8px;overflow:hidden;user-select:none;box-sizing:border-box;height:520px;"></pre>
             <textarea id="editor" wrap="off" style="flex:1;min-height:520px;height:520px;font-family:'SF Mono',Monaco,monospace;font-size:13px;line-height:20.8px;border:none;outline:none;padding:16px;resize:none;box-sizing:border-box;background:#0f172a;color:#e2e8f0;overflow:auto;white-space:pre;" spellcheck="false"><?php echo e($content); ?></textarea>
         </div>
         <style>
@@ -61,7 +61,7 @@
     </div>
     <div class="panel-body">
         <?php if (empty($backups)): ?>
-            <p style="color:#64748b;font-size:13px;">暂无备份，保存后将自动创建。</p>
+            <p style="color:var(--admin-text-secondary);font-size:13px;">暂无备份，保存后将自动创建。</p>
         <?php else: ?>
             <table class="data-table">
                 <thead>
@@ -97,7 +97,7 @@ function doSave() {
 
     btn.disabled = true;
     btn.textContent = '保存中...';
-    msg.innerHTML = '<span style="color:#64748b;">正在校验并保存...</span>';
+    msg.innerHTML = '<span style="color:var(--admin-text-secondary);">正在校验并保存...</span>';
 
     var xhr = new XMLHttpRequest();
     xhr.open('POST', '<?php echo admin_url("Template", "edit", ["theme" => $theme, "file" => $file]); ?>', true);

@@ -188,7 +188,7 @@ $formAction = ($action === 'edit')
             </div>
             <div class="form-group">
                 <label>父级栏目</label>
-                <select name="parent_id" class="form-select"<?php echo $isEntryOnly ? ' disabled' : ''; ?>>
+                <select name="parent_id" class="form-select cat-tree-select"<?php echo $isEntryOnly ? ' disabled' : ''; ?>>
                     <option value="0">-- 顶级栏目 --</option>
                     <?php foreach ($tree as $cat): ?>
                     <?php 
@@ -242,7 +242,7 @@ $formAction = ($action === 'edit')
                     </div>
                     <div class="form-group" style="flex:2;">
                         <label style="font-weight:400;">目标地址</label>
-                        <select name="link_url" id="cat-link-cat" class="form-select" disabled>
+                        <select name="link_url" id="cat-link-cat" class="form-select cat-tree-select" disabled>
                             <option value="">-- 选择站内栏目 --</option>
                             <?php foreach ($tree as $node): ?>
                                 <?php if ((int)$node['id'] === (int)($category['id'] ?? 0)) { continue; } ?>
@@ -441,7 +441,7 @@ $formAction = ($action === 'edit')
         <div class="panel-body">
             <?php foreach ($entryTplInfo as $entryModel => $entryInfo): ?>
             <div class="cat-entry-tpl" data-model="<?php echo e($entryModel); ?>"<?php echo $currentModel === $entryModel ? '' : ' style="display:none;"'; ?>>
-                <div style="font-size:14px;color:#333;margin-bottom:6px;">
+                <div style="font-size:14px;color:var(--admin-text);margin-bottom:6px;">
                     当前生效模板：<code><?php echo e($entryInfo['tpl'] !== '' ? $entryInfo['tpl'] : $entryInfo['default']); ?></code>
                 </div>
                 <div class="hint">该页面的封面图、SEO 与模板在「<?php echo e($entryInfo['name']); ?>」里维护。<a href="<?php echo $entryInfo['url']; ?>">去设置</a></div>
@@ -549,7 +549,7 @@ $formAction = ($action === 'edit')
             <div class="form-row">
                 <div class="form-group">
                     <label>迁移到栏目</label>
-                    <select name="target_id" class="form-select" required>
+                    <select name="target_id" class="form-select cat-tree-select" required>
                         <option value="">-- 选择同模型栏目 --</option>
                         <?php foreach ($moveTargets as $node): ?>
                         <option value="<?php echo (int)$node['id']; ?>">
@@ -576,35 +576,31 @@ $formAction = ($action === 'edit')
 
 <style>
 .page-header { margin-bottom: 20px; }
-.page-header h2 { font-size: 20px; color: #333; margin-bottom: 4px; }
-.page-header .page-desc { font-size: 13px; color: #999; }
+.page-header .page-desc { font-size: 13px; color: var(--admin-text-muted); }
 
 .alert { padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-size: 14px; }
-.alert-error { background: #fff2f0; border: 1px solid #ffccc7; color: #cf1322; }
 
-.panel { background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
-.panel-header { padding: 12px 20px; background: #fafafa; border-bottom: 1px solid #e8e8e8; }
-.panel-header h3 { font-size: 15px; color: #333; margin: 0; }
-.panel-body { padding: 20px; }
+.panel { background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
+.panel-header h3 { font-size: 15px; color: var(--admin-text); margin: 0; }
 
 /* 限制在 .settings-form 内，避免覆盖其他组件样式 */
 .settings-form .form-group { margin-bottom: 16px; }
-.settings-form .form-group label { display: block; margin-bottom: 6px; font-size: 14px; color: #555; font-weight: 500; }
+.settings-form .form-group label { display: block; margin-bottom: 6px; font-size: 14px; color: var(--admin-text-secondary); font-weight: 500; }
 .settings-form .form-group .required { color: #ff4d4f; }
 .settings-form .form-group input[type="text"],
 .settings-form .form-group input[type="number"],
 .settings-form .form-group textarea,
 .settings-form .form-group select {
-    width: 100%; padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px;
-    font-size: 14px; color: #333; font-family: inherit;
+    width: 100%; padding: 8px 12px; border: 1px solid var(--admin-border-light); border-radius: 4px;
+    font-size: 14px; color: var(--admin-text); font-family: inherit;
 }
 .settings-form .form-group input:focus,
 .settings-form .form-group textarea:focus,
 .settings-form .form-group select:focus {
-    border-color: #4A6CF7; outline: none; box-shadow: 0 0 0 2px rgba(74,108,247,0.1);
+    border-color: var(--admin-primary); outline: none; box-shadow: 0 0 0 2px rgba(74,108,247,0.1);
 }
 .settings-form .form-group textarea { resize: vertical; }
-.settings-form .form-group .hint { font-size: 12px; color: #999; margin-top: 4px; }
+.settings-form .form-group .hint { font-size: 12px; color: var(--admin-text-muted); margin-top: 4px; }
 
 .form-row { display: flex; gap: 16px; }
 .form-row .form-group { flex: 1; }
@@ -613,8 +609,8 @@ $formAction = ($action === 'edit')
 .settings-form .checkbox-group label { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; cursor: pointer; }
 .settings-form .checkbox-group input[type="checkbox"] { width: 16px; height: 16px; }
 
-.info-box { background: #f0f7ff; border: 1px solid #d0e3ff; padding: 12px 16px; border-radius: 4px; font-size: 13px; color: #555; margin-top: 12px; }
-.info-box code { background: #e8f0fe; padding: 1px 6px; border-radius: 3px; font-family: Consolas, monospace; color: #4A6CF7; }
+.info-box { background: #f0f7ff; border: 1px solid #d0e3ff; padding: 12px 16px; border-radius: 4px; font-size: 13px; color: var(--admin-text-secondary); margin-top: 12px; }
+.info-box code { background: #e8f0fe; padding: 1px 6px; border-radius: 3px; font-family: Consolas, monospace; color: var(--admin-primary); }
 
 .form-actions { text-align: center; padding: 20px 0; }
 .form-actions .btn { margin: 0 6px; }
@@ -623,9 +619,9 @@ $formAction = ($action === 'edit')
 
 /* 栏目图片区域样式 */
 .thumb-layout { display: flex; gap: 16px; align-items: flex-start; }
-.thumb-preview { width: 200px; min-height: 100px; border: 1px solid #e8e8e8; border-radius: 6px; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.thumb-preview { width: 200px; min-height: 100px; border: 1px solid var(--admin-border); border-radius: 6px; background: var(--admin-surface); display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .thumb-preview img { max-height: 140px; max-width: 100%; object-fit: cover; }
-.thumb-placeholder { font-size: 13px; color: #999; padding: 20px; }
+.thumb-placeholder { font-size: 13px; color: var(--admin-text-muted); padding: 20px; }
 .thumb-info { flex: 1; }
 .thumb-info input { margin-bottom: 10px; }
 .thumb-actions { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -638,29 +634,29 @@ $formAction = ($action === 'edit')
 
 /* ===== L1/L3：访问范围区块、预设与当前生效摘要 ===== */
 .cat-presets { margin-bottom: 14px; padding: 10px 12px; background: #f7f8fa; border: 1px dashed #dcdfe6; border-radius: 4px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.cat-presets-label { font-size: 13px; color: #666; }
-.cat-presets-tip { font-size: 12px; color: #999; }
-.cat-preset-btn { padding: 4px 12px; font-size: 13px; border: 1px solid #dcdfe6; background: #fff; color: #555; border-radius: 3px; cursor: pointer; }
-.cat-preset-btn:hover { border-color: #4A6CF7; color: #4A6CF7; }
+.cat-presets-label { font-size: 13px; color: var(--admin-text-secondary); }
+.cat-presets-tip { font-size: 12px; color: var(--admin-text-muted); }
+.cat-preset-btn { padding: 4px 12px; font-size: 13px; border: 1px solid #dcdfe6; background: var(--admin-surface); color: var(--admin-text-secondary); border-radius: 3px; cursor: pointer; }
+.cat-preset-btn:hover { border-color: var(--admin-primary); color: var(--admin-primary); }
 
 .settings-form .cat-roles { margin: 8px 0 4px 24px; padding: 10px 12px; background: #fafbfc; border: 1px solid #eef0f3; border-radius: 4px; }
-.cat-roles-title { font-size: 13px; color: #555; margin-bottom: 6px; }
-.cat-roles-sub { font-size: 12px; color: #999; margin-left: 6px; }
+.cat-roles-title { font-size: 13px; color: var(--admin-text-secondary); margin-bottom: 6px; }
+.cat-roles-sub { font-size: 12px; color: var(--admin-text-muted); margin-left: 6px; }
 .cat-role-checks { display: flex; flex-wrap: wrap; gap: 6px 18px; }
-.cat-role-checks label { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; font-size: 13px; color: #333; cursor: pointer; }
+.cat-role-checks label { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; font-size: 13px; color: var(--admin-text); cursor: pointer; }
 .cat-role-checks input[type="checkbox"] { width: 15px; height: 15px; }
 
 .settings-form .cat-adv { margin-top: 10px; border: 1px solid #eef0f3; border-radius: 4px; background: #fafbfc; }
-.settings-form .cat-adv > summary { padding: 8px 12px; font-size: 13px; color: #666; cursor: pointer; list-style: revert; }
+.settings-form .cat-adv > summary { padding: 8px 12px; font-size: 13px; color: var(--admin-text-secondary); cursor: pointer; list-style: revert; }
 .settings-form .cat-adv .cat-adv-body { padding: 4px 12px 12px; }
 .settings-form .cat-adv select { width: 100%; max-width: 360px; }
 
 .access-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 14px; margin-bottom: 16px; background: #f7f9ff; border: 1px solid #dbe4ff; border-radius: 4px; }
-.access-summary-label { font-size: 13px; color: #4A6CF7; font-weight: 500; }
-.access-chip { font-size: 12px; padding: 2px 10px; border-radius: 10px; background: #fff; border: 1px solid #e3e8f5; color: #555; }
+.access-summary-label { font-size: 13px; color: var(--admin-primary); font-weight: 500; }
+.access-chip { font-size: 12px; padding: 2px 10px; border-radius: 10px; background: var(--admin-surface); border: 1px solid #e3e8f5; color: var(--admin-text-secondary); }
 .access-chip-limited { border-color: #ffd8bf; background: #fff7f0; color: #b45a00; }
-.access-chip-off { border-color: #e0e0e0; background: #f5f5f5; color: #999; }
-.access-summary-tip { font-size: 12px; color: #999; margin-left: auto; }
+.access-chip-off { border-color: #e0e0e0; background: var(--admin-surface-alt); color: var(--admin-text-muted); }
+.access-summary-tip { font-size: 12px; color: var(--admin-text-muted); margin-left: auto; }
 </style>
 
 <!-- ===== 内容模型联动模板候选 ===== -->

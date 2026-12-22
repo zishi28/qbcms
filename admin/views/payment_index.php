@@ -99,17 +99,17 @@ $__syncText = isset($__syncLabels[$syncState]) ? $__syncLabels[$syncState] : ($s
 </div>
 
 <div class="card" style="margin-bottom:16px;padding:12px 16px;display:flex;gap:24px;flex-wrap:wrap;">
-    <div><span style="color:#64748b;font-size:13px;">待支付</span>
+    <div><span style="color:var(--admin-text-secondary);font-size:13px;">待支付</span>
         <div style="font-size:18px;font-weight:600;color:#b45309;"><?php echo $money($totals['pending']); ?></div></div>
-    <div><span style="color:#64748b;font-size:13px;">已支付</span>
+    <div><span style="color:var(--admin-text-secondary);font-size:13px;">已支付</span>
         <div style="font-size:18px;font-weight:600;color:#15803d;"><?php echo $money($totals['paid']); ?></div></div>
-    <div><span style="color:#64748b;font-size:13px;">已退款</span>
-        <div style="font-size:18px;font-weight:600;color:#64748b;"><?php echo $money($totals['refunded']); ?></div></div>
-    <div><span style="color:#64748b;font-size:13px;">待处理退款申请</span>
-        <div style="font-size:18px;font-weight:600;<?php echo (int)$totals['refund_pending'] > 0 ? 'color:#b45309;' : 'color:#94a3b8;'; ?>">
+    <div><span style="color:var(--admin-text-secondary);font-size:13px;">已退款</span>
+        <div style="font-size:18px;font-weight:600;color:var(--admin-text-secondary);"><?php echo $money($totals['refunded']); ?></div></div>
+    <div><span style="color:var(--admin-text-secondary);font-size:13px;">待处理退款申请</span>
+        <div style="font-size:18px;font-weight:600;<?php echo (int)$totals['refund_pending'] > 0 ? 'color:#b45309;' : 'color:var(--admin-text-muted);'; ?>">
             <?php echo (int)$totals['refund_pending']; ?>
         </div></div>
-    <div><span style="color:#64748b;font-size:13px;">订单数</span>
+    <div><span style="color:var(--admin-text-secondary);font-size:13px;">订单数</span>
         <div style="font-size:18px;font-weight:600;color:#334155;"><?php echo (int)$totals['count']; ?></div></div>
     <?php if (empty($enabledMethods)): ?>
     <div style="margin-left:auto;color:#b45309;font-size:13px;align-self:center;">
@@ -123,14 +123,14 @@ $__syncText = isset($__syncLabels[$syncState]) ? $__syncLabels[$syncState] : ($s
         <input type="hidden" name="c" value="Payment">
         <input type="hidden" name="a" value="index">
         <input type="text" name="q" value="<?php echo e($q); ?>" placeholder="订单号 / 渠道单号 / 退款单号 / 会员 / 标题"
-               style="width:280px;padding:5px 8px;border:1px solid #dcdfe6;border-radius:4px;font-size:13px;">
-        <select name="status" style="padding:5px 8px;border:1px solid #dcdfe6;border-radius:4px;font-size:13px;">
+               style="width:280px;padding:5px 8px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);font-size:13px;">
+        <select name="status" style="padding:5px 8px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);font-size:13px;">
             <option value="">全部支付状态</option>
             <?php foreach ($statusMap as $k => $label): ?>
             <option value="<?php echo (int)$k; ?>" <?php echo $status === (string)$k ? 'selected' : ''; ?>><?php echo e($label); ?></option>
             <?php endforeach; ?>
         </select>
-        <select name="refund_status" style="padding:5px 8px;border:1px solid #dcdfe6;border-radius:4px;font-size:13px;">
+        <select name="refund_status" style="padding:5px 8px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);font-size:13px;">
             <option value="">全部退款状态</option>
             <?php foreach ($refundStatusMap as $k => $label): ?>
             <option value="<?php echo (int)$k; ?>" <?php echo $refundStatus === (string)$k ? 'selected' : ''; ?>><?php echo e($label); ?></option>
@@ -138,7 +138,7 @@ $__syncText = isset($__syncLabels[$syncState]) ? $__syncLabels[$syncState] : ($s
         </select>
         <button type="submit" class="btn-primary">筛选</button>
         <a href="<?php echo admin_url('Payment'); ?>" class="btn-mini">重置</a>
-        <span style="font-size:13px;color:#64748b;margin-left:auto;">
+        <span style="font-size:13px;color:var(--admin-text-secondary);margin-left:auto;">
             共 <strong><?php echo (int)$total; ?></strong> 条 · 第 <?php echo $pageNo; ?>/<?php echo (int)$pages; ?> 页
             <?php if ((int)$totals['refund_pending'] > 0): ?>
             · <a href="<?php echo admin_url('Payment', 'index', ['refund_status' => \qbcms\Core\Db\BusinessSchema::REFUND_REQUESTED]); ?>" style="color:#b45309;">
@@ -160,7 +160,7 @@ $__syncText = isset($__syncLabels[$syncState]) ? $__syncLabels[$syncState] : ($s
 <div class="panel">
     <div class="panel-body">
         <?php if (empty($rows)): ?>
-        <p style="padding:24px;color:#999;">暂无支付订单。在业务类型里开启「先付费才受理」后，会员提交该业务会先生成待支付订单。</p>
+        <p style="padding:24px;color:var(--admin-text-muted);">暂无支付订单。在业务类型里开启「先付费才受理」后，会员提交该业务会先生成待支付订单。</p>
         <?php else: ?>
         <table class="data-table">
             <thead>
@@ -189,19 +189,19 @@ $__syncText = isset($__syncLabels[$syncState]) ? $__syncLabels[$syncState] : ($s
                 ?>
                 <tr>
                     <td>
-                        <code style="font-size:12px;color:#2b4eff;background:#f0f4ff;padding:2px 6px;border-radius:4px;"><?php echo e((string)$r['order_no']); ?></code>
+                        <code style="font-size:12px;color:#2b4eff;background:#f0f4ff;padding:2px 6px;border-radius:var(--admin-radius);"><?php echo e((string)$r['order_no']); ?></code>
                         <?php if (trim((string)($r['channel_trade_no'] ?? '')) !== ''): ?>
-                        <div style="color:#94a3b8;font-size:11px;margin-top:3px;word-break:break-all;">渠道单号：<?php echo e((string)$r['channel_trade_no']); ?></div>
+                        <div style="color:var(--admin-text-muted);font-size:11px;margin-top:3px;word-break:break-all;">渠道单号：<?php echo e((string)$r['channel_trade_no']); ?></div>
                         <?php endif; ?>
                         <?php if (trim((string)($r['refund_no'] ?? '')) !== ''): ?>
-                        <div style="color:#94a3b8;font-size:11px;word-break:break-all;">退款单号：<?php echo e((string)$r['refund_no']); ?></div>
+                        <div style="color:var(--admin-text-muted);font-size:11px;word-break:break-all;">退款单号：<?php echo e((string)$r['refund_no']); ?></div>
                         <?php endif; ?>
                     </td>
                     <td>
                         <div style="font-weight:600;color:#334155;">
                             <?php echo e((string)(isset($r['subject']) && $r['subject'] !== '' ? $r['subject'] : (isset($r['biz_title']) ? $r['biz_title'] : ''))); ?>
                         </div>
-                        <div style="color:#94a3b8;font-size:12px;">
+                        <div style="color:var(--admin-text-muted);font-size:12px;">
                             <?php echo e($bizName); ?>
                             · <?php echo $mid > 0 ? e(isset($memberMap[$mid]) ? $memberMap[$mid] : '会员#' . $mid) : '游客'; ?>
                             <?php if ($bizSt >= 0 && isset($bizStatusMap[$bizSt])): ?>
@@ -213,7 +213,7 @@ $__syncText = isset($__syncLabels[$syncState]) ? $__syncLabels[$syncState] : ($s
                     <td style="font-size:12px;">
                         <?php echo e(isset($methods[$method]) ? $methods[$method] : ($method === '' ? '—' : $method)); ?>
                         <?php if (trim((string)($r['channel_status'] ?? '')) !== ''): ?>
-                        <div style="color:#94a3b8;font-size:11px;"><?php echo e((string)$r['channel_status']); ?></div>
+                        <div style="color:var(--admin-text-muted);font-size:11px;"><?php echo e((string)$r['channel_status']); ?></div>
                         <?php endif; ?>
                     </td>
                     <td>
@@ -242,17 +242,17 @@ $__syncText = isset($__syncLabels[$syncState]) ? $__syncLabels[$syncState] : ($s
                             echo '<span style="color:#bbb;">—</span>';
                         }
                         if (trim((string)($r['refund_reason'] ?? '')) !== '') {
-                            echo '<div style="color:#94a3b8;font-size:11px;margin-top:2px;max-width:140px;">申请理由：' . e(mb_substr((string)$r['refund_reason'], 0, 30)) . '</div>';
+                            echo '<div style="color:var(--admin-text-muted);font-size:11px;margin-top:2px;max-width:140px;">申请理由：' . e(mb_substr((string)$r['refund_reason'], 0, 30)) . '</div>';
                         }
                         if ((int)($r['refund_request_time'] ?? 0) > 0) {
-                            echo '<div style="color:#94a3b8;font-size:11px;">申请于 ' . e(date('m-d H:i', (int)$r['refund_request_time'])) . '</div>';
+                            echo '<div style="color:var(--admin-text-muted);font-size:11px;">申请于 ' . e(date('m-d H:i', (int)$r['refund_request_time'])) . '</div>';
                         }
                         if (trim((string)($r['refund_reject_reason'] ?? '')) !== '' && (int)($r['refund_status'] ?? 0) === 0) {
                             echo '<div style="color:#b91c1c;font-size:11px;margin-top:2px;max-width:140px;">上次驳回：' . e(mb_substr((string)$r['refund_reject_reason'], 0, 30)) . '</div>';
                         }
                         ?>
                     </td>
-                    <td style="font-size:12px;color:#64748b;">
+                    <td style="font-size:12px;color:var(--admin-text-secondary);">
                         <?php
                         $ts = $ps === \qbcms\Core\Db\BusinessSchema::PAYMENT_REFUNDED ? (int)$r['refund_time']
                             : ($ps === \qbcms\Core\Db\BusinessSchema::PAYMENT_PAID ? (int)$r['paid_time'] : (int)$r['create_time']);
@@ -276,7 +276,7 @@ $__syncText = isset($__syncLabels[$syncState]) ? $__syncLabels[$syncState] : ($s
                             <input type="hidden" name="_token" value="<?php echo e($token); ?>">
                             <input type="hidden" name="id" value="<?php echo (int)$r['id']; ?>">
                             <input type="text" name="reason" placeholder="退款原因（必填）" required
-                                   style="width:118px;padding:3px 6px;border:1px solid #dcdfe6;border-radius:4px;font-size:12px;">
+                                   style="width:118px;padding:3px 6px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);font-size:12px;">
                             <button type="submit" class="btn-mini btn-danger-mini"
                                     onclick="return confirm('通过渠道发起退款？成功后对应业务会取消、名额释放。');">在线退款</button>
                         </form>
@@ -287,19 +287,19 @@ $__syncText = isset($__syncLabels[$syncState]) ? $__syncLabels[$syncState] : ($s
                                 <input type="hidden" name="_token" value="<?php echo e($token); ?>">
                                 <input type="hidden" name="id" value="<?php echo (int)$r['id']; ?>">
                                 <input type="text" name="reason" placeholder="驳回原因（会员可见）" required
-                                       style="width:140px;padding:3px 6px;border:1px solid #dcdfe6;border-radius:4px;font-size:12px;">
+                                       style="width:140px;padding:3px 6px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);font-size:12px;">
                                 <button type="submit" class="btn-mini"
                                         onclick="return confirm('驳回该退款申请？会员会收到原因，订单回到未退款。');">驳回</button>
                             </form>
                         </details>
                         <?php endif; ?>
                         <details style="margin-top:4px;">
-                            <summary style="cursor:pointer;color:#64748b;font-size:12px;">手动登记退款</summary>
+                            <summary style="cursor:pointer;color:var(--admin-text-secondary);font-size:12px;">手动登记退款</summary>
                             <form method="post" action="<?php echo admin_url('Payment', 'refund'); ?>" style="margin-top:4px;">
                                 <input type="hidden" name="_token" value="<?php echo e($token); ?>">
                                 <input type="hidden" name="id" value="<?php echo (int)$r['id']; ?>">
                                 <input type="text" name="note" placeholder="退款方式 / 流水号" required
-                                       style="width:118px;padding:3px 6px;border:1px solid #dcdfe6;border-radius:4px;font-size:12px;">
+                                       style="width:118px;padding:3px 6px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);font-size:12px;">
                                 <button type="submit" class="btn-mini"
                                         onclick="return confirm('按手动登记退款处理？不会调用渠道。');">登记</button>
                             </form>
@@ -329,7 +329,7 @@ $__syncText = isset($__syncLabels[$syncState]) ? $__syncLabels[$syncState] : ($s
             <a class="btn-mini" href="<?php echo e($pageQs(1)); ?>">首页</a>
             <a class="btn-mini" href="<?php echo e($pageQs($pageNo - 1)); ?>">上一页</a>
             <?php endif; ?>
-            <span style="color:#64748b;">第 <?php echo $pageNo; ?> / <?php echo (int)$pages; ?> 页</span>
+            <span style="color:var(--admin-text-secondary);">第 <?php echo $pageNo; ?> / <?php echo (int)$pages; ?> 页</span>
             <?php if ($pageNo < (int)$pages): ?>
             <a class="btn-mini" href="<?php echo e($pageQs($pageNo + 1)); ?>">下一页</a>
             <a class="btn-mini" href="<?php echo e($pageQs((int)$pages)); ?>">末页</a>

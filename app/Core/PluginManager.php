@@ -2375,4 +2375,60 @@ class PluginManager
 
         return $routes;
     }
+
+    /**
+     * 收集后台主题资源（按主题名单选注入）
+     *
+     * 与 getAdminMenus()/getRoutes() 的全量收集不同：后台主题必须一次只注入一个，
+     * 否则多主题同时启用时 CSS 互相覆盖、切换失效。这里只取 name === $themeName
+     * 的已启用插件，读其 adminAssets()；非主题插件（如 editor）即使有 adminAssets
+     * 也不会被收集，除非它正是当前选中的主题。
+     *
+     * @param string $themeName 当前选中的主题插件名（来自 settings.admin_theme）
+     * @return array ['css' => [], 'js' => [], 'head' => '']
+     */
+    public function getAdminAssets($themeName = '')
+    {
+        $assets = ['css' => [], 'js' => [], 'head' => ''];
+        $themeName = (string)$themeName;
+        if ($themeName === '') {
+            return $assets;
+        }
+
+        $enabled = $this->getEnabled();
+        if (!isset($enabled[$themeName])) {
+            return $assets; // 选中的主题未启用，不注入
+        }
+
+        $pluginClass = $this->getPluginClass($themeName);
+        if (!$pluginClass || !method_exists($pluginClass, 'adminAssets')) {
+            return $assets;
+        }
+
+        try {
+            $one = $pluginClass->adminAssets();
+        } catch (\Throwable $e) {
+            error_log('[QBCMS Plugin] ' . $themeName . ' adminAssets failed: ' . $e->getMessage());
+            return $assets; // 单主题异常不中断后台
+        }
+
+        if (!is_array($one)) {
+            return $assets;
+        }
+        foreach (['css', 'js'] as $kind) {
+            if (empty($one[$kind]) || !is_array($one[$kind])) {
+                continue;
+            }
+            foreach ($one[$kind] as $url) {
+                if (is_string($url) && $url !== '') {
+                    $assets[$kind][] = $url;
+                }
+            }
+        }
+        if (!empty($one['head']) && is_string($one['head'])) {
+            $assets['head'] = $one['head'];
+        }
+
+        return $assets;
+    }
 }

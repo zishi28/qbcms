@@ -52,7 +52,7 @@
             <tbody>
                 <?php foreach ($domains as $key => $d): ?>
                     <tr>
-                        <td><?php echo e($d['label']); ?> <span style="color:#999;font-size:12px;">(<?php echo e($key); ?>)</span></td>
+                        <td><?php echo e($d['label']); ?> <span style="color:var(--admin-text-muted);font-size:12px;">(<?php echo e($key); ?>)</span></td>
                         <td><?php echo (int)$d['count']; ?></td>
                         <td><?php echo e($d['size']); ?></td>
                     </tr>
@@ -69,7 +69,7 @@
         <button type="button" class="btn btn-primary" id="cache-clear-all-btn" onclick="clearAllCache()">
             <span style="margin-right:4px;">&#128465;</span> 清除全部缓存
         </button>
-        <label style="font-size:13px;color:#666;display:flex;align-items:center;gap:6px;">
+        <label style="font-size:13px;color:var(--admin-text-secondary);display:flex;align-items:center;gap:6px;">
             <input type="checkbox" id="cache-include-static"> 同时清除静态页面产物（慎用：会造成全站退回动态渲染）
         </label>
         <span id="cache-clear-msg" style="font-size:13px;color:#888;"></span>

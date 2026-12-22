@@ -75,14 +75,12 @@ $errorMsg = input('error', '', 'get');
                 <div class="af-item">
                     <label class="af-label">所属栏目 <span class="af-star">*</span></label>
                     <div class="af-input-wrap">
-                        <select name="category_id" required>
-                            <option value="">-- 请选择栏目 --</option>
-                            <?php foreach ($tree as $cat): ?>
-                            <option value="<?php echo (int)$cat['id']; ?>"
-                                    <?php echo $selectedCid === (int)$cat['id'] ? 'selected' : ''; ?>>
-                                <?php echo e($cat['level_prefix'] . $cat['name'] . ((isset($cat['is_visible']) && (int)$cat['is_visible'] !== 1) ? '（导航隐藏）' : '')); ?>
-                            </option>
-                            <?php endforeach; ?>
+                        <select name="category_id" class="cat-tree-select" required>
+                            <?php echo category_tree_options($tree, [
+                                'placeholder' => '-- 请选择栏目 --',
+                                'placeholder_value' => '',
+                                'selected' => $selectedCid,
+                            ]); ?>
                         </select>
                     </div>
                     <span class="af-hint">必选</span>
@@ -375,14 +373,11 @@ document.addEventListener('DOMContentLoaded', function() {
 <style>
 /* ===== 页面标题 ===== */
 .page-header { margin-bottom: 20px; }
-.page-header h2 { font-size: 20px; color: #333; margin-bottom: 4px; }
-.page-header .page-desc { font-size: 13px; color: #999; }
+.page-header .page-desc { font-size: 13px; color: var(--admin-text-muted); }
 .alert { padding: 10px 16px; border-radius: 4px; margin-bottom: 16px; font-size: 13px; }
-.alert-error { background: #fef2f2; border: 1px solid #fecaca; color: #dc2626; }
 
 /* ===== 面板 ===== */
-.panel { background: #fff; border: 1px solid #e8e8e8; border-radius: 4px; margin-bottom: 16px; }
-.panel-body { padding: 20px; }
+.panel { background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 4px; margin-bottom: 16px; }
 
 /* ===== 表单行 ===== */
 .af-line { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
@@ -392,14 +387,14 @@ document.addEventListener('DOMContentLoaded', function() {
     width: 80px;
     flex-shrink: 0;
     font-size: 14px;
-    color: #555;
+    color: var(--admin-text-secondary);
     white-space: nowrap;
     text-align: right;
 }
 .af-line .af-input-wrap { flex: 1; min-width: 0; }
 .af-line .af-hint {
     font-size: 12px;
-    color: #999;
+    color: var(--admin-text-muted);
     white-space: normal;
     width: 200px;
     text-align: left;
@@ -420,7 +415,7 @@ document.addEventListener('DOMContentLoaded', function() {
     text-align: right;
 }
 .af-line.duo .af-item .af-input-wrap { flex: 1; min-width: 0; }
-.af-line.duo .af-item .af-hint { font-size: 12px; color: #999; white-space: nowrap; }
+.af-line.duo .af-item .af-hint { font-size: 12px; color: var(--admin-text-muted); white-space: nowrap; }
 
 /* ===== 三列行 ===== */
 .af-line.trio { gap: 20px; }
@@ -445,7 +440,7 @@ document.addEventListener('DOMContentLoaded', function() {
     gap: 5px;
     margin-right: 18px;
     font-size: 13px;
-    color: #333;
+    color: var(--admin-text);
     cursor: pointer;
     user-select: none;
     white-space: nowrap;
@@ -453,7 +448,7 @@ document.addEventListener('DOMContentLoaded', function() {
 .af-check input[type="checkbox"] {
     width: 15px;
     height: 15px;
-    accent-color: #4A6CF7;
+    accent-color: var(--admin-primary);
     margin: 0;
 }
 
@@ -469,15 +464,15 @@ document.addEventListener('DOMContentLoaded', function() {
     border: 1px solid #d9d9d9;
     border-radius: 2px;
     font-size: 13px;
-    color: #333;
+    color: var(--admin-text);
     font-family: inherit;
-    background: #fff;
+    background: var(--admin-surface);
     transition: border-color 0.2s, box-shadow 0.2s;
 }
 .af-input-wrap input:focus,
 .af-input-wrap textarea:focus,
 .af-input-wrap select:focus {
-    border-color: #4A6CF7;
+    border-color: var(--admin-primary);
     outline: none;
     box-shadow: 0 0 0 2px rgba(74,108,247,0.1);
 }
@@ -501,7 +496,7 @@ document.addEventListener('DOMContentLoaded', function() {
 .af-thumb-label {
     width: 80px;
     font-size: 14px;
-    color: #555;
+    color: var(--admin-text-secondary);
     text-align: right;
     flex-shrink: 0;
 }
@@ -513,15 +508,15 @@ document.addEventListener('DOMContentLoaded', function() {
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #999;
+    color: var(--admin-text-muted);
     font-size: 13px;
     cursor: pointer;
-    background: #fafafa;
+    background: var(--admin-surface-alt);
     flex-shrink: 0;
     overflow: hidden;
     transition: border-color 0.2s;
 }
-.af-thumb-box:hover { border-color: #4A6CF7; }
+.af-thumb-box:hover { border-color: var(--admin-primary); }
 .af-thumb-box img {
     width: 100%;
     height: 100%;
@@ -552,7 +547,7 @@ document.addEventListener('DOMContentLoaded', function() {
     width: 250px;
     max-height: 200px;
     overflow-y: auto;
-    background: #fff;
+    background: var(--admin-surface);
     border: 1px solid #d9d9d9;
     border-radius: 2px;
     box-shadow: 0 4px 12px rgba(0,0,0,0.12);
@@ -561,16 +556,16 @@ document.addEventListener('DOMContentLoaded', function() {
 .tag-suggestion-item {
     padding: 7px 12px;
     font-size: 13px;
-    color: #333;
+    color: var(--admin-text);
     cursor: pointer;
-    border-bottom: 1px solid #f0f0f0;
+    border-bottom: 1px solid var(--admin-surface-alt);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 .tag-suggestion-item:hover {
     background: #f7f9fc;
-    color: #4A6CF7;
+    color: var(--admin-primary);
 }
 .tag-suggestion-item:last-child { border-bottom: none; }
 

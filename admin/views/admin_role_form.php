@@ -139,7 +139,7 @@ foreach (array_keys($permGroups) as $gName) {
                        placeholder="如：内容编辑" required maxlength="50" style="width:300px;"
                        <?php echo $isSuperRole ? 'readonly' : ''; ?>>
                 <?php if ($isSuperRole): ?>
-                <span style="font-size:12px;color:#999;margin-left:8px;">超级管理员角色名称不可修改</span>
+                <span style="font-size:12px;color:var(--admin-text-muted);margin-left:8px;">超级管理员角色名称不可修改</span>
                 <?php endif; ?>
             </div>
 
@@ -158,7 +158,7 @@ foreach (array_keys($permGroups) as $gName) {
                                <?php echo $isSuperRole ? 'disabled' : ''; ?>
                                onchange="toggleAllPerms(this);">
                         <span><strong>全部权限（超级管理员）</strong></span>
-                        <span style="font-size:12px;color:#999;margin-left:6px;">勾选后拥有所有功能权限</span>
+                        <span style="font-size:12px;color:var(--admin-text-muted);margin-left:6px;">勾选后拥有所有功能权限</span>
                     </label>
 
                     <div class="perm-grid" id="permGrid" style="<?php echo $isSuper ? 'opacity:0.5;pointer-events:none;' : ''; ?>">
@@ -187,7 +187,7 @@ foreach (array_keys($permGroups) as $gName) {
 
             <div class="form-actions">
                 <button type="submit" class="btn" style="background:#1a73e8;"><?php echo $isEdit ? '保存修改' : '创建角色'; ?></button>
-                <a href="<?php echo admin_url('AdminRole'); ?>" class="btn" style="background:#999;text-decoration:none;">取消</a>
+                <a href="<?php echo admin_url('AdminRole'); ?>" class="btn" style="background:var(--admin-text-muted);text-decoration:none;">取消</a>
             </div>
         </form>
     </div>
@@ -212,40 +212,35 @@ function toggleAllPerms(checkbox) {
 
 <style>
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-.page-header h2 { font-size: 20px; color: #333; margin-bottom: 4px; }
-.page-header .page-desc { font-size: 13px; color: #999; }
+.page-header .page-desc { font-size: 13px; color: var(--admin-text-muted); }
 
 .alert { padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-size: 14px; }
-.alert-error { background: #fff2f0; border: 1px solid #ffccc7; color: #cf1322; }
 
-.panel { background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
-.panel-header { padding: 14px 20px; border-bottom: 1px solid #f0f0f0; background: #fafafa; }
-.panel-header h3 { font-size: 15px; color: #333; margin: 0; }
-.panel-body { padding: 20px; }
+.panel { background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
+.panel-header h3 { font-size: 15px; color: var(--admin-text); margin: 0; }
 
 .role-form .form-group { margin-bottom: 20px; }
-.role-form .form-group > label { display: block; font-size: 13px; color: #666; font-weight: 500; margin-bottom: 8px; }
-.role-form .form-group input[type=text] { padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
+.role-form .form-group > label { display: block; font-size: 13px; color: var(--admin-text-secondary); font-weight: 500; margin-bottom: 8px; }
+.role-form .form-group input[type=text] { padding: 8px 12px; border: 1px solid var(--admin-border-light); border-radius: 4px; font-size: 14px; }
 .role-form .form-group input[type=text]:focus { border-color: #1a73e8; outline: none; }
 .role-form .required { color: #ff4d4f; }
 
-.perm-options { border: 1px solid #e8e8e8; border-radius: 6px; padding: 16px; background: #fafafa; }
-.perm-all { display: flex; align-items: center; padding: 10px 12px; margin-bottom: 12px; background: #fff; border: 1px solid #d9d9d9; border-radius: 4px; }
+.perm-options { border: 1px solid var(--admin-border); border-radius: 6px; padding: 16px; background: var(--admin-surface-alt); }
+.perm-all { display: flex; align-items: center; padding: 10px 12px; margin-bottom: 12px; background: var(--admin-surface); border: 1px solid #d9d9d9; border-radius: 4px; }
 .perm-all input { margin-right: 8px; }
 
 .perm-grid { display: block; }
 .perm-group { margin-bottom: 14px; }
 .perm-group:last-child { margin-bottom: 0; }
 .perm-group-title { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #444; margin: 0 0 8px; padding: 6px 10px; background: #f2f5fb; border-left: 3px solid #1a73e8; border-radius: 3px; }
-.perm-group-count { font-size: 12px; font-weight: normal; color: #999; }
+.perm-group-count { font-size: 12px; font-weight: normal; color: var(--admin-text-muted); }
 .perm-group-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
-.perm-checkbox { display: flex; align-items: center; padding: 8px 12px; background: #fff; border: 1px solid #e8e8e8; border-radius: 4px; cursor: pointer; font-size: 14px; }
+.perm-checkbox { display: flex; align-items: center; padding: 8px 12px; background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 4px; cursor: pointer; font-size: 14px; }
 .perm-checkbox:hover { border-color: #1a73e8; background: #f7f9fc; }
 .perm-checkbox input { margin-right: 8px; }
-.perm-checkbox code { background: #f5f5f5; padding: 0 4px; border-radius: 2px; }
+.perm-checkbox code { background: var(--admin-surface-alt); padding: 0 4px; border-radius: 2px; }
 
 .form-actions { margin-top: 24px; display: flex; gap: 10px; align-items: center; }
 
-.btn { display: inline-block; padding: 8px 18px; border: none; border-radius: 4px; color: #fff; font-size: 14px; cursor: pointer; text-decoration: none; }
-.btn:hover { opacity: 0.9; }
+.btn { display: inline-block; padding: 8px 18px; border: none; border-radius: 4px; color: var(--admin-surface); font-size: 14px; cursor: pointer; text-decoration: none; }
 </style>

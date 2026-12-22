@@ -55,7 +55,7 @@
             <tbody>
                 <?php if (empty($list)): ?>
                 <tr>
-                    <td colspan="8" style="text-align:center;padding:40px;color:#999;">暂无接口应用，点击右上角「添加应用」创建</td>
+                    <td colspan="8" style="text-align:center;padding:40px;color:var(--admin-text-muted);">暂无接口应用，点击右上角「添加应用」创建</td>
                 </tr>
                 <?php else: ?>
                     <?php foreach ($list as $row): ?>
@@ -63,21 +63,21 @@
                     <tr>
                         <td style="text-align:center;"><?php echo (int)$row['id']; ?></td>
                         <td>
-                            <a href="<?php echo admin_url('ApiApp', 'form', ['id' => $row['id']]); ?>" title="编辑该应用" style="color:#4A6CF7;text-decoration:none;"><?php echo e($row['name']); ?></a>
+                            <a href="<?php echo admin_url('ApiApp', 'form', ['id' => $row['id']]); ?>" title="编辑该应用" style="color:var(--admin-primary);text-decoration:none;"><?php echo e($row['name']); ?></a>
                             <?php if (!empty($row['remark'])): ?>
-                            <div style="font-size:12px;color:#999;margin-top:2px;"><?php echo e($row['remark']); ?></div>
+                            <div style="font-size:12px;color:var(--admin-text-muted);margin-top:2px;"><?php echo e($row['remark']); ?></div>
                             <?php endif; ?>
                         </td>
-                        <td style="font-size:12px;color:#666;word-break:break-all;"><code><?php echo e($row['app_key']); ?></code></td>
-                        <td style="font-size:12px;color:#666;"><?php
+                        <td style="font-size:12px;color:var(--admin-text-secondary);word-break:break-all;"><code><?php echo e($row['app_key']); ?></code></td>
+                        <td style="font-size:12px;color:var(--admin-text-secondary);"><?php
                             $scopeText = trim((string)$row['scope']);
-                            echo $scopeText === '' ? '<span style="color:#999;">全部</span>' : e($scopeText);
+                            echo $scopeText === '' ? '<span style="color:var(--admin-text-muted);">全部</span>' : e($scopeText);
                         ?></td>
-                        <td style="font-size:13px;color:#666;">
+                        <td style="font-size:13px;color:var(--admin-text-secondary);">
                             <?php if ((int)$row['rate_limit'] > 0): ?>
                             <?php echo (int)$row['rate_limit']; ?> 次/分
                             <?php else: ?>
-                            <span style="color:#999;">不限</span>
+                            <span style="color:var(--admin-text-muted);">不限</span>
                             <?php endif; ?>
                         </td>
                         <td>
@@ -87,7 +87,7 @@
                             <span class="badge badge-off">停用</span>
                             <?php endif; ?>
                         </td>
-                        <td style="font-size:13px;color:#666;">
+                        <td style="font-size:13px;color:var(--admin-text-secondary);">
                             <?php if ((int)$row['last_used_at'] > 0): ?>
                             <?php echo date('Y-m-d H:i', (int)$row['last_used_at']); ?>
                             <?php else: ?>
@@ -139,8 +139,8 @@
         </table>
 
         <div style="margin-top:16px;">
-            <h4 style="font-size:13px;color:#333;margin:0 0 8px;">签名算法</h4>
-            <ol style="font-size:13px;color:#555;line-height:1.9;margin:0;padding-left:20px;">
+            <h4 style="font-size:13px;color:var(--admin-text);margin:0 0 8px;">签名算法</h4>
+            <ol style="font-size:13px;color:var(--admin-text-secondary);line-height:1.9;margin:0;padding-left:20px;">
                 <li>取当前 Unix 秒级时间戳，放入 <code>X-Timestamp</code>（与服务器时间偏差超过 300 秒即被拒绝，用于防重放）</li>
                 <li>按下列顺序拼接待签名字符串（各段以换行符分隔）：<br>
                     <code>app_key</code> → <code>timestamp</code> → <code>METHOD</code>（大写）→ <code>PATH</code>（如 /index.php）→ <code>查询串</code>（按键名升序，忽略 c / a / _token）</li>
@@ -149,8 +149,8 @@
         </div>
 
         <div style="margin-top:16px;">
-            <h4 style="font-size:13px;color:#333;margin:0 0 8px;">内置接口范围</h4>
-            <ul style="font-size:13px;color:#555;line-height:1.9;margin:0;padding-left:20px;">
+            <h4 style="font-size:13px;color:var(--admin-text);margin:0 0 8px;">内置接口范围</h4>
+            <ul style="font-size:13px;color:var(--admin-text-secondary);line-height:1.9;margin:0;padding-left:20px;">
                 <?php foreach ($scopes as $key => $label): ?>
                 <li><code><?php echo e($key); ?></code> — <?php echo e($label); ?></li>
                 <?php endforeach; ?>
@@ -162,36 +162,28 @@
 
 <style>
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-.page-header h2 { font-size: 20px; color: #333; margin-bottom: 4px; }
-.page-header .page-desc { font-size: 13px; color: #999; }
+.page-header .page-desc { font-size: 13px; color: var(--admin-text-muted); }
 
 .alert { padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-size: 14px; }
-.alert-success { background: #f0fff0; border: 1px solid #b7eb8f; color: #389e0d; }
-.alert-error   { background: #fff2f0; border: 1px solid #ffccc7; color: #cf1322; }
+.alert-success { background: var(--admin-success-bg); border: 1px solid #b7eb8f; color: #389e0d; }
 
-.panel { background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
-.panel-header { padding: 14px 20px; border-bottom: 1px solid #f0f0f0; background: #fafafa; }
-.panel-header h3 { font-size: 15px; color: #333; margin: 0; }
-.panel-body { padding: 20px; }
+.panel { background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
+.panel-header h3 { font-size: 15px; color: var(--admin-text); margin: 0; }
 
-.btn { display: inline-block; padding: 8px 18px; border: none; border-radius: 4px; color: #fff; font-size: 14px; cursor: pointer; text-decoration: none; }
-.btn:hover { opacity: 0.9; }
+.btn { display: inline-block; padding: 8px 18px; border: none; border-radius: 4px; color: var(--admin-surface); font-size: 14px; cursor: pointer; text-decoration: none; }
 
 .data-table { width: 100%; border-collapse: collapse; }
-.data-table th { background: #fafafa; padding: 10px 12px; text-align: left; font-size: 13px; color: #666; font-weight: 500; border-bottom: 1px solid #e8e8e8; }
-.data-table td { padding: 10px 12px; font-size: 14px; color: #333; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+.data-table th { background: var(--admin-surface-alt); padding: 10px 12px; text-align: left; font-size: 13px; color: var(--admin-text-secondary); font-weight: 500; border-bottom: 1px solid var(--admin-border); }
+.data-table td { padding: 10px 12px; font-size: 14px; color: var(--admin-text); border-bottom: 1px solid var(--admin-surface-alt); vertical-align: middle; }
 .data-table tbody tr:hover { background: #f7f9fc; }
 
 .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; line-height: 1.6; }
 .badge-on  { background: #e6fffb; color: #08979c; }
-.badge-off { background: #f5f5f5; color: #999; }
+.badge-off { background: var(--admin-surface-alt); color: var(--admin-text-muted); }
 
-.btn-mini, .btn-danger-mini { display: inline-block; padding: 3px 10px; font-size: 12px; border-radius: 3px; text-decoration: none; margin-right: 4px; border: 1px solid #ddd; color: #555; background: #fff; cursor: pointer; }
-.btn-mini:hover { border-color: #4A6CF7; color: #4A6CF7; }
-.btn-danger-mini { color: #ff4d4f; border-color: #ffccc7; }
-.btn-danger-mini:hover { background: #fff2f0; }
-
-.td-actions { white-space: nowrap; }
+.btn-mini, .btn-danger-mini { display: inline-block; padding: 3px 10px; font-size: 12px; border-radius: 3px; text-decoration: none; margin-right: 4px; border: 1px solid var(--admin-border-light); color: var(--admin-text-secondary); background: var(--admin-surface); cursor: pointer; }
+.btn-mini:hover { border-color: var(--admin-primary); color: var(--admin-primary); }
+.btn-danger-mini:hover { background: var(--admin-danger-bg); }
 .hint { font-size: 13px; color: #888; line-height: 1.8; margin: 0; }
 code { background: #f5f6f8; padding: 1px 5px; border-radius: 3px; font-size: 12px; color: #c7254e; }
 h4 { font-weight: 500; }

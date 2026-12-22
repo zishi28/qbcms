@@ -1,0 +1,77 @@
+/* QBCMS 后台主题 · 明澈（Lumen 配色）· v1.13.0
+ * 配色移植自前台主题「Lumen 明澈」（web/template/lumen/css/style.css）。
+ * 说明：主题键沿用 dark 以兼容已保存的 admin_theme=dark，后台显示名为「明澈」；
+ *       本文件只覆盖 :root 设计令牌 + 少量必须兜底的旧硬编码色，不写组件结构选择器。
+ * 注入位置：layout.php / login.php 在 body 末尾（晚于所有视图 <style>，同权重胜出）。
+ */
+:root {
+    /* Lumen 原色：墨绿 / 暖纸 / 米白 / 赭金 */
+    --admin-primary: #1f6f5c;          /* Lumen --accent */
+    --admin-primary-hover: #175546;    /* Lumen --accent-deep */
+    --admin-primary-light: #e8f1ed;    /* Lumen --accent-soft */
+    --admin-on-primary: #ffffff;
+
+    --admin-text: #16211f;             /* Lumen --ink */
+    --admin-text-secondary: #33423e;   /* Lumen --ink-soft */
+    --admin-text-muted: #64716c;       /* Lumen --muted 略加深，正文弱化文字对比度 ≥ 4.5:1 */
+    --admin-heading: #16211f;
+
+    --admin-bg: #f7f4ed;               /* Lumen --paper */
+    --admin-surface: #ffffff;          /* Lumen --card */
+    --admin-surface-alt: #f4f1ea;
+    --admin-border: #d3ccbc;           /* Lumen --line-strong */
+    --admin-border-light: #e3ded2;     /* Lumen --line */
+
+    --admin-danger: #b42318;
+    --admin-danger-hover: #912018;
+    --admin-success: #1f6f5c;
+    --admin-success-hover: #175546;
+    --admin-info: #9d5a1c;             /* Lumen --sun 的深色版，保证浅底可读 */
+    --admin-danger-bg: #fef3f2;
+    --admin-success-bg: #e8f1ed;
+    --admin-info-bg: #fbf1e3;
+
+    /* Lumen 圆角更柔和 */
+    --admin-radius-sm: 8px;
+    --admin-radius: 10px;
+    --admin-radius-md: 12px;
+    --admin-radius-lg: 14px;
+    --admin-radius-xl: 16px;
+}
+
+/* ===== 以下为旧硬编码色兜底（admin.css 中尚未令牌化的结构色） ===== */
+body { background: var(--admin-bg); color: var(--admin-text); }
+a { color: var(--admin-primary); }
+a:hover { color: var(--admin-primary-hover); }
+
+/* 顶栏：Lumen 页头深色条 */
+.admin-topbar { background: #16211f; border-bottom-color: #0e1715; }
+.admin-topbar .user-info .btn-topbar-primary { background: #1f6f5c; color: #fff; }
+.admin-topbar .user-info .btn-topbar-primary:hover { background: #175546; color: #fff; }
+
+/* 侧栏：Lumen 主导航深绿，浅色文字保证可读 */
+.admin-sidebar { background: #175546; color: #cfe0d8; }
+.admin-sidebar .brand { background: #175546; color: #fff; border-bottom-color: rgba(255,255,255,.14); }
+.admin-sidebar .brand a { color: #fff; }
+.admin-sidebar .sidebar-footer { background: #175546; border-top-color: rgba(255,255,255,.14); color: #cfe0d8; }
+.admin-sidebar .sidebar-footer .version { color: #a9c4b6; }
+.menu-group { border-bottom-color: rgba(255,255,255,.12); }
+.group-header, .menu-group.single { color: #eef5f1; }
+.group-header:hover, .menu-group.single:hover { background: rgba(255,255,255,.08); }
+.group-arrow { color: #a9c4b6; }
+.group-items { background: #124538; }
+.menu-item { color: #cfe0d8; }
+.menu-item:hover { background: rgba(255,255,255,.08); color: #fff; }
+.menu-item.active { background: #1f6f5c; color: #fff; border-left-color: #c07a2c; }
+.menu-badge { background: #e8f1ed; color: #175546; }
+.menu-badge-mine { background: #fbf1e3; color: #9d5a1c; }
+
+/* 面板 / 表格 / 表单 */
+.panel, .login-card { background: var(--admin-surface); border-color: var(--admin-border); }
+.panel-header, .panel-body { color: var(--admin-text); }
+.data-table th, .data-table td { border-color: var(--admin-border-light); }
+.data-table tr:hover { background: var(--admin-surface-alt); }
+input, select, textarea, .form-control { background: var(--admin-surface); color: var(--admin-text); border-color: var(--admin-border); }
+
+/* 登录页：Lumen 墨绿渐变 */
+.login-wrap { background: linear-gradient(135deg, #175546 0%, #1f6f5c 100%); }

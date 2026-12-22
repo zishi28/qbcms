@@ -131,7 +131,7 @@ if ($canMember) {
     </div>
     <div class="panel-body">
         <table class="data-table">
-            <tr><td>当前管理员</td><td><?php echo e(admin_display_name($admin, '')); ?><?php if (trim((string)($admin['nickname'] ?? '')) !== ''): ?> <span style="color:#999;font-size:12px;">（<?php echo e($admin['username'] ?? ''); ?>）</span><?php endif; ?></td></tr>
+            <tr><td>当前管理员</td><td><?php echo e(admin_display_name($admin, '')); ?><?php if (trim((string)($admin['nickname'] ?? '')) !== ''): ?> <span style="color:var(--admin-text-muted);font-size:12px;">（<?php echo e($admin['username'] ?? ''); ?>）</span><?php endif; ?></td></tr>
             <tr><td>PHP 版本</td><td><?php echo PHP_VERSION; ?></td></tr>
             <tr><td>数据库类型</td><td><?php echo strtoupper(DB_TYPE); ?></td></tr>
             <tr><td>后台目录</td><td>/<?php echo e(ADMIN_DIR); ?>/</td></tr>
@@ -152,8 +152,8 @@ if ($canMember) {
     display: flex;
     align-items: center;
     gap: 14px;
-    background: #fff;
-    border: 1px solid #e8e8e8;
+    background: var(--admin-surface);
+    border: 1px solid var(--admin-border);
     border-radius: 8px;
     padding: 16px;
     text-decoration: none;
@@ -174,7 +174,7 @@ if ($canMember) {
 .quick-card-value {
     font-size: 26px;
     font-weight: 600;
-    color: #333;
+    color: var(--admin-text);
     line-height: 1.2;
 }
 .quick-card-label {
@@ -188,7 +188,7 @@ if ($canMember) {
     transition: transform 0.2s;
 }
 .quick-card:hover .quick-card-arrow {
-    color: #4A6CF7;
+    color: var(--admin-primary);
     transform: translateX(3px);
 }
 </style>

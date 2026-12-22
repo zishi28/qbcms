@@ -93,15 +93,15 @@ if (!function_exists('guestbook_page_url')) {
             </div>
 
         </form>
-        <div style="display:flex;align-items:center;gap:4px;font-size:13px;color:#666;">
-            <label style="font-size:13px;color:#666;">每页</label>
+        <div style="display:flex;align-items:center;gap:4px;font-size:13px;color:var(--admin-text-secondary);">
+            <label style="font-size:13px;color:var(--admin-text-secondary);">每页</label>
             <select class="form-select-inline" onchange="location.href='<?php echo admin_url("Guestbook","index",["cat_id"=>(int)$catId,"reply_status"=>urlencode($replyStatus),"status"=>(int)$status]); ?>&pageSize='+this.value">
                 <option value="10" <?php echo $pageSize==10?'selected':''; ?>>10</option>
                 <option value="20" <?php echo $pageSize==20?'selected':''; ?>>20</option>
                 <option value="50" <?php echo $pageSize==50?'selected':''; ?>>50</option>
                 <option value="100" <?php echo $pageSize==100?'selected':''; ?>>100</option>
             </select>
-            <label style="font-size:13px;color:#666;">条</label>
+            <label style="font-size:13px;color:var(--admin-text-secondary);">条</label>
         </div>
     </div>
 </div>
@@ -146,7 +146,7 @@ if (!function_exists('guestbook_page_url')) {
             <tbody>
                 <?php if (empty($list)): ?>
                 <tr>
-                    <td colspan="11" style="text-align: center; padding: 40px; color: #999;">
+                    <td colspan="11" style="text-align: center; padding: 40px; color: var(--admin-text-muted);">
                         暂无留言
                     </td>
                 </tr>
@@ -155,7 +155,7 @@ if (!function_exists('guestbook_page_url')) {
                 <tr>
                     <td style="text-align: center;"><input type="checkbox" name="ids[]" value="<?php echo (int)$row['id']; ?>" class="row-check"></td>
                     <td style="text-align: center;"><?php echo (int)$row['id']; ?></td>
-                    <td style="font-size: 12px; color: #666;">
+                    <td style="font-size: 12px; color: var(--admin-text-secondary);">
                             <?php echo !empty($row['category_id']) && isset($catMap[(int)$row['category_id']]) ? e($catMap[(int)$row['category_id']]) : '<span style="color:#ccc;">未分类</span>'; ?>
                         </td>
                         <td><?php echo e($row['author']); ?></td>
@@ -168,7 +168,7 @@ if (!function_exists('guestbook_page_url')) {
                             <span style="color: #ccc;">游客</span>
                             <?php endif; ?>
                         </td>
-                        <td style="font-size: 13px; color: #555;">
+                        <td style="font-size: 13px; color: var(--admin-text-secondary);">
                             <?php echo e(mb_substr($row['content'], 0, 60)); ?><?php echo mb_strlen($row['content']) > 60 ? '...' : ''; ?>
                         </td>
                         <td>
@@ -185,7 +185,7 @@ if (!function_exists('guestbook_page_url')) {
                             <span class="badge badge-muted">公开</span>
                             <?php endif; ?>
                         </td>
-                        <td style="font-size: 12px; color: #999;">
+                        <td style="font-size: 12px; color: var(--admin-text-muted);">
                             <?php echo !empty($row['create_time']) ? date('Y-m-d H:i', $row['create_time']) : '-'; ?>
                         </td>
                         <td>
@@ -227,13 +227,13 @@ if (!function_exists('guestbook_page_url')) {
                                             $replyMeta .= ' · 最后修改：' . date('Y-m-d H:i', $row['reply_update_time']);
                                         }
                                     ?>
-                                    <span style="color:#999;font-size:12px;"><?php echo $replyMeta; ?></span>
+                                    <span style="color:var(--admin-text-muted);font-size:12px;"><?php echo $replyMeta; ?></span>
                                     <?php endif; ?>
                                 </div>
                                 <textarea name="reply" rows="3" placeholder="请输入回复内容..." required maxlength="2000"><?php echo !empty($row['reply']) ? e($row['reply']) : ''; ?></textarea>
                                 <div class="reply-form-actions">
                                     <button type="submit" class="btn btn-sm" style="background:#1a73e8;">保存回复</button>
-                                    <a href="javascript:void(0)" onclick="toggleReplyForm(<?php echo (int)$row['id']; ?>)" class="btn btn-sm" style="background:#999;text-decoration:none;">取消</a>
+                                    <a href="javascript:void(0)" onclick="toggleReplyForm(<?php echo (int)$row['id']; ?>)" class="btn btn-sm" style="background:var(--admin-text-muted);text-decoration:none;">取消</a>
                                 </div>
                             </form>
                         </td>
@@ -281,57 +281,45 @@ function toggleReplyForm(id) {
 
 <style>
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-.page-header h2 { font-size: 20px; color: #333; margin-bottom: 4px; }
-.page-header .page-desc { font-size: 13px; color: #999; }
+.page-header .page-desc { font-size: 13px; color: var(--admin-text-muted); }
 
 .alert { padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-size: 14px; }
-.alert-success { background: #f0fff0; border: 1px solid #b7eb8f; color: #389e0d; }
-.alert-error { background: #fff2f0; border: 1px solid #ffccc7; color: #cf1322; }
+.alert-success { background: var(--admin-success-bg); border: 1px solid #b7eb8f; color: #389e0d; }
 
-.panel { background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
-.panel-body { padding: 20px; }
+.panel { background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
 
 .filter-bar { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; }
 .filter-group { display: flex; flex-direction: column; gap: 4px; }
-.filter-group label { font-size: 12px; color: #666; }
-.filter-group select { padding: 6px 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; min-width: 120px; }
+.filter-group label { font-size: 12px; color: var(--admin-text-secondary); }
+.filter-group select { padding: 6px 10px; border: 1px solid var(--admin-border-light); border-radius: 4px; font-size: 14px; min-width: 120px; }
 .filter-group select:focus { border-color: #1a73e8; outline: none; }
 
 .data-table { width: 100%; border-collapse: collapse; }
-.data-table th { background: #fafafa; padding: 10px 12px; text-align: left; font-size: 13px; color: #666; font-weight: 500; border-bottom: 1px solid #e8e8e8; }
-.data-table td { padding: 10px 12px; font-size: 14px; color: #333; border-bottom: 1px solid #f0f0f0; }
+.data-table th { background: var(--admin-surface-alt); padding: 10px 12px; text-align: left; font-size: 13px; color: var(--admin-text-secondary); font-weight: 500; border-bottom: 1px solid var(--admin-border); }
 .data-table tbody tr:hover { background: #f7f9fc; }
 
 .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; line-height: 1.6; }
-.badge-success { background: #f0fff0; color: #52c41a; }
-.badge-muted { background: #f5f5f5; color: #999; }
+.badge-success { background: var(--admin-success-bg); color: #52c41a; }
 .badge-private { background: #fff2e8; color: #fa8c16; }
 
-.btn-mini, .btn-danger-mini { display: inline-block; padding: 3px 10px; font-size: 12px; border-radius: 3px; text-decoration: none; margin-right: 4px; border: 1px solid #ddd; color: #555; background: #fff; }
-.btn-mini:hover { border-color: #4A6CF7; color: #4A6CF7; }
-.btn-danger-mini { color: #ff4d4f; border-color: #ffccc7; }
-.btn-danger-mini:hover { background: #fff2f0; }
+.btn-mini, .btn-danger-mini { display: inline-block; padding: 3px 10px; font-size: 12px; border-radius: 3px; text-decoration: none; margin-right: 4px; border: 1px solid var(--admin-border-light); color: var(--admin-text-secondary); background: var(--admin-surface); }
+.btn-mini:hover { border-color: var(--admin-primary); color: var(--admin-primary); }
+.btn-danger-mini:hover { background: var(--admin-danger-bg); }
 
-.btn { display: inline-block; padding: 8px 18px; border: none; border-radius: 4px; color: #fff; font-size: 14px; cursor: pointer; text-decoration: none; }
-.btn:hover { opacity: 0.9; }
-.btn-sm { padding: 6px 14px; font-size: 13px; }
-
-.td-actions { white-space: nowrap; }
+.btn { display: inline-block; padding: 8px 18px; border: none; border-radius: 4px; color: var(--admin-surface); font-size: 14px; cursor: pointer; text-decoration: none; }
 
 .reply-form { display: flex; flex-direction: column; gap: 10px; }
 .reply-form-header { display: flex; gap: 12px; align-items: center; font-size: 14px; }
-.reply-form textarea { width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; resize: vertical; font-family: inherit; }
+.reply-form textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--admin-border-light); border-radius: 4px; font-size: 14px; resize: vertical; font-family: inherit; }
 .reply-form textarea:focus { border-color: #1a73e8; outline: none; }
 .reply-form-actions { display: flex; gap: 8px; }
 
 .pagination { display: flex; gap: 4px; justify-content: center; align-items: center; margin-top: 20px; }
-.page-link { padding: 6px 12px; border: 1px solid #ddd; border-radius: 4px; text-decoration: none; color: #555; font-size: 13px; }
-.page-link:hover { border-color: #4A6CF7; color: #4A6CF7; }
-.page-link.active { background: #4A6CF7; color: #fff; border-color: #4A6CF7; }
-.page-info { margin-left: 12px; font-size: 13px; color: #999; }
+.page-link:hover { border-color: var(--admin-primary); color: var(--admin-primary); }
+.page-info { margin-left: 12px; font-size: 13px; color: var(--admin-text-muted); }
 
 /* 批量操作 */
-.batch-bar .label { font-size: 13px; color: #666; margin-right: 4px; }
+.batch-bar .label { font-size: 13px; color: var(--admin-text-secondary); margin-right: 4px; }
 .batch-form { margin: 0; }
 </style>
 

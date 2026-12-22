@@ -19,18 +19,18 @@ $roles = isset($roles) && is_array($roles) ? $roles : [];
     display: inline-flex; align-items: center; gap: 8px;
     white-space: nowrap; font-weight: 400; font-size: 13px; color: #334155;
     padding: 9px 16px; border: 1px solid #e2e8f0; border-radius: 8px;
-    background: #fff; cursor: pointer;
+    background: var(--admin-surface); cursor: pointer;
     transition: border-color .2s, background .2s, box-shadow .2s;
 }
 .msg-target:hover { border-color: #c7d2fe; background: #f8faff; }
 .msg-target.is-active,
 .msg-target:has(input:checked) {
-    border-color: #4A6CF7; background: #f3f6ff; color: #1d4ed8;
+    border-color: var(--admin-primary); background: #f3f6ff; color: #1d4ed8;
     box-shadow: 0 0 0 3px rgba(74, 108, 247, .10);
 }
-.msg-target input[type="radio"] { margin: 0; accent-color: #4A6CF7; }
+.msg-target input[type="radio"] { margin: 0; accent-color: var(--admin-primary); }
 .msg-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.msg-actions .hint-inline { font-size: 12px; color: #94a3b8; }
+.msg-actions .hint-inline { font-size: 12px; color: var(--admin-text-muted); }
 </style>
 
 <div class="page-header">
@@ -84,7 +84,7 @@ $roles = isset($roles) && is_array($roles) ? $roles : [];
             <label>接收人数预览</label>
             <div style="display:flex;align-items:center;gap:10px;">
                 <button type="button" class="btn-mini" id="previewBtn">计算接收人数</button>
-                <span id="previewText" style="font-size:13px;color:#64748b;">发送前建议先预览影响范围</span>
+                <span id="previewText" style="font-size:13px;color:var(--admin-text-secondary);">发送前建议先预览影响范围</span>
             </div>
         </div>
 
@@ -97,7 +97,7 @@ $roles = isset($roles) && is_array($roles) ? $roles : [];
         <div class="form-group">
             <label>内容</label>
             <textarea name="content" rows="6" required placeholder="支持换行，会员在「我的消息」中看到的就是这段文字"
-                      style="width:100%;max-width:560px;box-sizing:border-box;padding:8px 10px;border:1px solid #ddd;border-radius:6px;font-size:13px;line-height:1.7;"></textarea>
+                      style="width:100%;max-width:560px;box-sizing:border-box;padding:8px 10px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius-md);font-size:13px;line-height:1.7;"></textarea>
         </div>
 
         <div class="form-group">

@@ -64,7 +64,7 @@ if (!function_exists('cm_field_count')) {
             <tbody>
                 <?php if (empty($models)): ?>
                 <tr>
-                    <td colspan="7" style="text-align: center; padding: 40px; color: #999;">
+                    <td colspan="7" style="text-align: center; padding: 40px; color: var(--admin-text-muted);">
                         暂无内容模型，点击右上角"新建模型"创建第一个模型
                     </td>
                 </tr>
@@ -77,9 +77,9 @@ if (!function_exists('cm_field_count')) {
                     $status   = isset($def['status']) ? (int)$def['status'] : 1;
                     ?>
                 <tr>
-                    <td><code style="font-size:13px;color:#4A6CF7;background:#f0f4ff;padding:2px 6px;border-radius:4px;"><?php echo e($name); ?></code></td>
+                    <td><code style="font-size:13px;color:var(--admin-primary);background:#f0f4ff;padding:2px 6px;border-radius:var(--admin-radius);"><?php echo e($name); ?></code></td>
                     <td><?php echo e($title); ?></td>
-                    <td><code style="font-size:12px;color:#666;"><?php echo e($table); ?></code></td>
+                    <td><code style="font-size:12px;color:var(--admin-text-secondary);"><?php echo e($table); ?></code></td>
                     <td style="text-align: center;"><?php echo (int)cm_field_count($def); ?></td>
                     <td>
                         <?php if ($isSystem): ?>
@@ -98,7 +98,7 @@ if (!function_exists('cm_field_count')) {
                     <td class="td-actions">
                         <?php if ($isSystem): ?>
                         <a href="<?php echo admin_url('ContentModel', 'edit', ['name' => $name]); ?>" class="btn-mini">字段管理</a>
-                        <span style="color: #999; font-size: 12px; margin-left: 4px;">模型信息由系统维护</span>
+                        <span style="color: var(--admin-text-muted); font-size: 12px; margin-left: 4px;">模型信息由系统维护</span>
                         <?php else: ?>
                         <a href="<?php echo admin_url('ContentModel', 'edit', ['name' => $name]); ?>" class="btn-mini">编辑模型</a>
                         <a href="<?php echo admin_url('ContentModel', 'delete', ['name' => $name]); ?>"
@@ -116,35 +116,25 @@ if (!function_exists('cm_field_count')) {
 
 <style>
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-.page-header h2 { font-size: 20px; color: #333; margin-bottom: 4px; }
-.page-header .page-desc { font-size: 13px; color: #999; }
+.page-header .page-desc { font-size: 13px; color: var(--admin-text-muted); }
 
-.btn-primary { display: inline-block; padding: 8px 16px; font-size: 14px; border-radius: 4px; text-decoration: none; background: #4A6CF7; color: #fff; }
-.btn-primary:hover { background: #3b5de7; }
+.btn-primary { display: inline-block; padding: 8px 16px; font-size: 14px; border-radius: 4px; text-decoration: none; background: var(--admin-primary); color: var(--admin-surface); }
 
 .alert { padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-size: 14px; }
-.alert-success { background: #f0fff0; border: 1px solid #b7eb8f; color: #389e0d; }
-.alert-error { background: #fff2f0; border: 1px solid #ffccc7; color: #cf1322; }
+.alert-success { background: var(--admin-success-bg); border: 1px solid #b7eb8f; color: #389e0d; }
 
-.panel { background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
-.panel-header { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
-.panel-header h3 { font-size: 15px; color: #333; font-weight: 500; }
-.panel-body { padding: 0; overflow-x: auto; }
+.panel { background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
+.panel-header h3 { font-size: 15px; color: var(--admin-text); font-weight: 500; }
 
 .data-table { width: 100%; border-collapse: collapse; }
-.data-table th { background: #fafafa; padding: 10px 12px; text-align: left; font-size: 13px; color: #666; font-weight: 500; border-bottom: 1px solid #e8e8e8; }
-.data-table td { padding: 10px 12px; font-size: 14px; color: #333; border-bottom: 1px solid #f0f0f0; }
+.data-table th { background: var(--admin-surface-alt); padding: 10px 12px; text-align: left; font-size: 13px; color: var(--admin-text-secondary); font-weight: 500; border-bottom: 1px solid var(--admin-border); }
 .data-table tbody tr:hover { background: #f7f9fc; }
 
-.badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; line-height: 1.6; background: #f5f5f5; color: #666; }
-.badge-success { background: #f0fff0; color: #52c41a; }
-.badge-muted { background: #f5f5f5; color: #999; }
-.badge-info { background: #e6f7ff; color: #1890ff; }
+.badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; line-height: 1.6; background: var(--admin-surface-alt); color: var(--admin-text-secondary); }
+.badge-success { background: var(--admin-success-bg); color: #52c41a; }
+.badge-info { background: var(--admin-info-bg); color: #1890ff; }
 
-.btn-mini, .btn-danger-mini { display: inline-block; padding: 3px 10px; font-size: 12px; border-radius: 3px; text-decoration: none; margin-right: 4px; border: 1px solid #ddd; color: #555; background: #fff; }
-.btn-mini:hover { border-color: #4A6CF7; color: #4A6CF7; }
-.btn-danger-mini { color: #ff4d4f; border-color: #ffccc7; }
-.btn-danger-mini:hover { background: #fff2f0; }
-
-.td-actions { white-space: nowrap; }
+.btn-mini, .btn-danger-mini { display: inline-block; padding: 3px 10px; font-size: 12px; border-radius: 3px; text-decoration: none; margin-right: 4px; border: 1px solid var(--admin-border-light); color: var(--admin-text-secondary); background: var(--admin-surface); }
+.btn-mini:hover { border-color: var(--admin-primary); color: var(--admin-primary); }
+.btn-danger-mini:hover { background: var(--admin-danger-bg); }
 </style>

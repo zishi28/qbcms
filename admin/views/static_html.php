@@ -99,7 +99,7 @@ $sm = (isset($sitemap) && is_array($sitemap)) ? $sitemap : \qbcms\Core\Sitemap::
                 <span class="status-label">站点地址</span>
                 <span class="status-value">
                     <?php echo e($sm['base']); ?>
-                    <span style="font-size:12px;color:#999;">
+                    <span style="font-size:12px;color:var(--admin-text-muted);">
                         （<?php echo $sm['source'] === 'setting' ? '取后台「网站地址」设置' : '当前访问域名'; ?>）
                     </span>
                 </span>
@@ -175,21 +175,20 @@ $sm = (isset($sitemap) && is_array($sitemap)) ? $sitemap : \qbcms\Core\Sitemap::
 <style>
 .status-grid { display: flex; gap: 40px; flex-wrap: wrap; }
 .status-item { display: flex; flex-direction: column; gap: 4px; }
-.status-label { font-size: 13px; color: #999; }
-.status-value { font-size: 16px; font-weight: 500; color: #333; }
+.status-label { font-size: 13px; color: var(--admin-text-muted); }
+.status-value { font-size: 16px; font-weight: 500; color: var(--admin-text); }
 .status-value.on  { color: #52c41a; }
-.status-value.off { color: #999; }
-.status-value a { color: #4A6CF7; text-decoration: none; }
+.status-value.off { color: var(--admin-text-muted); }
+.status-value a { color: var(--admin-primary); text-decoration: none; }
 .status-value a:hover { text-decoration: underline; }
 .action-row { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
 .inline-form { display: inline-block; }
-.hint { font-size: 12px; color: #999; margin-top: 8px; }
+.hint { font-size: 12px; color: var(--admin-text-muted); margin-top: 8px; }
 .dir-list { list-style: none; padding: 0; margin: 0; }
-.dir-list li { font-size: 13px; color: #555; padding: 4px 0; }
-.dir-list code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-size: 12px; }
+.dir-list li { font-size: 13px; color: var(--admin-text-secondary); padding: 4px 0; }
+.dir-list code { background: var(--admin-surface-alt); padding: 2px 6px; border-radius: 3px; font-size: 12px; }
 .alert { padding: 12px 16px; border-radius: 4px; margin-bottom: 16px; font-size: 14px; }
-.alert-success { background: #f0fff0; border: 1px solid #b7eb8f; color: #389e0d; }
+.alert-success { background: var(--admin-success-bg); border: 1px solid #b7eb8f; color: #389e0d; }
 .alert-warning { background: #fffbe6; border: 1px solid #ffe58f; color: #d48806; }
-.alert-error   { background: #fff2f0; border: 1px solid #ffccc7; color: #cf1322; }
-.alert-info    { background: #e6f7ff; border: 1px solid #91d5ff; color: #1890ff; }
+.alert-info    { background: var(--admin-info-bg); border: 1px solid #91d5ff; color: #1890ff; }
 </style>

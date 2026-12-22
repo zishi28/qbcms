@@ -60,7 +60,7 @@ $typeOn = $typeRow && !empty($typeRow['enabled']);
 <?php if (empty($types)): ?>
 <div class="panel">
     <div class="panel-body">
-        <p style="padding:24px;color:#999;">还没有任何业务类型。请先到「业务配置」创建业务类型，再回来配置办理环节。</p>
+        <p style="padding:24px;color:var(--admin-text-muted);">还没有任何业务类型。请先到「业务配置」创建业务类型，再回来配置办理环节。</p>
     </div>
 </div>
 <?php else: ?>
@@ -69,7 +69,7 @@ $typeOn = $typeRow && !empty($typeRow['enabled']);
         <input type="hidden" name="c" value="StageDef">
         <input type="hidden" name="a" value="index">
         <label style="font-size:13px;color:#475569;">业务类型</label>
-        <select name="biz_type" onchange="this.form.submit()" style="padding:6px 10px;border:1px solid #dcdfe6;border-radius:4px;font-size:13px;min-width:260px;">
+        <select name="biz_type" onchange="this.form.submit()" style="padding:6px 10px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);font-size:13px;min-width:260px;">
             <?php foreach ($types as $k => $v): ?>
             <?php $cnt = isset($typeEnabled[$k]) ? (int)$typeEnabled[$k] : 0; ?>
             <option value="<?php echo e($k); ?>"<?php echo $k === $bizType ? ' selected' : ''; ?>>
@@ -80,7 +80,7 @@ $typeOn = $typeRow && !empty($typeRow['enabled']);
         <?php if (!$typeOn): ?>
         <span class="badge badge-muted">该业务类型已停用，前台无入口</span>
         <?php endif; ?>
-        <span style="font-size:12px;color:#94a3b8;">共 <?php echo $total; ?> 个环节，其中启用 <?php echo $enabled; ?> 个</span>
+        <span style="font-size:12px;color:var(--admin-text-muted);">共 <?php echo $total; ?> 个环节，其中启用 <?php echo $enabled; ?> 个</span>
     </form>
 </div>
 
@@ -100,7 +100,7 @@ $typeOn = $typeRow && !empty($typeRow['enabled']);
         <form method="post" action="<?php echo admin_url('StageDef', 'copy'); ?>" style="display:flex;gap:8px;align-items:center;">
             <?php echo csrf_field(); ?>
             <input type="hidden" name="to" value="<?php echo e($bizType); ?>">
-            <select name="from" style="padding:5px 8px;border:1px solid #dcdfe6;border-radius:4px;font-size:13px;">
+            <select name="from" style="padding:5px 8px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);font-size:13px;">
                 <?php foreach ($copySources as $k => $v): ?>
                 <option value="<?php echo e($k); ?>"><?php echo e($v); ?></option>
                 <?php endforeach; ?>
@@ -114,7 +114,7 @@ $typeOn = $typeRow && !empty($typeRow['enabled']);
         <div style="padding:24px;">
             <p style="color:#b45309;margin-bottom:10px;"><strong>当前业务类型还没有配置任何环节。</strong>
                 没有环节时，会员提交业务后不会生成办理进度，后台也看不到环节流转。</p>
-            <p style="color:#64748b;font-size:13px;line-height:1.8;">
+            <p style="color:var(--admin-text-secondary);font-size:13px;line-height:1.8;">
                 两种补齐方式：1）点右上角「+ 新增环节」逐个建；2）<?php echo !empty($copySources) ? '用上方下拉选择已配置的业务类型，一键复制其环节。' : '先到已配置环节的业务类型，在列表顶部复制过来。'; ?>
             </p>
         </div>
@@ -147,7 +147,7 @@ $typeOn = $typeRow && !empty($typeRow['enabled']);
                 <tr>
                     <td><strong><?php echo (int)$r['seq']; ?></strong></td>
                     <td><?php echo e($r['name']); ?></td>
-                    <td><code style="font-size:12px;color:#4A6CF7;background:#f0f4ff;padding:2px 6px;border-radius:4px;"><?php echo e($r['stage_key']); ?></code></td>
+                    <td><code style="font-size:12px;color:var(--admin-primary);background:#f0f4ff;padding:2px 6px;border-radius:var(--admin-radius);"><?php echo e($r['stage_key']); ?></code></td>
                     <td><?php echo (int)$r['need_material'] === 1 ? '<span class="badge badge-success">需要</span>' : '<span class="badge badge-muted">不需要</span>'; ?></td>
                     <td><?php echo (int)$r['allow_rollback'] === 1 ? '<span class="badge badge-success">允许</span>' : '<span class="badge badge-muted">禁止</span>'; ?></td>
                     <td><?php echo (int)$r['allow_skip'] === 1 ? '<span class="badge badge-success">允许</span>' : '<span class="badge badge-muted">禁止</span>'; ?></td>
@@ -157,7 +157,7 @@ $typeOn = $typeRow && !empty($typeRow['enabled']);
                         <?php if ($usedN > 0): ?>
                         <span class="badge badge-warn"><?php echo $usedN; ?> 条业务</span>
                         <?php else: ?>
-                        <span style="color:#999;font-size:12px;">未使用</span>
+                        <span style="color:var(--admin-text-muted);font-size:12px;">未使用</span>
                         <?php endif; ?>
                     </td>
                     <td>
@@ -216,7 +216,7 @@ $typeOn = $typeRow && !empty($typeRow['enabled']);
             <?php echo csrf_field(); ?>
             <input type="hidden" name="to" value="<?php echo e($bizType); ?>">
             <span style="font-size:13px;color:#475569;">把</span>
-            <select name="from" style="padding:6px 10px;border:1px solid #dcdfe6;border-radius:4px;font-size:13px;">
+            <select name="from" style="padding:6px 10px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);font-size:13px;">
                 <?php foreach ($copySources as $k => $v): ?>
                 <option value="<?php echo e($k); ?>"><?php echo e($v); ?>（<?php echo e($k); ?>）</option>
                 <?php endforeach; ?>
@@ -231,34 +231,25 @@ $typeOn = $typeRow && !empty($typeRow['enabled']);
 
 <style>
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-.page-header h2 { font-size: 20px; color: #333; margin-bottom: 4px; }
-.page-header .page-desc { font-size: 13px; color: #999; max-width: 760px; line-height: 1.7; }
+.page-header .page-desc { font-size: 13px; color: var(--admin-text-muted); max-width: 760px; line-height: 1.7; }
 .page-header-right { display: flex; align-items: center; }
 
-.btn-primary { display: inline-block; padding: 8px 16px; font-size: 14px; border-radius: 4px; text-decoration: none; background: #4A6CF7; color: #fff; }
-.btn-primary:hover { background: #3b5de7; }
-.btn-mini, .btn-danger-mini { display: inline-block; padding: 3px 10px; font-size: 12px; border-radius: 3px; border: 1px solid #ddd; color: #555; background: #fff; text-decoration: none; cursor: pointer; margin-right: 4px; }
-.btn-mini:hover { border-color: #4A6CF7; color: #4A6CF7; }
-.btn-danger-mini { color: #e74c3c; border-color: #f5c6c2; }
+.btn-primary { display: inline-block; padding: 8px 16px; font-size: 14px; border-radius: 4px; text-decoration: none; background: var(--admin-primary); color: var(--admin-surface); }
+.btn-mini, .btn-danger-mini { display: inline-block; padding: 3px 10px; font-size: 12px; border-radius: 3px; border: 1px solid var(--admin-border-light); color: var(--admin-text-secondary); background: var(--admin-surface); text-decoration: none; cursor: pointer; margin-right: 4px; }
+.btn-mini:hover { border-color: var(--admin-primary); color: var(--admin-primary); }
 .btn-danger-mini:hover { background: #fdecea; color: #c0392b; }
 
 .alert { padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-size: 14px; }
-.alert-success { background: #f0fff0; border: 1px solid #b7eb8f; color: #389e0d; }
-.alert-error { background: #fff2f0; border: 1px solid #ffccc7; color: #cf1322; }
+.alert-success { background: var(--admin-success-bg); border: 1px solid #b7eb8f; color: #389e0d; }
 
-.panel { background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
-.panel-header { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
-.panel-header h3 { font-size: 15px; color: #333; font-weight: 500; }
-.panel-body { padding: 0; overflow-x: auto; }
+.panel { background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
+.panel-header h3 { font-size: 15px; color: var(--admin-text); font-weight: 500; }
 
 .data-table { width: 100%; border-collapse: collapse; }
-.data-table th { background: #fafafa; padding: 10px 12px; text-align: left; font-size: 13px; color: #666; font-weight: 500; border-bottom: 1px solid #e8e8e8; white-space: nowrap; }
-.data-table td { padding: 10px 12px; font-size: 14px; color: #333; border-bottom: 1px solid #f0f0f0; }
+.data-table th { background: var(--admin-surface-alt); padding: 10px 12px; text-align: left; font-size: 13px; color: var(--admin-text-secondary); font-weight: 500; border-bottom: 1px solid var(--admin-border); white-space: nowrap; }
 .data-table tbody tr:hover { background: #f7f9fc; }
-.td-actions { white-space: nowrap; }
 
-.badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; line-height: 1.6; background: #f5f5f5; color: #666; }
-.badge-success { background: #f0fff0; color: #52c41a; }
-.badge-muted { background: #f5f5f5; color: #999; }
+.badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; line-height: 1.6; background: var(--admin-surface-alt); color: var(--admin-text-secondary); }
+.badge-success { background: var(--admin-success-bg); color: #52c41a; }
 .badge-warn { background: #fff7e6; color: #d46b08; }
 </style>

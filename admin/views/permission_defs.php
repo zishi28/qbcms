@@ -23,9 +23,9 @@
     </div>
     <div class="page-header-right">
         <a href="<?php echo admin_url('Permission', 'index', ['scope' => 'admin']); ?>"
-           class="btn-plain" style="<?php echo $scope === 'admin' ? 'border-color:#4A6CF7;color:#4A6CF7;' : ''; ?>">后台权限</a>
+           class="btn-plain" style="<?php echo $scope === 'admin' ? 'border-color:var(--admin-primary);color:var(--admin-primary);' : ''; ?>">后台权限</a>
         <a href="<?php echo admin_url('Permission', 'index', ['scope' => 'member']); ?>"
-           class="btn-plain" style="<?php echo $scope === 'member' ? 'border-color:#4A6CF7;color:#4A6CF7;' : ''; ?>">会员权限</a>
+           class="btn-plain" style="<?php echo $scope === 'member' ? 'border-color:var(--admin-primary);color:var(--admin-primary);' : ''; ?>">会员权限</a>
     </div>
 </div>
 

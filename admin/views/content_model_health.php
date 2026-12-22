@@ -60,10 +60,10 @@ $okMsg    = input('msg', '', 'get');
             <input type="hidden" name="model" value="<?php echo e($name); ?>">
             <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
                 <?php foreach ($r['ghost'] as $col => $meta): ?>
-                <label style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid #e5e7eb;border-radius:8px;background:#fafafa;font-size:13px;">
+                <label style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid #e5e7eb;border-radius:8px;background:var(--admin-surface-alt);font-size:13px;">
                     <input type="checkbox" name="columns[]" value="<?php echo e($col); ?>" checked>
                     <span><?php echo e($col); ?></span>
-                    <span style="color:#999;"><?php echo e($meta['type']); ?></span>
+                    <span style="color:var(--admin-text-muted);"><?php echo e($meta['type']); ?></span>
                 </label>
                 <?php endforeach; ?>
             </div>
