@@ -38,7 +38,7 @@ if (!function_exists('attachment_biz_page_url')) {
         <p class="page-desc">按业务归档：一笔业务一份打包（申请材料 + 全部环节资料），展开可查看资料明细与会员可见性。</p>
     </div>
     <div class="page-header-right">
-        <a href="<?php echo admin_url('Attachment', 'export'); ?>" class="btn" style="background:#1a73e8;text-decoration:none;">导出 CSV 清单</a>
+        <a href="<?php echo admin_url('Attachment', 'export'); ?>" class="btn" style="background:#1a73e8;text-decoration:none;" title="一份附件一行，含来源、可见性、产生人与该环节的办理意见">导出 CSV 清单</a>
     </div>
 </div>
 

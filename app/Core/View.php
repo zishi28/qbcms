@@ -104,6 +104,18 @@ class View
     }
 
     /**
+     * 指定本次渲染的主题名（用于后台按已校验绝对路径预览指定主题模板）
+     * 仅接受合法目录名且真实存在，避免路径穿越。
+     */
+    public function setTemplateName($name)
+    {
+        $name = (string)$name;
+        if (preg_match('/^[A-Za-z0-9_-]+$/', $name) && is_dir($this->templateDir . '/' . $name)) {
+            $this->templateName = $name;
+        }
+    }
+
+    /**
      * 注册自定义标签
      * @param string   $name     标签名（不含 qbcms: 前缀）
      * @param callable $callback 回调 function($content, $attrs, $data)
@@ -565,7 +577,9 @@ class View
      *
      * 查找链：当前主题 → 会员公共模板（member/*）→ 插件自带模板 → default 主题兜底
      */
-    public function render($template, $data = []) {
+    public function render($template, $data = [], $options = []) {
+        $forceFile   = isset($options['file']) ? (string)$options['file'] : '';
+        $bypassCache = !empty($options['bypass_cache']);
         // 支持子目录路径：如 'member/login' → template/default/member/login.html
         // 同时向后兼容旧式下划线命名：如 'member_login' → template/default/member_login.html
         // 插件模板：'album/album_index' 或显式 '@album/album_index' → app/plugins/album/templates/album_index.html
@@ -593,11 +607,13 @@ class View
         $lookupPaths[] = $this->templateDir . '/default/' . $template . '.html';
         $lookupPaths[] = $this->templateDir . '/default/' . str_replace('/', '_', $template) . '.html';
 
-        $file = '';
-        foreach ($lookupPaths as $candidate) {
-            if (file_exists($candidate)) {
-                $file = $candidate;
-                break;
+        $file = $forceFile;
+        if ($file === '') {
+            foreach ($lookupPaths as $candidate) {
+                if (file_exists($candidate)) {
+                    $file = $candidate;
+                    break;
+                }
             }
         }
         if ($file === '') {
@@ -651,7 +667,7 @@ if (!isset($data['nav_search_form'])) {
 
         // 模板缓存（仅 HTML 渲染结果）：键 = md5(模板+mtime+数据序列化)+页码
         $page = max(1, (int)input('page', 1, 'get'));
-        $useCache = site_config('tpl_cache', '0') === '1';
+        $useCache = !$bypassCache && site_config('tpl_cache', '1') === '1';
         $cacheKey = '';
         if ($useCache) {
             $cacheKey = md5($file . filemtime($file) . json_encode($data)) . '_page_' . $page;

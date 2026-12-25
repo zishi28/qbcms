@@ -1581,7 +1581,7 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
                         <div class="checkbox-group">
                             <label>
                                 <input type="checkbox" name="tpl_cache" value="1"
-                                       <?php echo ($settings['tpl_cache'] ?? '0') === '1' ? 'checked' : ''; ?>>
+                                       <?php echo ($settings['tpl_cache'] ?? '1') === '1' ? 'checked' : ''; ?>>
                                 开启（模板解析结果将缓存到文件，提升页面加载速度；修改模板后自动失效）
                             </label>
                         </div>
@@ -1652,7 +1652,7 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
                         <div class="checkbox-group">
                             <label>
                                 <input type="checkbox" name="comment_audit" value="1"
-                                       <?php echo ($settings['comment_audit'] ?? '0') === '1' ? 'checked' : ''; ?>>
+                                       <?php echo ($settings['comment_audit'] ?? '1') === '1' ? 'checked' : ''; ?>>
                                 开启（评论提交后需管理员审核才显示）
                             </label>
                         </div>
@@ -1662,7 +1662,7 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
                         <div class="checkbox-group">
                             <label>
                                 <input type="checkbox" name="guestbook_audit" value="1"
-                                       <?php echo ($settings['guestbook_audit'] ?? '0') === '1' ? 'checked' : ''; ?>>
+                                       <?php echo ($settings['guestbook_audit'] ?? '1') === '1' ? 'checked' : ''; ?>>
                                 开启（留言提交后需管理员审核才显示）
                             </label>
                         </div>

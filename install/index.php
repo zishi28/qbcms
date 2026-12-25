@@ -242,6 +242,7 @@ member_read INTEGER NOT NULL DEFAULT 0,
             link_type TEXT NOT NULL DEFAULT 'default',
             link_url TEXT NOT NULL DEFAULT '',
             link_target INTEGER NOT NULL DEFAULT 0,
+            carry_type VARCHAR(16) NOT NULL DEFAULT 'list',
             create_time INTEGER DEFAULT 0
         )";
 
@@ -269,7 +270,8 @@ member_read INTEGER NOT NULL DEFAULT 0,
             member_only INTEGER DEFAULT 0,
             is_recommend INTEGER DEFAULT 0,
             is_top INTEGER DEFAULT 0,
-            alias TEXT NULL
+            alias TEXT NULL,
+            member_roles TEXT NOT NULL DEFAULT ''
         )";
 
         // v1.12.0：文章别名唯一索引（NULL 可多行共存；归一化后的值由服务层写入）
@@ -903,6 +905,7 @@ $sqls['model_fields_ukey'] = "CREATE UNIQUE INDEX IF NOT EXISTS {$prefix}model_f
             `link_type` VARCHAR(20) NOT NULL DEFAULT 'default',
             `link_url` VARCHAR(255) NOT NULL DEFAULT '',
             `link_target` TINYINT NOT NULL DEFAULT 0,
+            `carry_type` VARCHAR(16) NOT NULL DEFAULT 'list',
             `create_time` INT UNSIGNED DEFAULT 0,
             INDEX (`parent_id`),
             INDEX (`status`)
@@ -933,6 +936,7 @@ $sqls['model_fields_ukey'] = "CREATE UNIQUE INDEX IF NOT EXISTS {$prefix}model_f
             `is_recommend` TINYINT DEFAULT 0,
             `is_top` TINYINT DEFAULT 0,
             `alias` VARCHAR(80) NULL DEFAULT NULL,
+            `member_roles` VARCHAR(200) NOT NULL DEFAULT '',
             INDEX (`category_id`),
             INDEX (`topic_id`),
             INDEX (`status`),
@@ -1610,7 +1614,7 @@ define(\'SITE_URL\', \'\');
 define(\'CORE_PATH\', APP_PATH . \'/Core\');
 
 // 当前版本号（语义化版本：主版本.次版本.修订号）
-define(\'QBCMS_VERSION\', \'1.13.0\');
+define(\'QBCMS_VERSION\', \'1.14.0\');
 
 // ===== URL 伪静态配置 =====
 // 开启后，url() 等函数生成伪静态格式（需在 IIS/Apache/Nginx 配置对应 Rewrite 规则）
@@ -1739,6 +1743,9 @@ if ($action === 'install') {
     $schemaUpgraded = false;
     if (qbcms_up_table_exists($pdo, $dbType, $dbPrefix . 'articles')) {
         $upgradeReport = qbcms_upgrade_schema_1_12_0($pdo, $dbPrefix, $dbType);
+        $report14 = qbcms_upgrade_schema_1_14_0($pdo, $dbPrefix, $dbType);
+        $upgradeReport['actions'] = array_merge($upgradeReport['actions'], $report14['actions']);
+        $upgradeReport['errors']  = array_merge($upgradeReport['errors'], $report14['errors']);
         $schemaUpgraded = true;
         $schemaUpgradeFailed = !empty($upgradeReport['errors']);
         if ($schemaUpgradeFailed) {
@@ -1798,6 +1805,9 @@ if (!$hasExistingData) {
         'breadcrumb_show_title' => '1', // 文章面包屑默认显示当前标题
         'breadcrumb_title_max' => '30', // 可见标题默认最多 30 字；0=不截断，JSON-LD 始终完整
         'article_alias_enabled' => '0', // v1.12.0 文章别名单开关：默认关闭，旧站缺省按关闭运行
+        'tpl_cache'             => '1', // v1.14.0 模板缓存：新装默认开启，可随时在后台关闭
+        'comment_audit'         => '1', // v1.14.0 评论审核：新装默认开启，防止违规内容直出
+        'guestbook_audit'       => '1', // v1.14.0 留言审核：新装默认开启，防止违规内容直出
         'captcha_admin_login'   => '1', // 后台登录验证码
         'captcha_member_login'  => '1', // 会员登录验证码
         'captcha_comment'       => '1', // 评论验证码

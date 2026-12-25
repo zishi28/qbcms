@@ -22,6 +22,14 @@ $movedRaw = input('moved', '', 'get');
 $skippedCount = (int)input('skipped', 0, 'get');
 $aliasSchemaWarn = (int)input('alias_schema', 0, 'get');
 
+// v1.14.0 条目 27：有效阅读权限徽标（栏目已设「仅会员可读」时显示「栏目会员」）
+$afCatReadMap = [];
+foreach ((array)(isset($tree) ? $tree : []) as $afCat) {
+    if (is_array($afCat) && isset($afCat['id'])) {
+        $afCatReadMap[(int)$afCat['id']] = !empty($afCat['member_read']);
+    }
+}
+
 if (!function_exists('article_page_url')) {
     function article_page_url($page, $cid, $keyword, $pageSize = 0, $topicId = 0) {
         $params = ['page' => $page];
@@ -183,7 +191,8 @@ if (!function_exists('status_text')) {
             <select name="target_cid" id="batchMoveTarget" class="form-select-inline cat-tree-select" style="padding:5px 10px;font-size:13px;">
                 <option value="">移动到栏目…</option>
                 <?php foreach ($tree as $cat): ?>
-                <option value="<?php echo (int)$cat['id']; ?>" data-name="<?php echo e($cat['name']); ?>"><?php echo e($cat['level_prefix'] . $cat['name'] . ((isset($cat['is_visible']) && (int)$cat['is_visible'] !== 1) ? '（导航隐藏）' : '')); ?></option>
+                <?php $isChannel = !category_accepts_content($cat); ?>
+                <option value="<?php echo (int)$cat['id']; ?>" data-name="<?php echo e($cat['name']); ?>"<?php echo $isChannel ? ' disabled' : ''; ?>><?php echo e($cat['level_prefix'] . $cat['name'] . ((isset($cat['is_visible']) && (int)$cat['is_visible'] !== 1) ? '（导航隐藏）' : '') . ($isChannel ? '（频道型）' : '')); ?></option>
                 <?php endforeach; ?>
             </select>
             <button type="submit" class="btn-batch btn-batch-move">批量移动</button>
@@ -231,6 +240,8 @@ if (!function_exists('status_text')) {
                         <a href="<?php echo article_url($row['id']); ?>" target="_blank"><?php echo e($row['title']); ?></a>
                         <?php if (!empty($row['member_only'])): ?>
                         <span class="badge badge-member">会员</span>
+                        <?php elseif (!empty($afCatReadMap[(int)($row['category_id'] ?? 0)])): ?>
+                        <span class="badge badge-member">栏目会员</span>
                         <?php endif; ?>
                     </td>
                     <td><?php echo e($row['category_name'] ?: '-'); ?></td>

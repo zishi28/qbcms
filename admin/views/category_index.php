@@ -107,6 +107,7 @@ $contentCounts = isset($contentCounts) ? $contentCounts : [];
                     <td style="text-align: center;"><?php echo (int)$cat['sort_order']; ?></td>
                     <td>
                         <?php echo category_tree_node_html($cat, true); ?>
+                        <?php if (!category_accepts_content($cat)): ?><span class="badge badge-info" style="margin-left:6px;">频道型</span><?php endif; ?>
                     </td>
                         <td>
                             <?php

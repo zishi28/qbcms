@@ -245,6 +245,13 @@ class BusinessTradeController extends Controller
             ? $model->void($id, $this->adminId(), $note)
             : $model->restore($id, $this->adminId(), $note);
         if (!empty($res['ok'])) {
+            // 收款门槛告警：作废应收属资金事实回退，不自动回退已完成环节，但留痕待人工复核
+            if ($mode === 'void') {
+                \qbcms\Core\StageService::paymentGateAlert(
+                    (int)($res['row']['business_id'] ?? 0),
+                    '交易记录 #' . $id . ' 应收已作废；已完成环节不会自动回退，请人工复核办理进度。'
+                );
+            }
             redirect(admin_url('BusinessTrade') . '&pay_changed=1');
             return;
         }
@@ -278,6 +285,11 @@ class BusinessTradeController extends Controller
         }
         $res = (new TradeModel())->refund($id, $this->adminId(), $note);
         if (!empty($res['ok'])) {
+            // 收款门槛告警：退款后资金事实回退，已完成环节不自动回退，留痕待人工复核
+            \qbcms\Core\StageService::paymentGateAlert(
+                (int)($res['row']['business_id'] ?? 0),
+                '交易记录 #' . $id . ' 已登记退款；已完成环节不会自动回退，请人工复核办理进度。'
+            );
             $flag = (isset($res['reason']) && $res['reason'] === 'already_refunded') ? '&already=1' : '';
             redirect(admin_url('BusinessTrade') . '&refunded=1' . $flag);
             return;

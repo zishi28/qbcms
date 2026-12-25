@@ -162,13 +162,13 @@ class ArticleController extends Controller
         }
 
         // ===== 会员专属文章权限控制：非会员不返回正文（防源码泄露） =====
-        // 生效域有两层，取并集：记录级 member_only（单篇）与栏目级 member_read（整栏目）。
+        // v1.14.0 口径：栏目已设 member_read=1 → 文章遵从栏目（不继承父栏目）；
+        // 栏目未设 → 文章按 member_only + member_roles 自行判定（空名单 = 任意登录会员）。
         // 栏目级只限制详情正文，列表、搜索、标签与站点地图的收录口径不变（仍照常展示）。
-        // 受限且未登录时物理截断 content 字段，确保正文不出现在 HTML 源码中；
+        // 受限时物理截断 content 字段，确保正文不出现在 HTML 源码中；
         // 模板层据标志显示登录提示，JS 端另有 Api::articleContent 做二次权限校验（动态注入）。
         $memberRestricted = false;
-        // 受限判定与 Api::articleContent 同口径：记录级 member_only 恒生效，
-        // 栏目层按「开关 + 人群（角色白名单）」判定（任一层受限即受限）。
+        // 受限判定与 Api::articleContent 同口径；回写有效值供模板 data-member-only 与前端闸门使用。
         $memberOnly       = ContentCapabilities::articleRestricted($article, $category) ? 1 : 0;
         // 回写有效值：模板 data-member-only 与前端二次校验闸门据此判断
         $article['member_only'] = $memberOnly;
@@ -479,7 +479,7 @@ class ArticleController extends Controller
 
         $result = $this->handleComment($targetId, $target, $target === 'model' ? $name : '');
         if ($result === true) {
-            $audit = site_config('comment_audit', '0');
+            $audit = site_config('comment_audit', '1');
             $msg = ($audit === '1' || $audit === 1) ? '评论已提交，审核通过后显示' : '评论发表成功！';
             $this->json(['success' => true, 'message' => $msg]);
         }

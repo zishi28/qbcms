@@ -10,6 +10,34 @@ class ArticleModel extends Model
 {
     protected $table = 'articles';
 
+    private $columnCache = [];
+
+    /**
+     * 检测字段是否存在（用于兼容旧版本数据库未升级的场景）
+     *
+     * v1.14.0 修复：文章保存路径调用 hasColumn('member_roles') 做灰度写入，
+     * 但模型上原先没有该方法（只有 CategoryModel / PageModel 有），
+     * 导致保存文章时 Call to undefined method -> 500 空白页。
+     * 与 CategoryModel::hasColumn() 同实现：试查一列即缓存结果。
+     *
+     * @param string $name 字段名
+     * @return bool
+     */
+    public function hasColumn($name) {
+        if (!preg_match('/^[a-zA-Z0-9_]+$/', (string)$name)) {
+            return false;
+        }
+        if (!isset($this->columnCache[$name])) {
+            try {
+                $this->db->fetch("SELECT {$name} FROM " . $this->getTable() . " LIMIT 1", []);
+                $this->columnCache[$name] = true;
+            } catch (\PDOException $e) {
+                $this->columnCache[$name] = false;
+            }
+        }
+        return $this->columnCache[$name];
+    }
+
     /**
 * 获取文章列表（带栏目名）
      * @param int $page 当前页

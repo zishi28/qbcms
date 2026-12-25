@@ -584,7 +584,12 @@ if (!isset($adminThemeOptions[$adminTheme])) {
             <?php endforeach; ?>
         </div>
         <div class="sidebar-footer">
+            <?php // v1.14.0：版本号直达系统更新页，方便随时检测更新；无 update 权限时保持纯文本 ?>
+            <?php if ($hasPerm('update')): ?>
+            <a class="version" href="<?php echo admin_url('Update', 'index'); ?>" title="前往系统更新，检查新版本">QBCMS v<?php echo defined('QBCMS_VERSION') ? QBCMS_VERSION : '1.0.0'; ?></a>
+            <?php else: ?>
             <span class="version">QBCMS v<?php echo defined('QBCMS_VERSION') ? QBCMS_VERSION : '1.0.0'; ?></span>
+            <?php endif; ?>
             <?php
             // 新版本提示：读取缓存的检测结果（不联网），有更新时在版本号旁显示红色“新”标记
             $hasNewVersion = false;

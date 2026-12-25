@@ -1085,6 +1085,18 @@ class ContentModelController extends Controller
             redirect($backUrl . '&error=' . urlencode('所选栏目不属于当前模型'));
             return;
         }
+        // 频道型栏目不可承载新内容：仅新建或栏目变化时校验，历史内容栏目未变仍可编辑
+        if (!category_accepts_content($catRow)) {
+            $oldCid = 0;
+            if ($id > 0) {
+                $oldRow = $model->findById($id, 'id,category_id');
+                $oldCid = is_array($oldRow) ? (int)($oldRow['category_id'] ?? 0) : 0;
+            }
+            if ($id <= 0 || $oldCid !== $categoryId) {
+                redirect($backUrl . '&error=' . urlencode('该栏目为频道型，只聚合子栏目，不可直接写入内容'));
+                return;
+            }
+        }
         $data['category_id'] = $categoryId;
 
         // 字段级校验：与业务表单共用 FieldRules 的类型词表，补邮箱/链接/整数/日期/JSON/长度/唯一

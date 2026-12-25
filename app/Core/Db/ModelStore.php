@@ -159,6 +159,16 @@ class ModelStore
             $this->schemaErrors[] = '业务域表结构补齐失败：' . $e->getMessage();
             error_log('[QBCMS ModelStore] BusinessSchema::ensure failed: ' . $e->getMessage());
         }
+        // v1.14.0 收款门槛：环节定义表已存在时幂等补 pay_gate 列（不主动建表/播种子）
+        try {
+            $_ddl = $this->ddl();
+            if ($_ddl->hasTable(\qbcms\Core\Db\StageSchema::TABLE)) {
+                $_ddl->addColumn(\qbcms\Core\Db\StageSchema::TABLE, 'pay_gate',
+                    ['type' => 'int', 'nullable' => false, 'default' => 0]);
+            }
+        } catch (\Throwable $e) {
+            $this->schemaErrors[] = '环节定义表补列失败：' . $e->getMessage();
+        }
         // 核心内容表二级索引：articles / categories 的高频查询路径（幂等，失败不阻断启动）
         $this->ensureCoreIndexes();
         // v1.11.0：上传类型默认值迁移（仅当站点仍是旧版默认时，幂等且不覆盖自定义）

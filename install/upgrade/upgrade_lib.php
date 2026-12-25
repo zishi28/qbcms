@@ -200,3 +200,102 @@ function qbcms_upgrade_schema_1_12_0(PDO $pdo, $prefix, $dbType)
     }
     return $report;
 }
+
+/**
+ * 执行 1.14.0 结构升级（栏目承载类型 + 文章角色白名单）
+ *
+ * 只做幂等补列，不改写、不清空既有数据：
+ *   - categories.carry_type VARCHAR(16) NOT NULL DEFAULT 'list'（默认列表型，老站零回归）
+ *   - articles.member_roles VARCHAR(200)/TEXT NOT NULL DEFAULT ''（空 = 任意登录会员）
+ *
+ * 支持 SQLite / MySQL；每一步先查存在性再执行，重复调用安全。
+ */
+function qbcms_upgrade_schema_1_14_0(PDO $pdo, $prefix, $dbType)
+{
+    $report = ['ok' => true, 'actions' => [], 'errors' => []];
+    $dbType = $dbType === 'mysql' ? 'mysql' : 'sqlite';
+    $prefix = (string)$prefix;
+    if ($prefix !== '') {
+        qbcms_up_ident($prefix, '表前缀');
+    }
+    $categories = $prefix . 'categories';
+    $articles   = $prefix . 'articles';
+
+    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+
+    if (!qbcms_up_table_exists($pdo, $dbType, $categories)
+        || !qbcms_up_table_exists($pdo, $dbType, $articles)) {
+        $report['ok'] = false;
+        $report['errors'][] = '未找到 categories 或 articles 表，按全新安装处理';
+        return $report;
+    }
+
+    // 1) categories.carry_type
+    try {
+        if (qbcms_up_column_exists($pdo, $dbType, $categories, 'carry_type')) {
+            $report['actions'][] = 'categories.carry_type 已存在，跳过';
+        } else {
+            $sql = $dbType === 'sqlite'
+                ? 'ALTER TABLE ' . $categories . " ADD COLUMN carry_type VARCHAR(16) NOT NULL DEFAULT 'list'"
+                : 'ALTER TABLE `' . $categories . "` ADD COLUMN `carry_type` VARCHAR(16) NOT NULL DEFAULT 'list'";
+            $pdo->exec($sql);
+            $report['actions'][] = 'added categories.carry_type';
+        }
+    } catch (Throwable $e) {
+        $report['errors'][] = 'categories.carry_type：' . $e->getMessage();
+    }
+
+    // 2) articles.member_roles
+    try {
+        if (qbcms_up_column_exists($pdo, $dbType, $articles, 'member_roles')) {
+            $report['actions'][] = 'articles.member_roles 已存在，跳过';
+        } else {
+            $sql = $dbType === 'sqlite'
+                ? 'ALTER TABLE ' . $articles . " ADD COLUMN member_roles TEXT NOT NULL DEFAULT ''"
+                : 'ALTER TABLE `' . $articles . "` ADD COLUMN `member_roles` VARCHAR(200) NOT NULL DEFAULT ''";
+            $pdo->exec($sql);
+            $report['actions'][] = 'added articles.member_roles';
+        }
+    } catch (Throwable $e) {
+        $report['errors'][] = 'articles.member_roles：' . $e->getMessage();
+    }
+
+    // 3) 业务基线收款门槛：stage_def.pay_gate 与 business_trade 的资金事实标记
+    //    两张表都由运行期自愈创建，全新站点可能尚未建表，缺表只跳过、不判失败。
+    $extra = [
+        'stage_def' => [
+            'pay_gate' => ['sqlite' => 'INTEGER NOT NULL DEFAULT 0', 'mysql' => 'INT NOT NULL DEFAULT 0'],
+        ],
+        'business_trade' => [
+            'pay_source'       => ['sqlite' => "TEXT NOT NULL DEFAULT ''", 'mysql' => "VARCHAR(16) NOT NULL DEFAULT ''"],
+            'channel_trade_no' => ['sqlite' => "TEXT NOT NULL DEFAULT ''", 'mysql' => "VARCHAR(64) NOT NULL DEFAULT ''"],
+        ],
+    ];
+    foreach ($extra as $short => $cols) {
+        $table = $prefix . $short;
+        if (!qbcms_up_table_exists($pdo, $dbType, $table)) {
+            $report['actions'][] = $table . ' 表不存在，跳过（业务基线未启用）';
+            continue;
+        }
+        foreach ($cols as $col => $defs) {
+            try {
+                if (qbcms_up_column_exists($pdo, $dbType, $table, $col)) {
+                    $report['actions'][] = $table . '.' . $col . ' 已存在，跳过';
+                } else {
+                    $sql = $dbType === 'sqlite'
+                        ? 'ALTER TABLE ' . $table . ' ADD COLUMN ' . $col . ' ' . $defs['sqlite']
+                        : 'ALTER TABLE `' . $table . '` ADD COLUMN `' . $col . '` ' . $defs['mysql'];
+                    $pdo->exec($sql);
+                    $report['actions'][] = 'added ' . $table . '.' . $col;
+                }
+            } catch (Throwable $e) {
+                $report['errors'][] = $table . '.' . $col . '：' . $e->getMessage();
+            }
+        }
+    }
+
+    if (!empty($report['errors'])) {
+        $report['ok'] = false;
+    }
+    return $report;
+}

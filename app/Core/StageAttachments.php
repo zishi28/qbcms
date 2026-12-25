@@ -24,7 +24,7 @@ class StageAttachments
      * 归一化为元数据数组
      *
      * @param string|array|null $raw 数据库原值或已解码数组
-     * @return array<int,array{path:string,visible:int,name:string,time:int,size:int}>
+     * @return array<int,array{path:string,visible:int,name:string,time:int,size:int,uploader_id:int}>
      */
     public static function normalize($raw)
     {
@@ -48,11 +48,12 @@ class StageAttachments
                     continue;
                 }
                 $list[] = [
-                    'path'    => $path,
-                    'visible' => self::VISIBLE_INTERNAL,
-                    'name'    => basename($path),
-                    'time'    => 0,
-                    'size'    => 0,
+                    'path'        => $path,
+                    'visible'     => self::VISIBLE_INTERNAL,
+                    'name'        => basename($path),
+                    'time'        => 0,
+                    'size'        => 0,
+                    'uploader_id' => 0, // 历史纯路径数据无上传者，展示时回退到环节处理人
                 ];
                 continue;
             }
@@ -60,11 +61,12 @@ class StageAttachments
                 $path = (string)$it['path'];
                 $name = isset($it['name']) ? trim((string)$it['name']) : '';
                 $list[] = [
-                    'path'    => $path,
-                    'visible' => ((int)($it['visible'] ?? 0) === self::VISIBLE_MEMBER) ? self::VISIBLE_MEMBER : self::VISIBLE_INTERNAL,
-                    'name'    => $name !== '' ? $name : basename($path),
-                    'time'    => (int)($it['time'] ?? 0),
-                    'size'    => (int)($it['size'] ?? 0),
+                    'path'        => $path,
+                    'visible'     => ((int)($it['visible'] ?? 0) === self::VISIBLE_MEMBER) ? self::VISIBLE_MEMBER : self::VISIBLE_INTERNAL,
+                    'name'        => $name !== '' ? $name : basename($path),
+                    'time'        => (int)($it['time'] ?? 0),
+                    'size'        => (int)($it['size'] ?? 0),
+                    'uploader_id' => (int)($it['uploader_id'] ?? 0),
                 ];
             }
         }
@@ -116,7 +118,7 @@ class StageAttachments
      * @param int    $time    上传时间（0=当前）
      * @return string 编码后的存储值
      */
-    public static function add($raw, $path, $visible = self::VISIBLE_INTERNAL, $origName = '', $size = 0, $time = 0)
+    public static function add($raw, $path, $visible = self::VISIBLE_INTERNAL, $origName = '', $size = 0, $time = 0, $uploaderId = 0)
     {
         $list = self::normalize($raw);
         foreach ($list as $item) {
@@ -125,11 +127,12 @@ class StageAttachments
             }
         }
         $list[] = [
-            'path'    => (string)$path,
-            'visible' => ((int)$visible === self::VISIBLE_MEMBER) ? self::VISIBLE_MEMBER : self::VISIBLE_INTERNAL,
-            'name'    => trim((string)$origName) !== '' ? trim((string)$origName) : basename((string)$path),
-            'time'    => (int)$time > 0 ? (int)$time : time(),
-            'size'    => max(0, (int)$size),
+            'path'        => (string)$path,
+            'visible'     => ((int)$visible === self::VISIBLE_MEMBER) ? self::VISIBLE_MEMBER : self::VISIBLE_INTERNAL,
+            'name'        => trim((string)$origName) !== '' ? trim((string)$origName) : basename((string)$path),
+            'time'        => (int)$time > 0 ? (int)$time : time(),
+            'size'        => max(0, (int)$size),
+            'uploader_id' => max(0, (int)$uploaderId),
         ];
         return self::encode($list);
     }

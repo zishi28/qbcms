@@ -78,6 +78,8 @@ class PaymentFlow
         }
 
         if (!$alreadyPaid) {
+            // 在线支付真实结果汇入唯一资金事实（business_trade.pay_status）
+            self::syncTradeFromOnline((array)$before, $method, $channel);
             try {
                 Log::record(
                     'payment',
@@ -96,6 +98,48 @@ class PaymentFlow
             'order' => $payModel->findByOrderNo($orderNo),
             'biz'   => $biz,
         ];
+    }
+
+    /**
+     * 在线支付结果汇入交易记录（唯一资金事实）
+     *
+     * 两种可信凭证之一：pay_notify.php 验签 + 金额核对后进入 settle()，此处把「订单已支付」
+     * 同步为「交易记录已收款」。金额不一致时拒绝自动确认并记日志，交人工核对，
+     * 避免把先付费（报名费/押金）与办理环节收费（担保费）混成一笔。
+     */
+    private static function syncTradeFromOnline(array $order, $method, array $channel)
+    {
+        if ((string)($order['scene'] ?? '') !== 'business' || (int)($order['business_id'] ?? 0) <= 0) {
+            return;
+        }
+        try {
+            $tradeModel = new \model\TradeModel();
+            $trade = $tradeModel->findByBusiness((int)$order['business_id']);
+            if (!$trade || (int)$trade['pay_status'] !== BusinessSchema::PAY_PENDING) {
+                return; // 无交易记录或已收款，不动
+            }
+            if ((int)$order['amount'] !== (int)$trade['amount']) {
+                Log::record('payment', 'trade_amount_mismatch', (int)$order['business_id'],
+                    '在线支付金额 ' . \model\PaymentModel::yuan((int)$order['amount']) . ' 元与交易应收 '
+                    . \model\TradeModel::yuan((int)$trade['amount']) . ' 元不一致，未自动确认收款，请人工核对');
+                return;
+            }
+            $res = $tradeModel->confirmPaidOnline(
+                (int)$trade['id'],
+                (string)($channel['trade_no'] ?? ''),
+                '在线支付回调自动确认（' . \model\PaymentModel::methodLabel($method) . '），订单 ' . (string)$order['order_no']
+            );
+            if (!empty($res['ok']) && (string)($res['reason'] ?? '') === '') {
+                Log::record('payment', 'trade_online_paid', (int)$trade['id'],
+                    '订单 ' . (string)$order['order_no'] . ' 的在线支付结果已汇入交易记录 #' . (int)$trade['id']);
+            }
+        } catch (\Throwable $e) {
+            try {
+                Log::record('payment', 'trade_online_failed', (int)($order['business_id'] ?? 0),
+                    '在线结果汇入交易记录失败（订单已支付，需人工核对）：' . $e->getMessage());
+            } catch (\Throwable $e2) {
+            }
+        }
     }
 
     /**
@@ -150,6 +194,17 @@ class PaymentFlow
                     } catch (\Throwable $e) {
                         // 站内信失败不影响退款落定
                     }
+                }
+                // 收款门槛告警：在线退款不自动回退 business_trade（办理环节费用可能是另一笔钱），
+                // 但留下资金事实变更痕迹，由人工在「交易记录」决定退款登记。
+                try {
+                    $tr = (new \model\TradeModel())->findByBusiness((int)$before['business_id']);
+                    if ($tr && (int)$tr['pay_status'] === BusinessSchema::PAY_PAID) {
+                        StageService::paymentGateAlert((int)$before['business_id'],
+                            '在线支付订单 ' . (string)$orderNo . ' 已退款，但交易记录 #' . (int)$tr['id']
+                            . ' 仍为已收款；请人工核对是否登记退款，已完成环节不会自动回退。');
+                    }
+                } catch (\Throwable $e) {
                 }
             } catch (\Throwable $e) {
                 try {

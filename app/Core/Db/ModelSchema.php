@@ -77,6 +77,25 @@ class ModelSchema
     /** 栏目受限字段策略列的默认值（跟随模型声明） */
     const DEFAULT_CATEGORY_RESTRICT = 'inherit';
 
+    /**
+     * 栏目承载类型列
+     *
+     * list（默认，兼容老站）= 可承载内容；channel（频道型）= 只聚合子栏目，不可直接发文/投稿。
+     * 与 model / isEntryOnly / link_type 同属栏目类型范式，显式切换，不随子栏目增减漂移。
+     */
+    const CATEGORY_CARRY_TYPE_COLUMN = 'carry_type';
+
+    /** 栏目承载类型默认值（列表型，可承载内容） */
+    const DEFAULT_CATEGORY_CARRY_TYPE = 'list';
+
+    /**
+     * 文章表上的会员角色白名单列
+     *
+     * 逗号分隔角色 ID，空 = 任意登录会员；仅 articles.member_only=1 时有意义。
+     * 栏目 member_read=1 时栏目优先，文章两字段不参与判定。
+     */
+    const ARTICLE_ROLES_COLUMN = 'member_roles';
+
     /** 留言分类表（不含前缀） */
     const TABLE_GUESTBOOK_CATEGORY = 'guestbook_category';
 
@@ -187,7 +206,7 @@ class ModelSchema
      * 结构修订号：凡变更 ensure() 的补表/补列范围时递增。
      * 注册中心缓存带此值校验，修订号变化即让旧缓存失效并重新触发 ensure() 自愈。
      */
-    const SCHEMA_REVISION = 10;
+    const SCHEMA_REVISION = 12;
 
     /**
      * 返回全部表定义（供 DDL::writeInstallFiles() 生成安装脚本）
@@ -354,6 +373,40 @@ class ModelSchema
      * @return array
      */
     public static function categoryRolesColumn()
+    {
+        return [
+            'type'     => 'text',
+            'length'   => 200,
+            'nullable' => false,
+            'default'  => '',
+        ];
+    }
+
+    /**
+     * categories 表追加的 carry_type 列定义（只增列）
+     *
+     * 承载类型文本（list / channel），NOT NULL DEFAULT 'list'，既有站点零行为变化。
+     *
+     * @return array
+     */
+    public static function categoryCarryTypeColumn()
+    {
+        return [
+            'type'     => 'text',
+            'length'   => 16,
+            'nullable' => false,
+            'default'  => self::DEFAULT_CATEGORY_CARRY_TYPE,
+        ];
+    }
+
+    /**
+     * articles 表追加的 member_roles 列定义（只增列）
+     *
+     * 逗号分隔的角色 ID 文本，NOT NULL DEFAULT ''（空 = 任意登录会员）；既有站点由 ensure() 幂等补齐。
+     *
+     * @return array
+     */
+    public static function articleRolesColumn()
     {
         return [
             'type'     => 'text',
@@ -575,6 +628,18 @@ class ModelSchema
         if ($ddl->hasTable('categories') && !$ddl->hasColumn('categories', self::CATEGORY_ROLES_COLUMN)) {
             $ddl->addColumn('categories', self::CATEGORY_ROLES_COLUMN, self::categoryRolesColumn());
             $result['added'][] = 'categories.' . self::CATEGORY_ROLES_COLUMN;
+        }
+
+        // 只增列：categories.carry_type（承载类型 list/channel，默认 list=可承载内容，老站零回归）
+        if ($ddl->hasTable('categories') && !$ddl->hasColumn('categories', self::CATEGORY_CARRY_TYPE_COLUMN)) {
+            $ddl->addColumn('categories', self::CATEGORY_CARRY_TYPE_COLUMN, self::categoryCarryTypeColumn());
+            $result['added'][] = 'categories.' . self::CATEGORY_CARRY_TYPE_COLUMN;
+        }
+
+        // 只增列：articles.member_roles（文章级会员角色白名单，逗号分隔角色 ID；空 = 任意登录会员）
+        if ($ddl->hasTable('articles') && !$ddl->hasColumn('articles', self::ARTICLE_ROLES_COLUMN)) {
+            $ddl->addColumn('articles', self::ARTICLE_ROLES_COLUMN, self::articleRolesColumn());
+            $result['added'][] = 'articles.' . self::ARTICLE_ROLES_COLUMN;
         }
 
         // 只增列：categories.member_restrict（受限字段策略 inherit/on/off，默认 inherit=跟随模型声明）

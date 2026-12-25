@@ -36,9 +36,14 @@
 <div class="panel" style="margin-bottom:16px;">
     <div class="panel-header" style="display:flex;align-items:center;justify-content:space-between;">
         <h3>代码编辑</h3>
-        <div style="display:flex;gap:8px;">
-            <a href="<?php echo admin_url('Template', 'preview', ['theme' => $theme, 'file' => $file]); ?>" target="_blank" class="btn btn-sm btn-outline">预览</a>
-            <button type="button" class="btn btn-sm btn-primary" onclick="doSave()">保存</button>
+        <!-- v1.14.0：统一到后台 .btn 标准尺寸（8px 20px / var(--admin-radius)），
+             去掉无效的 btn-outline 与带边框的 btn-sm；次要操作用 btn-secondary（同页头「返回目录」），保存用 btn-primary -->
+        <div style="display:flex;align-items:center;gap:8px;">
+            <a href="<?php echo admin_url('Template', 'preview', ['theme' => $theme, 'file' => $file]); ?>" target="_blank" rel="noopener" class="btn btn-secondary">查看源码</a>
+            <?php if (!empty($isFullPage)): ?>
+            <button type="button" class="btn btn-secondary" onclick="openPagePreview()">页面预览</button>
+            <?php endif; ?>
+            <button type="button" class="btn btn-primary" onclick="doSave()">保存</button>
         </div>
     </div>
     <div class="panel-body" style="padding:0;background:#0f172a;">
@@ -195,3 +200,35 @@ document.getElementById('editor').addEventListener('keydown', function(e) {
     }
 });
 </script>
+
+<?php if (!empty($isFullPage)): ?>
+<div id="pagePreviewModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);align-items:center;justify-content:center;">
+    <div style="width:min(1180px,96vw);height:90vh;display:flex;flex-direction:column;background:var(--admin-surface);border-radius:8px;overflow:hidden;">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--admin-border);font-size:14px;">
+            <strong>页面预览（脱敏样例数据 · 禁脚本沙箱）</strong>
+            <button type="button" class="btn btn-secondary" onclick="closePagePreview()">关闭</button>
+        </div>
+        <!-- sandbox="" 与服务端 CSP script-src 'none' 双重隔离，严禁 allow-scripts 与 allow-same-origin -->
+        <iframe id="pagePreviewFrame" sandbox="" title="页面预览" style="flex:1;width:100%;border:0;background:#fff;"></iframe>
+    </div>
+</div>
+<script>
+var pagePreviewUrl = <?php echo json_encode(admin_url('Template', 'pagePreview', ['theme' => $theme, 'file' => $file])); ?>;
+function openPagePreview() {
+    var m = document.getElementById('pagePreviewModal');
+    var f = document.getElementById('pagePreviewFrame');
+    if (!m || !f) return;
+    f.src = pagePreviewUrl;
+    m.style.display = 'flex';
+}
+function closePagePreview() {
+    var m = document.getElementById('pagePreviewModal');
+    var f = document.getElementById('pagePreviewFrame');
+    if (f) f.src = 'about:blank';
+    if (m) m.style.display = 'none';
+}
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closePagePreview();
+});
+</script>
+<?php endif; ?>

@@ -38,6 +38,8 @@ class StageSchema
                 'need_material'    => ['type' => 'int', 'nullable' => false, 'default' => 0],
                 'allow_rollback'   => ['type' => 'int', 'nullable' => false, 'default' => 0],
                 'allow_skip'       => ['type' => 'int', 'nullable' => false, 'default' => 0],
+                // 收款门槛：1=涉及收款的环节，完成/跳过前必须已确认收款（在线回调或人工登记）
+                'pay_gate'         => ['type' => 'int', 'nullable' => false, 'default' => 0],
                 'notify_on_enter'  => ['type' => 'int', 'nullable' => false, 'default' => 1],
                 'notify_on_finish' => ['type' => 'int', 'nullable' => false, 'default' => 0],
                 'status'           => ['type' => 'int', 'nullable' => false, 'default' => 1],
@@ -51,6 +53,12 @@ class StageSchema
                 ],
             ]);
             $out['created'] = true;
+        }
+
+        // 幂等补列：历史库已建表时按当前定义补齐（只增列，带默认值，不改写既有数据）
+        try {
+            $ddl->addColumn(self::TABLE, 'pay_gate', ['type' => 'int', 'nullable' => false, 'default' => 0]);
+        } catch (\Throwable $e) {
         }
 
         try {

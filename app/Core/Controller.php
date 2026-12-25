@@ -58,7 +58,9 @@ class Controller
      * @param string $view 视图文件名
      * @param array $data 传递给视图的变量
      */
-    protected function adminDisplay($view, $data = []) {
+    protected function adminDisplay($viewName, $data = []) {
+        // 形参刻意不叫 $view：视图数据常带 'view' 键（如业务工作台的视图口径），
+        // extract(..., EXTR_SKIP) 会保留同名局部变量，导致视图读到视图文件名而非业务视图值。
         // 预初始化 CSRF token，确保视图在 include 前就能读到
         if (empty($_SESSION['csrf_token'])) {
             $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
@@ -68,7 +70,7 @@ extract($data, EXTR_SKIP); // L3 修复：防视图变量意外覆盖框架局�
         $layoutFile = dirname(dirname(__DIR__)) . '/' . $adminDir . '/views/layout.php';
         // 插件控制器可通过 $this->viewBase 将视图定位到插件 views/admin 目录
         $viewDir = $this->viewBase ?: (dirname(dirname(__DIR__)) . '/' . $adminDir . '/views');
-        $contentFile = $viewDir . '/' . $view . '.php';
+        $contentFile = $viewDir . '/' . $viewName . '.php';
 
         ob_start();
         include $contentFile;
@@ -84,7 +86,8 @@ extract($data, EXTR_SKIP); // L3 修复：防视图变量意外覆盖框架局�
     /**
      * 后台直接渲染视图（不含布局，如登录页）
      */
-    protected function adminRender($view, $data = []) {
+    protected function adminRender($viewName, $data = []) {
+        // 同 adminDisplay()：形参避开 $view，防止与视图数据键冲突（EXTR_SKIP）
         // 预初始化 CSRF token，确保视图在 include 前就能读到
         if (empty($_SESSION['csrf_token'])) {
             $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
@@ -92,7 +95,7 @@ extract($data, EXTR_SKIP); // L3 修复：防视图变量意外覆盖框架局�
         extract($data, EXTR_SKIP); // L3 修复：防视图变量意外覆盖框架局部变量
         $adminDir = defined('ADMIN_DIR') ? ADMIN_DIR : 'admin';
         ob_start();
-        include dirname(dirname(__DIR__)) . '/' . $adminDir . '/views/' . $view . '.php';
+        include dirname(dirname(__DIR__)) . '/' . $adminDir . '/views/' . $viewName . '.php';
         echo inject_csrf_js(ob_get_clean());
     }
 

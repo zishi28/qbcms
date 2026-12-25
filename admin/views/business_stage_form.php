@@ -110,7 +110,8 @@ $val = function ($field, $default) use ($row) {
                     <label class="chk"><input type="checkbox" name="need_material" value="1"<?php echo (int)$val('need_material', 0) === 1 ? ' checked' : ''; ?>> 需要上传材料才能完成本环节</label>
                     <label class="chk"><input type="checkbox" name="allow_rollback" value="1"<?php echo (int)$val('allow_rollback', 0) === 1 ? ' checked' : ''; ?>> 允许退回到上一环节（补充材料）</label>
                     <label class="chk"><input type="checkbox" name="allow_skip" value="1"<?php echo (int)$val('allow_skip', 0) === 1 ? ' checked' : ''; ?>> 允许跳过本环节</label>
-                    <p class="form-tip">「需要上传材料」勾选后，工作人员必须上传回执/材料才能把本环节置为已完成。</p>
+                    <label class="chk"><input type="checkbox" name="pay_gate" value="1"<?php echo (int)$val('pay_gate', 0) === 1 ? ' checked' : ''; ?>> 本环节涉及收款（收款门槛）</label>
+                    <p class="form-tip">「需要上传材料」勾选后，工作人员必须上传回执/材料才能把本环节置为已完成。勾选「涉及收款」后，该环节完成或跳过前必须先在「交易记录」确认线下收款，或由在线支付回调汇入真实支付结果；此类环节一律不允许跳过。默认不勾选，按业务类型逐个灰度启用。</p>
                 </div>
             </div>
 

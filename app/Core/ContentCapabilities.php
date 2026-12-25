@@ -646,7 +646,44 @@ class ContentCapabilities
     }
 
     /**
-     * 文章是否对当前访客受限（记录级 member_only 恒生效；栏目层按开关与人群判定）
+     * 文章级会员角色白名单（v1.14.0）
+     *
+     * 逗号分隔角色 ID；缺列 / 空值一律按空数组处理（空 = 任意登录会员）。
+     *
+     * @param array $article 文章数据行
+     * @return int[]
+     */
+    public static function articleRoles(array $article)
+    {
+        $column = ModelSchema::ARTICLE_ROLES_COLUMN;
+        if (!isset($article[$column])) {
+            return [];
+        }
+        $raw = $article[$column];
+        if (is_array($raw)) {
+            $parts = $raw;
+        } else {
+            $raw = trim((string)$raw);
+            $parts = $raw === '' ? [] : explode(',', $raw);
+        }
+        $out = [];
+        foreach ($parts as $rid) {
+            $rid = (int)$rid;
+            if ($rid > 0 && !in_array($rid, $out, true)) {
+                $out[] = $rid;
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * 文章是否对当前访客受限（v1.14.0：栏目优先，否则文章开关 + 角色白名单）
+     *
+     * - 栏目已设置 member_read=1（只查本栏目，不继承父栏目）：文章完全遵从栏目，
+     *   文章的 member_only / member_roles 不参与判定；
+     * - 栏目未设：仅文章 member_only=1 时受限，按文章角色白名单放行（空 = 任意登录会员）。
+     *
+     * 收录口径 A：列表 / 搜索 / 标签仍按 member_only=0 过滤，不按角色过滤列表。
      *
      * @param array      $article  文章数据行
      * @param array|null $category 所属栏目数据行
@@ -654,13 +691,16 @@ class ContentCapabilities
      */
     public static function articleRestricted(array $article, $category = null)
     {
-        if (!empty($article['member_only'])) {
-            return true;
-        }
         if ($category === null) {
             $category = (int)($article['category_id'] ?? 0);
         }
-        return self::categoryReadLimited($category);
+        if (self::categoryMemberRead($category)) {
+            return !self::categoryAllowsVisitor($category);
+        }
+        if (empty($article['member_only'])) {
+            return false;
+        }
+        return !self::rolesAllowVisitor(self::articleRoles($article));
     }
 
     /**

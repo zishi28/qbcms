@@ -213,6 +213,15 @@ a:hover { color: var(--admin-primary-hover); text-decoration: underline; }
     color: var(--admin-text-muted);
     letter-spacing: 0.5px;
 }
+/* v1.14.0：版本号链接到系统更新页，保持原字号/颜色，悬停才提亮并加下划线 */
+.admin-sidebar .sidebar-footer a.version {
+    text-decoration: none;
+    cursor: pointer;
+}
+.admin-sidebar .sidebar-footer a.version:hover {
+    color: #fff;
+    text-decoration: underline;
+}
 /* 新版本提示：版本号旁的红色“新”标记 */
 .admin-sidebar .sidebar-footer .version-new {
     display: inline-block;

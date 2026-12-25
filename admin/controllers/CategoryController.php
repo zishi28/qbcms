@@ -574,6 +574,11 @@ $result = $categoryModel->deleteWithCheck($id);
         if (!in_array($memberRestrict, ['inherit', 'on', 'off'], true)) {
             $memberRestrict = 'inherit';
         }
+        // 栏目承载类型（v1.14.0）：list 默认兼容老站；channel 频道型只聚合子栏目
+        $carryType = strtolower(trim((string)input('carry_type', 'list', 'post')));
+        if (!in_array($carryType, ['list', 'channel'], true)) {
+            $carryType = 'list';
+        }
         $keywords    = input('keywords', '', 'post');
         $seoTitle    = input('seo_title', '', 'post');
 
@@ -761,6 +766,9 @@ $result = $categoryModel->deleteWithCheck($id);
         if ($categoryModel->hasColumn('member_restrict')) {
             $data['member_restrict'] = $memberRestrict;
         }
+        if ($categoryModel->hasColumn('carry_type')) {
+            $data['carry_type'] = $carryType;
+        }
         if ($categoryModel->hasColumn('model')) {
             $data['model'] = $model;
         }
@@ -845,7 +853,21 @@ $result = $categoryModel->deleteWithCheck($id);
             } catch (\Throwable $e) {
             }
         }
+        // 承载类型切换为频道型：统计直接文章数 N 并给批量移动入口（历史文章不隐藏、不删、不自动迁移）
+        $carryMoveCid = 0;
+        if ($id > 0 && $carryType === 'channel' && is_array($catOld) && category_carry_type($catOld) !== 'channel') {
+            $articleCount = $this->categoryContentCount($id, 'article');
+            if ($articleCount > 0) {
+                $warnList[] = '栏目已切换为频道型，其下原有 ' . $articleCount . ' 篇文章仍照常展示与编辑（不隐藏、不删除）；如需迁至子栏目，请使用批量移动。';
+                $carryMoveCid = $id;
+            }
+        }
+        // 入口型 / 转向栏目不承载内容，承载类型强制回退列表型
+        if (in_array($model, ['page', 'topic', 'guestbook', 'link'], true) || $linkType !== 'default') {
+            $data['carry_type'] = 'list';
+        }
         $postWarn = empty($warnList) ? '' : '&warn=' . urlencode(implode('；', $warnList));
+        $carryWarnParam = $carryMoveCid > 0 ? '&carry_move_cid=' . $carryMoveCid : '';
 
         if ($id > 0) {
             // 取改名前的别名，供静态刷新清理旧别名目录
@@ -879,8 +901,8 @@ $categoryModel->updateById($id, $data);
             ], 'edit');
 
             // 有联动提醒时回到编辑页展示提示，避免提示在列表页无处显示
-            $backUrl = $postWarn !== ''
-                ? admin_url('Category', 'edit', ['id' => $id]) . '&saved=1' . $postWarn
+            $backUrl = ($postWarn !== '' || $carryWarnParam !== '')
+                ? admin_url('Category', 'edit', ['id' => $id]) . '&saved=1' . $postWarn . $carryWarnParam
                 : admin_url('Category') . '&saved=1';
             redirect($backUrl);
         } else {

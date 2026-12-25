@@ -112,11 +112,17 @@ class AttachmentController extends Controller
         $rows = $this->applyFilter($this->collect(), $this->readFilters());
 
         $filename = 'business_attachments_' . date('Ymd_His') . '.csv';
+        // 屏蔽 PHP 8.5 的弃用提示，避免告警写进 CSV；显式给 escape 参数
+        $prevErr = error_reporting();
+        error_reporting($prevErr & ~E_DEPRECATED & ~E_NOTICE & ~E_WARNING);
         header('Content-Type: text/csv; charset=UTF-8');
         header('Content-Disposition: attachment; filename="' . $filename . '"');
         $out = fopen('php://output', 'w');
         fwrite($out, "\xEF\xBB\xBF");
-        fputcsv($out, ['受理编号', '业务标题', '业务类型', '会员', '来源', '文件名', '路径', '可见性', '大小(字节)', '时间'], ',', '"', '');
+        fputcsv($out, [
+            '受理编号', '业务标题', '业务类型', '会员', '来源', '文件名', '路径', '可见性',
+            '大小(字节)', '时间', '产生人', '办理意见',
+        ], ',', '"', '');
         foreach ($rows as $r) {
             fputcsv($out, [
                 $this->csvSafe($r['receipt_no']),
@@ -129,6 +135,8 @@ class AttachmentController extends Controller
                 StageAttachments::visibleLabel((int)$r['visible']),
                 (int)$r['size'],
                 !empty($r['time']) ? date('Y-m-d H:i:s', (int)$r['time']) : '',
+                $this->csvSafe(isset($r['producer']) ? $r['producer'] : ''),
+                $this->csvSafe(isset($r['note']) ? $r['note'] : ''),
             ], ',', '"', '');
         }
         fclose($out);
@@ -193,6 +201,14 @@ class AttachmentController extends Controller
             $bizNames = [];
         }
 
+        // 管理员显示名（昵称优先）：环节资料的产生人取附件上传者，历史数据回退到环节处理人
+        $adminMap = [];
+        try {
+            $adminMap = $this->model('Admin')->displayNameMap();
+        } catch (\Throwable $e) {
+            $adminMap = [];
+        }
+
         $rows = [];
         foreach ($businesses as $b) {
             $bid    = (int)$b['id'];
@@ -230,6 +246,8 @@ class AttachmentController extends Controller
                     'visible'   => StageAttachments::VISIBLE_MEMBER, // 会员自己提交的材料，会员端本就可见
                     'time'      => (int)$b['create_time'],
                     'size'      => $this->fileSize($val),
+                    'producer'  => ($mid > 0 ? '会员：' : '') . $base['member_display'],
+                    'note'      => '', // 申请材料由会员提交，无后台办理意见
                 ]);
             }
 
@@ -248,6 +266,9 @@ class AttachmentController extends Controller
                         'visible'   => (int)$att['visible'],
                         'time'      => (int)$att['time'] > 0 ? (int)$att['time'] : (int)$st['finish_time'],
                         'size'      => (int)$att['size'] > 0 ? (int)$att['size'] : $this->fileSize((string)$att['path']),
+                        'producer'  => $this->adminLabel(isset($att['uploader_id']) ? $att['uploader_id'] : 0, $adminMap)
+                            ?: $this->adminLabel(isset($st['handler_id']) ? $st['handler_id'] : 0, $adminMap),
+                        'note'      => isset($st['note']) ? (string)$st['note'] : '',
                     ]);
                 }
             }
@@ -276,7 +297,8 @@ class AttachmentController extends Controller
             if ($f['biz_type'] !== '' && $r['biz_type'] !== $f['biz_type']) { continue; }
             if ($kw !== '') {
                 $hay = mb_strtolower(
-                    $r['title'] . ' ' . $r['receipt_no'] . ' ' . $r['name'] . ' ' . $r['source'] . ' ' . $r['member_display'],
+                    $r['title'] . ' ' . $r['receipt_no'] . ' ' . $r['name'] . ' ' . $r['source'] . ' ' . $r['member_display']
+                    . ' ' . (isset($r['producer']) ? $r['producer'] : '') . ' ' . (isset($r['note']) ? $r['note'] : ''),
                     'UTF-8'
                 );
                 if (mb_strpos($hay, $kw) === false) { continue; }
@@ -318,12 +340,26 @@ class AttachmentController extends Controller
     }
 
     /**
-     * CSV 单元格防公式注入
+     * 管理员显示名（账号已删除时回退为「管理员#id」，不暴露空值）
+     */
+    private function adminLabel($id, array $adminMap) {
+        $id = (int)$id;
+        if ($id <= 0) {
+            return '';
+        }
+        return isset($adminMap[$id]) ? (string)$adminMap[$id] : '管理员#' . $id;
+    }
+
+    /**
+     * CSV 单元格防公式注入（与业务工作台导出口径一致）
      */
     private function csvSafe($value) {
         $s = (string)$value;
-        if ($s !== '' && in_array($s[0], ['=', '+', '-', '@'], true)) {
-            $s = "'" . $s;
+        if ($s === '') {
+            return '';
+        }
+        if (preg_match('/^[\s]*[=+\-@\t\r]/', $s)) {
+            return "'" . $s;
         }
         return $s;
     }
@@ -447,7 +483,10 @@ class AttachmentController extends Controller
             return ['ok' => false, 'message' => '无法创建压缩包文件'];
         }
 
-        $manifest = [['受理编号', '业务标题', '业务类型', '会员', '来源', '文件名', '可见性', '大小(字节)', '时间', '包内路径']];
+        $manifest = [[
+            '受理编号', '业务标题', '业务类型', '会员', '来源', '文件名', '可见性',
+            '大小(字节)', '时间', '包内路径', '产生人', '办理意见',
+        ]];
         $used = [];
         $count = 0;
         $missing = 0;
@@ -494,6 +533,8 @@ class AttachmentController extends Controller
                 (int)$r['size'],
                 !empty($r['time']) ? date('Y-m-d H:i:s', (int)$r['time']) : '',
                 $inZip !== '' ? $inZip : '（文件缺失，未打包）',
+                isset($r['producer']) ? (string)$r['producer'] : '',
+                isset($r['note']) ? (string)$r['note'] : '',
             ];
         }
 
@@ -529,10 +570,7 @@ class AttachmentController extends Controller
     private function csvLine(array $fields) {
         $cells = [];
         foreach ($fields as $v) {
-            $s = (string)$v;
-            if ($s !== '' && in_array($s[0], ['=', '+', '-', '@'], true)) {
-                $s = "'" . $s;
-            }
+            $s = $this->csvSafe($v);
             $cells[] = '"' . str_replace('"', '""', $s) . '"';
         }
         return implode(',', $cells) . "\r\n";

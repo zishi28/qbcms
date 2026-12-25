@@ -20,7 +20,7 @@ class LinkController extends Controller
         $breadcrumb = '<a href="/">首页</a> &raquo; <span>友情链接</span>';
         $schemaItems = [
             ['name' => '首页', 'url' => '/'],
-            ['name' => '友情链接', 'url' => url('Link')],
+            ['name' => '友情链接', 'url' => link_list_url()],
         ];
 
         // 未建栏目时的回退路径：封面图、SEO 与模板同样取自「友情链接页设置」

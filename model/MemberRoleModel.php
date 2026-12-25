@@ -94,6 +94,9 @@ class MemberRoleModel extends Model
             }
         } catch (\Throwable $e) {
         }
+        // v1.14.0 文案纠偏：会员角色页固定「允许会员投稿」，后台审核菜单仍沿用「投稿审核」，
+        // 权限键 contribution 不变（不迁移存量 permissions JSON）。
+        $map['contribution'] = '允许会员投稿';
         return $map;
     }
 

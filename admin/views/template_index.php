@@ -6,6 +6,7 @@
  * @var string $current     当前主题
  * @var array  $tree         目录树
  * @var array  $pluginLabels 插件模板主题显示名（theme => 标签）
+ * @var array  $previewable  可做结果式预览的文件路径集合（path => true，v1.14.0）
  * @var array  $admin        当前管理员信息
  */
 ?>
@@ -51,7 +52,7 @@
             </div>
         <?php else: ?>
             <div class="template-tree">
-                <?php echo renderTree($tree, $current); ?>
+                <?php echo renderTree($tree, $current, isset($previewable) ? $previewable : []); ?>
             </div>
         <?php endif; ?>
     </div>
@@ -68,10 +69,18 @@
 .tree-file { color: #475569; }
 .tree-file a { color: #2563eb; text-decoration: none; }
 .tree-file a:hover { text-decoration: underline; }
-.tree-file .file-meta { color: var(--admin-text-muted); font-size: 12px; margin-left: 8px; }
-.tree-actions { margin-left: 8px; }
-.tree-actions a { font-size: 12px; color: var(--admin-text-secondary); text-decoration: none; margin-right: 8px; }
+/* v1.14.0：文件行改为固定列宽的 flex，避免文件名/大小长短不一导致操作链接逐行漂移、
+   以及 13px 与 12px 混排造成的基线起伏（「查看源码」「页面预览」歪斜）。 */
+.tree-file { display: flex; align-items: center; gap: 8px; }
+.tree-file .tree-icon { flex: 0 0 auto; line-height: 1; }
+.tree-file .tree-name { flex: 0 0 200px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree-file .file-meta { color: var(--admin-text-muted); font-size: 12px; flex: 0 0 210px; margin-left: 0; white-space: nowrap; }
+.tree-actions { flex: 0 0 112px; margin-left: 0; display: flex; align-items: center; gap: 8px; }
+.tree-actions a { font-size: 12px; color: var(--admin-text-secondary); text-decoration: none; margin-right: 0; white-space: nowrap; }
 .tree-actions a:hover { color: #2563eb; }
+.tree-actions a:first-child { flex: 0 0 52px; }
+.tree-actions a.tree-action-preview { color: var(--admin-primary); }
+.tree-actions a.tree-action-preview:hover { color: var(--admin-primary-hover); }
 </style>
 
 <script>
@@ -94,25 +103,32 @@ document.querySelectorAll('.tree-dir').forEach(function(el) {
 /**
  * 递归渲染目录树
  */
-function renderTree($items, $theme) {
+function renderTree($items, $theme, $previewable = []) {
     $html = '<ul>';
     foreach ($items as $item) {
         if ($item['type'] === 'dir') {
             $html .= '<li>';
             $html .= '<span class="tree-dir expanded">' . e($item['name']) . '</span>';
             if (!empty($item['children'])) {
-                $html .= renderTree($item['children'], $theme);
+                $html .= renderTree($item['children'], $theme, $previewable);
             }
             $html .= '</li>';
         } else {
             $editUrl = admin_url('Template', 'edit', ['theme' => $theme, 'file' => $item['path']]);
             $previewUrl = admin_url('Template', 'preview', ['theme' => $theme, 'file' => $item['path']]);
             $html .= '<li class="tree-file">';
-            $html .= '<span style="margin-right:4px;">&#128196;</span>';
-            $html .= '<a href="' . $editUrl . '">' . e($item['name']) . '</a>';
+            $html .= '<span class="tree-icon">&#128196;</span>';
+            $html .= '<span class="tree-name"><a href="' . $editUrl . '">' . e($item['name']) . '</a></span>';
             $html .= '<span class="file-meta">' . e($item['size']) . ' / ' . e($item['mtime']) . '</span>';
             $html .= '<span class="tree-actions">';
-            $html .= '<a href="' . $previewUrl . '" target="_blank">预览</a>';
+            $html .= '<a href="' . $previewUrl . '" target="_blank" rel="noopener">查看源码</a>';
+            // v1.14.0 条目 31：仅完整页面模板（控制器按文件内容判定）直接给「页面预览」入口；
+            // 端点自带 CSP script-src 'none' + nosniff + 剥离脚本 + 禁缓存，只预览已保存文件。
+            if (!empty($previewable[$item['path']])) {
+                $pagePreviewUrl = admin_url('Template', 'pagePreview', ['theme' => $theme, 'file' => $item['path']]);
+                $html .= '<a class="tree-action-preview" href="' . $pagePreviewUrl . '" target="_blank" rel="noopener"'
+                       . ' title="脱敏样例数据预览页面结果（禁脚本沙箱）">页面预览</a>';
+            }
             $html .= '</span>';
             $html .= '</li>';
         }

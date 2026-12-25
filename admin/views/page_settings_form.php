@@ -13,6 +13,7 @@
  * @var array  $psValues     现有值 [image, seo_title, seo_keywords, seo_description, template]
  * @var array  $psTemplates  模板候选 [存值 => 显示名]（只含列表类模板）
  * @var string $psDefault    默认模板说明，如「topic_list.html」
+ * @var string $psFrontUrl   前台展示页地址，如 topic_list_url()
  */
 
 require_once __DIR__ . '/media.php';
@@ -24,6 +25,7 @@ $psPrefix      = isset($psPrefix) ? (string)$psPrefix : '';
 $psValues      = isset($psValues) && is_array($psValues) ? $psValues : [];
 $psTemplates   = isset($psTemplates) && is_array($psTemplates) ? $psTemplates : [];
 $psDefault     = isset($psDefault) ? (string)$psDefault : '';
+$psFrontUrl    = isset($psFrontUrl) ? (string)$psFrontUrl : '';
 
 $psImage   = e($psValues['image'] ?? '');
 $psSeoTitle = e($psValues['seo_title'] ?? '');
@@ -37,7 +39,7 @@ $psPreviewId = $psPrefix . '-thumb-preview';
 ?>
 
 <?php if (!empty($psSaved)): ?>
-<div class="alert alert-success"><strong>&#10003; 保存成功！</strong> 页面设置已更新。</div>
+<div class="alert alert-success"><strong>&#10003; 保存成功！</strong> 页面设置已更新。<?php if ($psFrontUrl !== ''): ?><a href="<?php echo e($psFrontUrl); ?>" target="_blank" rel="noopener">查看前台页面 &raquo;</a><?php endif; ?></div>
 <?php endif; ?>
 
 <div class="page-header">
@@ -45,6 +47,11 @@ $psPreviewId = $psPrefix . '-thumb-preview';
         <h2><?php echo e($psTitle); ?></h2>
         <?php if ($psDesc !== ''): ?><p class="page-desc"><?php echo e($psDesc); ?></p><?php endif; ?>
     </div>
+    <?php if ($psFrontUrl !== ''): ?>
+    <div class="page-header-right">
+        <a href="<?php echo e($psFrontUrl); ?>" target="_blank" rel="noopener" class="btn btn-secondary">查看前台页面</a>
+    </div>
+    <?php endif; ?>
 </div>
 
 <form method="post" action="<?php echo $psAction; ?>" class="settings-form">
@@ -146,6 +153,7 @@ $psPreviewId = $psPrefix . '-thumb-preview';
 .page-header .page-desc { font-size: 13px; color: var(--admin-text-muted); }
 .alert { padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-size: 14px; }
 .alert-success { background: var(--admin-success-bg); border: 1px solid #b7eb8f; color: #389e0d; }
+.alert-success a { color: #237804; font-weight: 600; margin-left: 6px; text-decoration: underline; }
 .panel { background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 6px; margin-bottom: 20px; overflow: hidden; }
 .panel-header h3 { font-size: 15px; color: var(--admin-text); margin: 0; }
 .settings-form .form-group { margin-bottom: 16px; }

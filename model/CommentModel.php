@@ -111,7 +111,7 @@ class CommentModel extends Model
             $data['target_key'] = '';
         }
         // 根据后台设置决定是否需审核
-        $audit = site_config('comment_audit', '0');
+        $audit = site_config('comment_audit', '1');
         $data['status'] = ($audit === '1' || $audit === 1) ? 0 : 1;
         return $this->insert($data);
     }

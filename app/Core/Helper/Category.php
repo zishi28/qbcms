@@ -283,3 +283,61 @@ if (!function_exists('category_selected_groups_html')) {
         return $h;
     }
 }
+
+if (!function_exists('category_carry_type')) {
+    /**
+     * 栏目承载类型（v1.14.0）
+     *
+     * list（默认，兼容缺列老库）= 可承载内容；channel（频道型）= 只聚合子栏目，不可直接发文/投稿。
+     * 与 model / isEntryOnly / link_type 同属栏目类型范式，显式切换，不随子栏目增减漂移。
+     *
+     * @param array $cat 栏目行
+     * @return string 'list' | 'channel'
+     */
+    function category_carry_type($cat) {
+        $type = is_array($cat) && isset($cat['carry_type']) ? strtolower(trim((string)$cat['carry_type'])) : '';
+        return $type === 'channel' ? 'channel' : 'list';
+    }
+}
+
+if (!function_exists('category_accepts_content')) {
+    /**
+     * 栏目是否可直接承载内容（频道型一律不可写）
+     *
+     * @param array $cat
+     * @return bool
+     */
+    function category_accepts_content($cat) {
+        return category_carry_type($cat) !== 'channel';
+    }
+}
+
+if (!function_exists('category_channel_ids')) {
+    /**
+     * 取全站频道型栏目 ID（供发文/批量移动/投稿下拉置灰；缺列老库返回空数组）
+     *
+     * @return array
+     */
+    function category_channel_ids() {
+        static $ids = null;
+        if ($ids !== null) {
+            return $ids;
+        }
+        $ids = [];
+        try {
+            $db  = \qbcms\Core\Database::getInstance();
+            $ddl = new \qbcms\Core\Db\DDL($db);
+            if (!$ddl->hasColumn('categories', 'carry_type')) {
+                return $ids;
+            }
+            $table = $db->table('categories');
+            foreach ($db->fetchAll("SELECT id FROM {$table} WHERE carry_type = 'channel'") as $row) {
+                $ids[(int)$row['id']] = true;
+            }
+        } catch (\Throwable $e) {
+            // 缺列 / 查询异常时按老库口径全部视为可承载
+            return [];
+        }
+        return array_keys($ids);
+    }
+}

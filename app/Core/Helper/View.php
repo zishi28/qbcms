@@ -442,6 +442,18 @@ function topic_list_url() {
     return $base . '/topic/';
 }
 /**
+ * 生成友情链接展示页链接
+ * 伪静态模式下统一为 /link/（无论由 alias=link 栏目承载还是内置 Link@index 回退）；
+ * 完全动态模式下回退到查询串地址。
+ */
+function link_list_url() {
+    $base = SITE_URL ?: '';
+    if (!url_rewrite_enabled()) {
+        return $base . '/index.php?c=Link&a=index';
+    }
+    return $base . '/link/';
+}
+/**
  * 生成标签文章列表页链接
  * 标签名可能包含中文，需 URL 编码
  * @param string $name 标签名称

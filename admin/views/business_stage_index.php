@@ -128,6 +128,7 @@ $typeOn = $typeRow && !empty($typeRow['enabled']);
                     <th style="width:80px;" title="该环节办理时是否要求上传材料">需材料</th>
                     <th style="width:80px;" title="是否允许退回到上一环节">可退回</th>
                     <th style="width:80px;" title="是否允许跳过本环节">可跳过</th>
+                    <th style="width:88px;" title="涉及收款的环节须先确认收款才能完成或跳过">收款门槛</th>
                     <th style="width:80px;" title="进入本环节时给会员发站内信">进入通知</th>
                     <th style="width:80px;" title="完成本环节时给会员发站内信">完成通知</th>
                     <th style="width:110px;">使用情况</th>
@@ -151,6 +152,7 @@ $typeOn = $typeRow && !empty($typeRow['enabled']);
                     <td><?php echo (int)$r['need_material'] === 1 ? '<span class="badge badge-success">需要</span>' : '<span class="badge badge-muted">不需要</span>'; ?></td>
                     <td><?php echo (int)$r['allow_rollback'] === 1 ? '<span class="badge badge-success">允许</span>' : '<span class="badge badge-muted">禁止</span>'; ?></td>
                     <td><?php echo (int)$r['allow_skip'] === 1 ? '<span class="badge badge-success">允许</span>' : '<span class="badge badge-muted">禁止</span>'; ?></td>
+                    <td><?php echo (int)($r['pay_gate'] ?? 0) === 1 ? '<span class="badge badge-warn">需收款</span>' : '<span class="badge badge-muted">不涉及</span>'; ?></td>
                     <td><?php echo (int)$r['notify_on_enter'] === 1 ? '<span class="badge badge-success">发</span>' : '<span class="badge badge-muted">不发</span>'; ?></td>
                     <td><?php echo (int)$r['notify_on_finish'] === 1 ? '<span class="badge badge-success">发</span>' : '<span class="badge badge-muted">不发</span>'; ?></td>
                     <td>

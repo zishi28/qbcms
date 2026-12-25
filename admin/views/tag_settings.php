@@ -14,5 +14,6 @@ $psPrefix    = 'tag_cloud';
 $psValues    = isset($pageSettings) && is_array($pageSettings) ? $pageSettings : [];
 $psTemplates = isset($templates) && is_array($templates) ? $templates : [];
 $psDefault   = 'tag_cloud.html';
+$psFrontUrl  = tag_cloud_url();
 
 include __DIR__ . '/page_settings_form.php';

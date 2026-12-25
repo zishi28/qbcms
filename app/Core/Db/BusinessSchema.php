@@ -380,6 +380,10 @@ class BusinessSchema
                 'amount'      => ['type' => 'int',  'nullable' => false, 'default' => 0],
                 'quantity'    => ['type' => 'int',  'nullable' => false, 'default' => 1],
                 'pay_status'  => ['type' => 'int',  'nullable' => false, 'default' => 0],
+                // 资金事实来源：''=未标记（历史/线下人工）、online=在线支付回调汇入、manual=后台确认线下收款
+                'pay_source'  => ['type' => 'text', 'length' => 16, 'nullable' => false, 'default' => ''],
+                // 在线回调的渠道交易号，仅审计用（微信 transaction_id / 支付宝 trade_no / 聚合 trade_no）
+                'channel_trade_no' => ['type' => 'text', 'length' => 64, 'nullable' => false, 'default' => ''],
                 'note'        => ['type' => 'textarea', 'nullable' => false],
                 'operator_id' => ['type' => 'int',  'nullable' => false, 'default' => 0],
                 'paid_time'   => ['type' => 'int',  'nullable' => false, 'default' => 0],

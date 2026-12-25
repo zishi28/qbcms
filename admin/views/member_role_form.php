@@ -9,6 +9,7 @@
  * @var bool           $isSuper        是否为全部权限
  * @var array          $postableCats   可投稿栏目列表（栏目开关 && 模型开关）
  * @var array          $selectedPostCats 该角色已授权的投稿栏目 ID
+ * @var array          $cascadeMap     栏目 ID => 勾选时连带授权的可授权后代 ID
  * @var int            $defaultRoleId  系统设置里的注册默认角色 ID
  * @var array          $admin          管理员信息
  */
@@ -99,7 +100,12 @@ $isRegisterDefault = $isEdit && $roleId > 0 && $roleId === (int)($defaultRoleId 
 
             <div class="form-group">
                 <label>投稿栏目授权</label>
-                <p class="section-desc" style="font-size:12px;color:var(--admin-text-muted);margin:0 0 10px;">勾选该角色可投稿的栏目，角色下所有会员自动获得；保存后即时生效。个别会员额外栏目在「会员管理 → 编辑会员」中追加。</p>
+                <p class="section-desc" style="font-size:12px;color:var(--admin-text-muted);margin:0 0 10px;">勾选父栏目会连带授权其下全部可投稿子栏目；文章类保存时自动补齐投稿权限与栏目开关，无需另设模型与栏目。个别会员额外栏目在「会员管理 → 编辑会员」中追加。</p>
+                <?php if (in_array('contribution', $selectedPerms, true) && empty($selectedPostCats)): ?>
+                <div class="alert" style="background:#fff7e6;border:1px solid #ffd591;color:#ad6800;margin-bottom:10px;padding:8px 12px;">
+                    已勾选「允许会员投稿」，但尚未选择投稿栏目，会员端将看不到可投稿栏目。可点下方「一键全选可授权栏目」快速开通。
+                </div>
+                <?php endif; ?>
                 <?php $selectedIds = array_map('intval', (array)$selectedPostCats); ?>
                 <div class="cat-picker">
                     <div class="cat-result" id="postCatResult">
@@ -109,7 +115,10 @@ $isRegisterDefault = $isEdit && $roleId > 0 && $roleId === (int)($defaultRoleId 
                             'grid_id'        => 'catResultGrid',
                         ]); ?>
                     </div>
-                    <button type="button" class="btn-cat-open" onclick="openCatPicker()">选择投稿栏目</button>
+                    <div style="display:flex;gap:8px;align-items:center;">
+                        <button type="button" class="btn-cat-open" onclick="openCatPicker()">选择投稿栏目</button>
+                        <button type="button" class="btn-cat-open" onclick="catPickAllArticle()">一键全选可授权栏目</button>
+                    </div>
                 </div>
 
                 <div class="cat-modal" id="catPickerModal" aria-hidden="true">
@@ -122,23 +131,30 @@ $isRegisterDefault = $isEdit && $roleId > 0 && $roleId === (int)($defaultRoleId 
                         </div>
                         <div class="cat-modal-tools">
                             <label><input type="checkbox" id="catPickAll" onchange="catPickAllToggle(this)"> 全选可投稿栏目</label>
-                            <span class="cat-modal-tip">灰色为不可投稿：栏目停用 / 未开启会员投稿 / 所属模型不允许前台投稿</span>
+                            <span class="cat-modal-tip">灰色为不可授权：栏目停用 / 频道型且不聚合子栏目 / 所属模型不允许前台投稿；勾选父栏目连带子栏目</span>
                         </div>
                         <div class="cat-modal-list" id="catPickerList">
                             <?php foreach ($catTree as $cat): ?>
-                            <label class="cat-row<?php echo $cat['postable'] ? '' : ' is-disabled'; ?>"
+                            <?php $selectable = $cat['postable'] || $cat['cascade_entry']; ?>
+                            <label class="cat-row<?php echo $selectable ? '' : ' is-disabled'; ?>"
                                    data-name="<?php echo e($cat['name']); ?>" data-path="<?php echo e($cat['path']); ?>"
                                    style="padding-left:<?php echo 12 + (int)$cat['level'] * 22; ?>px;"
-                                   <?php echo $cat['postable'] ? '' : 'title="' . e($cat['reason']) . '"'; ?>>
-                                <?php if ($cat['postable']): ?>
+                                   <?php echo $selectable ? '' : 'title="' . e($cat['reason']) . '"'; ?>>
+                                <?php if ($selectable): ?>
                                 <input type="checkbox" name="post_cats[]" value="<?php echo (int)$cat['id']; ?>"
                                        <?php echo in_array((int)$cat['id'], $selectedIds, true) ? 'checked' : ''; ?>
-                                       onchange="catChipSync()">
+                                       onchange="catCascadeChange(this, <?php echo (int)$cat['id']; ?>)">
                                 <?php else: ?>
                                 <input type="checkbox" disabled>
                                 <?php endif; ?>
                                 <?php echo category_tree_node_html($cat, false, true); ?>
-                                <?php if (!$cat['postable']): ?><span class="cat-row-reason"><?php echo e($cat['reason']); ?></span><?php endif; ?>
+                                <?php if ($cat['cascade_entry']): ?>
+                                <span class="cat-row-reason cat-row-cascade">频道型：连带授权 <?php echo (int)$cat['cascade_count']; ?> 个子栏目</span>
+                                <?php elseif (!$cat['postable']): ?>
+                                <span class="cat-row-reason"><?php echo e($cat['reason']); ?></span>
+                                <?php elseif (!empty($cat['cascade_count'])): ?>
+                                <span class="cat-row-reason cat-row-cascade">连带授权 <?php echo (int)$cat['cascade_count']; ?> 个子栏目</span>
+                                <?php endif; ?>
                             </label>
                             <?php endforeach; ?>
                             <?php if (empty($catTree)): ?>
@@ -162,6 +178,7 @@ $isRegisterDefault = $isEdit && $roleId > 0 && $roleId === (int)($defaultRoleId 
 </div>
 
 <script>
+window.__catCascadeMap = <?php echo json_encode((array)(isset($cascadeMap) ? $cascadeMap : [])); ?>;
 function toggleAllPerms(checkbox) {
     var grid = document.getElementById('permGrid');
     if (checkbox.checked) {
@@ -207,6 +224,24 @@ function catPickAllToggle(el) {
     document.querySelectorAll('#catPickerList .cat-row:not(.is-disabled) input[type=checkbox]').forEach(function (cb) {
         cb.checked = !!el.checked;
     });
+    catChipSync();
+}
+/* 勾选父栏目连带勾选其下全部可授权子栏目；取消父栏目只取消父栏目本身 */
+function catCascadeChange(cb, id) {
+    if (cb.checked) {
+        var kids = (window.__catCascadeMap && window.__catCascadeMap[id]) || [];
+        kids.forEach(function (kid) {
+            var c = document.querySelector('#catPickerList input[name="post_cats[]"][value="' + kid + '"]');
+            if (c) c.checked = true;
+        });
+    }
+    catChipSync();
+}
+/* 一键全选可授权栏目（条目 28：勾了允许会员投稿却没选栏目时的快速修复） */
+function catPickAllArticle() {
+    openCatPicker();
+    var boxes = document.querySelectorAll('#catPickerList .cat-row:not(.is-disabled) input[type=checkbox]');
+    boxes.forEach(function (cb) { cb.checked = true; });
     catChipSync();
 }
 function catChipSync() {
@@ -272,6 +307,7 @@ function catChipRemove(id) {
 .cat-row.is-disabled { color: #b3b3b3; cursor: not-allowed; background: var(--admin-surface-alt); }
 .cat-row.is-disabled input { cursor: not-allowed; }
 .cat-row-reason { font-size: 11px; color: #888; background: #f2f2f2; border: 1px solid #e5e5e5; padding: 1px 5px; border-radius: 3px; }
+.cat-row-cascade { color: var(--admin-primary); background: var(--admin-surface-alt); border-color: var(--admin-border-light); }
 .cat-modal-empty { padding: 24px; text-align: center; color: var(--admin-text-muted); }
 .cat-modal-foot { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-top: 1px solid var(--admin-surface-alt); font-size: 13px; color: var(--admin-text-secondary); }
 

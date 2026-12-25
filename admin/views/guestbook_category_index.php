@@ -17,5 +17,6 @@ $psPrefix    = 'guestbook';
 $psValues    = isset($pageSettings) && is_array($pageSettings) ? $pageSettings : [];
 $psTemplates = isset($templates) && is_array($templates) ? $templates : [];
 $psDefault   = 'guestbook.html';
+$psFrontUrl  = guestbook_url();
 
 include __DIR__ . '/page_settings_form.php';

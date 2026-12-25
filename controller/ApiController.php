@@ -45,7 +45,7 @@ class ApiController extends Controller
             return $this->json(['error' => '文章不存在'], 404);
         }
 
-        // 会员权限校验（与详情页同口径：记录级 member_only ∪ 栏目层「开关 + 人群」）
+        // 会员权限校验（与详情页同口径：栏目优先，否则文章 member_only + member_roles）
         if (ContentCapabilities::articleRestricted($article)) {
             $loggedIn = member_is_logged_in();
             return $this->json([

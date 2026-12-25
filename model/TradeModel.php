@@ -474,6 +474,55 @@ class TradeModel extends Model
         if (trim((string)$note) !== '') {
             $data['note'] = mb_substr((string)$note, 0, 2000);
         }
+        // 资金事实来源标记：人工确认线下收款；老库缺列时容错不影响主流程
+        try {
+            if ((new \qbcms\Core\Db\DDL())->hasColumn('business_trade', 'pay_source')) {
+                $data['pay_source'] = 'manual';
+            }
+        } catch (\Throwable $e) {
+        }
+        $affected = $this->update($data, 'id = ? AND pay_status = ?', [(int)$id, BusinessSchema::PAY_PENDING]);
+        if ($affected < 1) {
+            $latest = $this->findById((int)$id);
+            $reason = $latest && (int)$latest['pay_status'] === BusinessSchema::PAY_PAID ? 'already_paid' : 'concurrent_changed';
+            return ['ok' => $reason === 'already_paid', 'reason' => $reason, 'row' => $latest];
+        }
+        $row['pay_status'] = BusinessSchema::PAY_PAID;
+        return ['ok' => true, 'reason' => '', 'row' => $row];
+    }
+
+    /**
+     * 在线支付回调汇入唯一资金事实（条件更新，幂等）
+     *
+     * 与 confirmPaid() 的区别：不依赖后台会话/操作人，金额核对由 PaymentFlow 在调用前完成；
+     * 写入 pay_source=online 与渠道交易号，使「线上钱到账」与「交易记录已收款」是同一事实。
+     *
+     * @return array ['ok'=>bool,'reason'=>string,'row'=>array|null]
+     */
+    public function confirmPaidOnline($id, $channelTradeNo = '', $note = '')
+    {
+        $row = $this->findById((int)$id);
+        if (!$row) {
+            return ['ok' => false, 'reason' => 'not_found', 'row' => null];
+        }
+        if ((int)$row['pay_status'] === BusinessSchema::PAY_PAID) {
+            return ['ok' => true, 'reason' => 'already_paid', 'row' => $row];
+        }
+        if ((int)$row['pay_status'] !== BusinessSchema::PAY_PENDING) {
+            return ['ok' => false, 'reason' => 'status_locked', 'row' => $row];
+        }
+        $now  = time();
+        $data = [
+            'pay_status'       => BusinessSchema::PAY_PAID,
+            'pay_source'       => 'online',
+            'channel_trade_no' => mb_substr((string)$channelTradeNo, 0, 64),
+            'operator_id'      => 0,
+            'paid_time'        => $now,
+            'update_time'      => $now,
+        ];
+        if (trim((string)$note) !== '') {
+            $data['note'] = mb_substr((string)$note, 0, 2000);
+        }
         $affected = $this->update($data, 'id = ? AND pay_status = ?', [(int)$id, BusinessSchema::PAY_PENDING]);
         if ($affected < 1) {
             $latest = $this->findById((int)$id);

@@ -46,6 +46,30 @@ if (!function_exists('contrib_page_url')) {
     。两处办理互不改写状态，文章投稿仍在本页审核与发布。
 </div>
 
+<?php if (!empty($health)): ?>
+<details class="contrib-health" style="margin-bottom:14px;background:var(--admin-surface);border:1px solid var(--admin-border);border-radius:8px;font-size:13px;">
+    <summary style="padding:10px 14px;cursor:pointer;font-weight:600;color:var(--admin-text);">
+        投稿链路体检
+        <?php $badCount = 0; foreach ($health as $h) { if (empty($h['ok'])) $badCount++; } ?>
+        <span style="margin-left:8px;font-weight:400;color:<?php echo $badCount ? 'var(--admin-danger)' : 'var(--admin-primary)'; ?>;">
+            <?php echo $badCount ? $badCount . ' 项待修复' : '4 项全部正常'; ?>
+        </span>
+    </summary>
+    <div style="padding:0 14px 12px;">
+        <?php foreach ($health as $h): ?>
+        <div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--admin-border-light);">
+            <span style="color:<?php echo !empty($h['ok']) ? 'var(--admin-primary)' : 'var(--admin-danger)'; ?>;font-weight:700;"><?php echo !empty($h['ok']) ? '✓' : '✗'; ?></span>
+            <strong style="color:var(--admin-text);"><?php echo e($h['label']); ?></strong>
+            <span style="color:var(--admin-text-muted);"><?php echo e($h['tip']); ?></span>
+            <?php if (empty($h['ok'])): ?>
+            <a href="<?php echo e($h['url']); ?>" style="margin-left:auto;color:var(--admin-primary);text-decoration:underline;white-space:nowrap;"><?php echo e($h['link']); ?> &raquo;</a>
+            <?php endif; ?>
+        </div>
+        <?php endforeach; ?>
+    </div>
+</details>
+<?php endif; ?>
+
 <div class="page-header">
     <div class="page-header-left">
         <h2>投稿审核</h2>

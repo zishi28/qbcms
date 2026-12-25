@@ -127,11 +127,39 @@ class TemplateController extends Controller
             $tree = $this->buildTree($themeDir, $theme);
         }
 
+        // v1.14.0 条目 31：目录树里「能结果式预览」的文件集合，判定与编辑页/pagePreview 端点
+        // 完全同口径（isFullPageTemplate 读已保存文件内容），供列表页直接追加「页面预览」入口。
+        $previewable = [];
+        $walkPreviewable = function ($items) use (&$walkPreviewable, &$previewable, $theme) {
+            foreach ((array)$items as $item) {
+                if (!is_array($item)) {
+                    continue;
+                }
+                if (($item['type'] ?? '') === 'dir') {
+                    $walkPreviewable($item['children'] ?? []);
+                    continue;
+                }
+                $path = (string)($item['path'] ?? '');
+                if ($path === '') {
+                    continue;
+                }
+                $resolved = $this->resolveTemplatePath($path, $theme);
+                if ($resolved !== false && is_file($resolved)) {
+                    $content = @file_get_contents($resolved);
+                    if ($content !== false && $this->isFullPageTemplate($content, $path)) {
+                        $previewable[$path] = true;
+                    }
+                }
+            }
+        };
+        $walkPreviewable($tree);
+
         $this->adminDisplay('template_index', [
             'themes'        => $themeList,
             'current'       => $theme,
             'tree'          => $tree,
             'pluginLabels'  => $pluginLabels,
+            'previewable'   => $previewable,
             'admin'         => $this->getAdmin(),
         ]);
     }
@@ -182,12 +210,13 @@ class TemplateController extends Controller
         }
 
         $this->adminDisplay('template_edit', [
-            'file'      => $file,
-            'theme'     => $theme,
-            'content'   => $content,
-            'backups'   => $backups,
-            'warnings'  => $warnings,
-            'admin'     => $this->getAdmin(),
+            'file'        => $file,
+            'theme'       => $theme,
+            'content'     => $content,
+            'backups'     => $backups,
+            'warnings'    => $warnings,
+            'isFullPage'  => $this->isFullPageTemplate($content, $file),
+            'admin'       => $this->getAdmin(),
         ]);
     }
 
@@ -259,7 +288,137 @@ class TemplateController extends Controller
         exit;
     }
 
+    /**
+     * 页面结果式预览（GET，v1.14.0 条目 31 一期）
+     *
+     * 三条硬约束：
+     *   1. 仅完整页面模板（含 <!DOCTYPE html>/<html> 且非 head/header/footer 片段）；
+     *   2. 仅预览已保存文件，不接收 POST 未保存内容；
+     *   3. 脱敏样例数据、禁脚本 CSP + nosniff + 禁缓存 + 剥离脚本纵深防御；
+     *      模板编辑页用 <iframe sandbox=""> 承载，禁止 allow-scripts 与 allow-same-origin 同时开启。
+     */
+    public function pagePreview() {
+        if (!$this->hasPermission('template_edit')) {
+            $this->adminDisplay('no_permission', ['admin' => $this->getAdmin()]);
+            return;
+        }
+        $file = input('file', '', 'get');
+        $theme = input('theme', 'default', 'get');
+        $resolved = $this->resolveTemplatePath($file, $theme);
+        if ($resolved === false || !is_file($resolved)) {
+            http_response_code(404);
+            echo '文件不存在或路径非法';
+            return;
+        }
+        $content = file_get_contents($resolved);
+        if (!$this->isFullPageTemplate($content, $file)) {
+            http_response_code(400);
+            echo '该文件不是完整页面模板，请使用「查看源码」预览';
+            return;
+        }
+
+        try {
+            $view = new \qbcms\Core\View();
+            $view->setTemplateName($theme);
+            $html = $view->render('', $this->previewSampleData(), [
+                'file'         => $resolved,
+                'bypass_cache' => true,
+            ]);
+        } catch (\Throwable $e) {
+            $html = '<div style="padding:24px;color:#b91c1c;font-family:sans-serif;">模板预览渲染失败：' . e($e->getMessage()) . '</div>';
+        }
+
+        // 纵深防御：剥离脚本与内联事件属性（CSP 之外再兜一层）
+        $html = preg_replace('#<script\b[^>]*>.*?</script>#is', '', $html);
+        $html = preg_replace('#<script\b[^>]*/?>#is', '', $html);
+        $html = preg_replace('#\son[a-z]+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)#i', '', $html);
+        $html = preg_replace('#\sjavascript\s*:#i', 'blocked:', $html);
+
+        // 修相对资源路径（指向被预览主题目录），绝不注入后台会话/CSRF token
+        $safeTheme = preg_match('/^[A-Za-z0-9_-]+$/', (string)$theme) ? (string)$theme : 'default';
+        $baseTag = '<base href="/template/' . $safeTheme . '/">';
+        if (preg_match('/<head[^>]*>/i', $html)) {
+            $html = preg_replace('/<head[^>]*>/i', '$0' . "\n" . $baseTag, $html, 1);
+        } else {
+            $html = $baseTag . $html;
+        }
+        $html .= "\n<!-- 页面预览（脱敏样例数据 · 禁脚本 · 禁缓存） -->";
+
+        header('Content-Type: text/html; charset=utf-8');
+        header("Content-Security-Policy: default-src 'none'; script-src 'none'; style-src 'self' 'unsafe-inline' http: https:; img-src 'self' data: http: https:; font-src 'self' data:; frame-ancestors 'self'");
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+        echo $html;
+        exit;
+    }
+
     /* ==================== 私有方法 ==================== */
+
+    /**
+     * 是否为完整页面模板（结果式预览一期仅开放此类文件）
+     *
+     * 判据：内容含 doctype/<html> 起始标签；另按文件名排除 head/header/footer 等
+     * 被 include 的骨架片段——head.html 自带 <!DOCTYPE html><html> 但只是页面头，
+     * 单独渲染出来既没有 <body> 也不是用户想看的「页面结果」。
+     *
+     * @param string $content 已保存文件内容
+     * @param string $file    相对主题目录路径（用于片段排除）
+     * @return bool
+     */
+    private function isFullPageTemplate($content, $file = '')
+    {
+        $base = strtolower(basename((string)$file));
+        if (in_array($base, ['head.html', 'header.html', 'footer.html', 'pagination.html', 'nav_search.html'], true)) {
+            return false;
+        }
+        $content = (string)$content;
+        if (!preg_match('/<!doctype\s+html|<html[\s>]/i', $content)) {
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * 预览场景脱敏样例数据（绝不注入后台 $_SESSION / CSRF token / 真实会员数据）
+     */
+    private function previewSampleData()
+    {
+        $siteName = (string)site_config('site_name', '本站');
+        $sampleArticle = [
+            'id' => 0, 'title' => '示例文章标题', 'subtitle' => '示例副标题',
+            'description' => '这是用于模板预览的示例摘要，不包含任何真实业务数据。',
+            'content' => '<p>这是模板页面预览的示例正文，用于查看排版与样式效果。</p>',
+            'author' => '示例作者', 'source' => '示例来源', 'hits' => 0,
+            'create_time' => time(), 'update_time' => time(), 'publish_time' => time(),
+            'category_id' => 0, 'member_only' => 0, 'member_roles' => '',
+            'thumb' => '', 'url' => '/', 'tags' => [],
+        ];
+        $sampleCategory = [
+            'id' => 0, 'name' => '示例栏目', 'alias' => 'demo',
+            'description' => '示例栏目简介', 'image' => '', 'model' => 'article',
+            'member_read' => 0, 'member_only' => 0, 'url' => '/',
+        ];
+        return [
+            'is_static'          => true,
+            'page_meta'          => '<title>页面预览 - ' . e($siteName) . '</title>',
+            'member_links'       => '<span>示例会员链接</span>',
+            'nav_search_form'    => '<form action="/search/" method="get"><input type="text" name="keyword" placeholder="搜索示例"></form>',
+            'breadcrumb'         => '<a href="/">首页</a> &raquo; <span>示例栏目</span>',
+            'breadcrumb_schema'  => '',
+            'site_name'          => $siteName,
+            'category'           => $sampleCategory,
+            'article'            => $sampleArticle,
+            'page'               => ['title' => '示例单页', 'content' => '<p>示例单页内容</p>'],
+            'navCats'            => [],
+            'list'               => [$sampleArticle, $sampleArticle],
+            'articles'           => [$sampleArticle, $sampleArticle],
+            'links'              => [['name' => '示例友链', 'url' => '#', 'description' => '示例友链简介', 'logo' => '']],
+            'link_hero'          => '',
+            'link_meta'          => '<title>友情链接 - ' . e($siteName) . '</title>',
+            'topics'             => [['title' => '示例专题', 'description' => '示例专题简介', 'url' => '/topic/']],
+            'tags'               => [['name' => '示例标签', 'url' => '/tag/']],
+        ];
+    }
 
     /**
      * 处理保存逻辑（POST）

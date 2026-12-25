@@ -98,7 +98,7 @@ $guestbookModel = $this->model('Guestbook');
 
         Log::record('guestbook', 'edit', 0, '留言板页面设置');
 
-        redirect(admin_url('GuestbookCategory') . '&success=3');
+        redirect(admin_url('GuestbookCategory') . '&saved=1');
     }
 
     /**

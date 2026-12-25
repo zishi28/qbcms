@@ -85,6 +85,9 @@ $linkTarget = (int)($category['link_target'] ?? 0) === 1;
 $showLinkSetting = !($isEntryOnly || $isPageBound);
 // 转向生效：栏目只作为入口，内容模型相关字段不再参与渲染
 $linkActive = ($linkType !== 'default');
+// v1.14.0 承载类型：list=列表型（默认可承载内容）/ channel=频道型（仅聚合子栏目，不可直接发文/投稿）
+$carryType = category_carry_type($category);
+$showCarryType = !($isEntryOnly || $isPageBound || $linkActive);
 
 // 表单提交地址
 $formAction = ($action === 'edit') 
@@ -96,7 +99,8 @@ $formAction = ($action === 'edit')
 <div class="alert alert-error"><strong>操作失败：</strong><?php echo e($errorMsg); ?></div>
 <?php endif; ?>
 <?php if (!empty($warnMsg)): ?>
-<div class="alert" style="background:#fffbeb;border:1px solid #fcd34d;color:#92400e;"><strong>提示：</strong><?php echo e($warnMsg); ?></div>
+<?php $carryMoveCid = (int)input('carry_move_cid', 0, 'get'); ?>
+<div class="alert" style="background:#fffbeb;border:1px solid #fcd34d;color:#92400e;"><strong>提示：</strong><?php echo e($warnMsg); ?><?php if ($carryMoveCid > 0): ?> <a href="<?php echo admin_url('Article', 'index', ['cid' => $carryMoveCid]); ?>" style="color:#92400e;text-decoration:underline;font-weight:600;">前往文章管理批量移动 &raquo;</a><?php endif; ?></div>
 <?php endif; ?>
 
 <div class="page-header">
@@ -147,6 +151,14 @@ $formAction = ($action === 'edit')
                     <?php endforeach; ?>
                 </select>
 <div class="hint">第一步：先选定该栏目承载的内容类型。文章模型按栏目别名访问，其它模型进入对应模型的内容列表，可随时改绑；下一步的模板候选会按这里的模型呈现。</div>
+            </div>
+            <div class="form-group" id="cat-carry-type-group" style="<?php echo $showCarryType ? '' : 'display:none;'; ?>">
+                <label>承载类型</label>
+                <div class="checkbox-group">
+                    <label><input type="radio" name="carry_type" value="list" <?php echo $carryType === 'list' ? 'checked' : ''; ?>> 列表型（默认，可承载内容）</label>
+                    <label><input type="radio" name="carry_type" value="channel" <?php echo $carryType === 'channel' ? 'checked' : ''; ?>> 频道型（只聚合子栏目，不可直接发文/投稿）</label>
+                </div>
+                <div class="hint">频道型仅作为聚合页与投稿授权入口；切换到频道型时若栏目下已有文章，将提示篇数并提供批量移动入口。历史文章不隐藏、不删除、不自动迁移，已发布文章的阅读权限按各自所属栏目判定。</div>
             </div>
             <div class="form-group" id="cat-topic-group" style="<?php echo $currentModel === 'topic' ? '' : 'display:none;'; ?>">
                 <label>关联专题</label>
@@ -1008,6 +1020,20 @@ window.catInitPageEditor = function () {
         if (postWarnBox && (isEntryOnly || isLinkActive)) { postWarnBox.style.display = 'none'; }
         if (rolesBox) { rolesBox.style.display = (isEntryOnly || isLinkActive) ? 'none' : rolesDefault; }
         if (advBox) { advBox.style.display = (isEntryOnly || isLinkActive) ? 'none' : advDefault; }
+        // 承载类型：入口型/转向/绑定单页不展示；频道型下栏目自身不承载内容，隐藏阅读/投稿开关与角色白名单
+        var carryGroup = document.getElementById('cat-carry-type-group');
+        if (carryGroup) { carryGroup.style.display = hideContent ? 'none' : ''; }
+        var isChannel = false;
+        var carryRadios = document.querySelectorAll('input[name="carry_type"]');
+        for (var ci = 0; ci < carryRadios.length; ci++) {
+            if (carryRadios[ci].checked && carryRadios[ci].value === 'channel') { isChannel = true; }
+        }
+        if (readLabel) { readLabel.style.display = (isEntryOnly || isLinkActive || isChannel) ? 'none' : readDefault; }
+        if (postLabel) { postLabel.style.display = (isEntryOnly || isLinkActive || isChannel) ? 'none' : postDefault; }
+        if (rolesBox) { rolesBox.style.display = (isEntryOnly || isLinkActive || isChannel) ? 'none' : rolesDefault; }
+        for (var ri = 0; ri < carryRadios.length; ri++) {
+            carryRadios[ri].onchange = syncPanel;
+        }
         // 单页模型下模板设置只保留「单页模板」
         if (tplNormal) { tplNormal.style.display = isPage ? 'none' : ''; }
         if (tplPage) { tplPage.style.display = (isPage && !isPageBound && !isLinkActive) ? '' : 'none'; }

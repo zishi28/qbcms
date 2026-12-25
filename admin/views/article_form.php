@@ -31,6 +31,13 @@ $formAction = ($action === 'edit')
 // 栏目预选
 $selectedCid = !empty($article['category_id']) ? (int)$article['category_id'] : (int)$cid;
 
+// v1.14.0 条目 27：栏目已设访问权限 → 文章遵从栏目；栏目未设 → 文章可单独设角色白名单
+$afAccessMap   = isset($catAccessMap) && is_array($catAccessMap) ? $catAccessMap : [];
+$afRoleList    = isset($catRoleList) && is_array($catRoleList) ? $catRoleList : [];
+$afCurAccess   = isset($afAccessMap[$selectedCid]) ? $afAccessMap[$selectedCid] : null;
+$afCatLimited  = !empty($afCurAccess['member_read']);
+$afArticleRoles = \qbcms\Core\ContentCapabilities::articleRoles((array)$article);
+
 $errorMsg = input('error', '', 'get');
 ?>
 
@@ -76,10 +83,18 @@ $errorMsg = input('error', '', 'get');
                     <label class="af-label">所属栏目 <span class="af-star">*</span></label>
                     <div class="af-input-wrap">
                         <select name="category_id" class="cat-tree-select" required>
-                            <?php echo category_tree_options($tree, [
+                            <?php
+                            $channelIds = category_channel_ids();
+                            $channelSuffix = [];
+                            foreach ($channelIds as $chId) {
+                                $channelSuffix[$chId] = '（频道型）';
+                            }
+                            echo category_tree_options($tree, [
                                 'placeholder' => '-- 请选择栏目 --',
                                 'placeholder_value' => '',
                                 'selected' => $selectedCid,
+                                'disabled_ids' => $channelIds,
+                                'suffix' => $channelSuffix,
                             ]); ?>
                         </select>
                     </div>
@@ -257,16 +272,36 @@ $errorMsg = input('error', '', 'get');
                 </div>
             </div>
 
-            <!-- 会员权限 -->
+            <!-- 会员权限（v1.14.0：栏目已设权限则只读遵从栏目，否则文章可自由设置） -->
             <div class="af-line">
                 <label class="af-label">会员权限</label>
                 <div class="af-input-wrap">
-                    <select name="member_only">
-                        <option value="0" <?php echo ($article['member_only'] ?? '0') == 0 ? 'selected' : ''; ?>>公开访问</option>
-                        <option value="1" <?php echo ($article['member_only'] ?? '0') == 1 ? 'selected' : ''; ?>>仅限会员阅读</option>
-                    </select>
+                    <div id="afAccessReadonly" class="af-access-readonly"<?php echo $afCatLimited ? '' : ' style="display:none;"'; ?>>
+                        <strong id="afAccessCatName"><?php echo e($afCurAccess['name'] ?? ''); ?></strong> 已设置「仅会员可读全文」，本栏目下所有文章统一遵从栏目权限，不能单独设置文章访问范围。
+                        <a id="afAccessCatLink" href="<?php echo admin_url('Category', 'edit', ['id' => $selectedCid]); ?>" style="color:var(--admin-primary);text-decoration:underline;white-space:nowrap;">去修改栏目权限 &raquo;</a>
+                    </div>
+                    <div id="afAccessEditable"<?php echo $afCatLimited ? ' style="display:none;"' : ''; ?>>
+                        <select name="member_only" id="afMemberOnly" onchange="afSyncArticleRoles()">
+                            <option value="0" <?php echo ($article['member_only'] ?? '0') == 0 ? 'selected' : ''; ?>>公开访问</option>
+                            <option value="1" <?php echo ($article['member_only'] ?? '0') == 1 ? 'selected' : ''; ?>>仅限会员阅读</option>
+                        </select>
+                        <div class="af-roles" id="afArticleRoles" style="<?php echo !empty($article['member_only']) ? '' : 'display:none;'; ?>">
+                            <div class="af-roles-title">谁可以看<span class="af-roles-sub">不选表示任意登录会员</span></div>
+                            <?php if (empty($afRoleList)): ?>
+                            <div class="af-hint">暂无会员角色，可在「管理权限 → 会员角色」中新增</div>
+                            <?php else: ?>
+                            <div class="af-roles-grid">
+                                <?php foreach ($afRoleList as $afRole): ?>
+                                <label><input type="checkbox" name="member_roles[]" value="<?php echo (int)$afRole['id']; ?>"
+                                       <?php echo in_array((int)$afRole['id'], $afArticleRoles, true) ? 'checked' : ''; ?>>
+                                    <?php echo e($afRole['name']); ?></label>
+                                <?php endforeach; ?>
+                            </div>
+                            <?php endif; ?>
+                        </div>
+                    </div>
                 </div>
-                <span class="af-hint">设为「仅限会员」后静态页正文留空，需登录后 AJAX 加载</span>
+                <span class="af-hint" id="afAccessHint"><?php echo $afCatLimited ? '遵从栏目设置' : '设为「仅限会员」后静态页正文留空，需登录后 AJAX 加载'; ?></span>
             </div>
 
             <!-- 文章tags -->
@@ -355,6 +390,41 @@ KindEditor.ready(function(K) {
 <script><?php echo \qbcms\Core\MediaPicker::pickerJS(); ?></script>
 
 <script>
+// v1.14.0 条目 27：栏目访问权限优先 / 文章角色白名单联动
+window.__afAccessMap = <?php echo json_encode($afAccessMap, JSON_UNESCAPED_UNICODE); ?>;
+function afSyncArticleRoles() {
+    var sel = document.getElementById('afMemberOnly');
+    var box = document.getElementById('afArticleRoles');
+    if (sel && box) { box.style.display = sel.value === '1' ? '' : 'none'; }
+}
+function afSyncAccess() {
+    var catSel = document.querySelector('select[name="category_id"]');
+    var ro = document.getElementById('afAccessReadonly');
+    var ed = document.getElementById('afAccessEditable');
+    var hint = document.getElementById('afAccessHint');
+    var nameEl = document.getElementById('afAccessCatName');
+    var linkEl = document.getElementById('afAccessCatLink');
+    if (!catSel || !ro || !ed) return;
+    var cfg = window.__afAccessMap ? window.__afAccessMap[catSel.value] : null;
+    var limited = !!(cfg && cfg.member_read);
+    ro.style.display = limited ? '' : 'none';
+    ed.style.display = limited ? 'none' : '';
+    if (hint) hint.textContent = limited ? '遵从栏目设置' : '设为「仅限会员」后静态页正文留空，需登录后 AJAX 加载';
+    if (nameEl) nameEl.textContent = cfg && cfg.name ? cfg.name : '所选栏目';
+    if (linkEl) linkEl.href = '<?php echo admin_url('Category', 'edit'); ?>&id=' + encodeURIComponent(catSel.value);
+    if (limited) {
+        // 栏目受限时禁用表单内两个字段，服务端同样强制清零
+        var mo = document.getElementById('afMemberOnly');
+        if (mo) mo.value = '0';
+        afSyncArticleRoles();
+    }
+}
+document.addEventListener('DOMContentLoaded', function() {
+    var catSel = document.querySelector('select[name="category_id"]');
+    if (catSel) { catSel.addEventListener('change', afSyncAccess); }
+    afSyncAccess();
+    afSyncArticleRoles();
+});
 // 草稿按钮处理（与编辑器无关，独立运行）
 document.addEventListener('DOMContentLoaded', function() {
     document.querySelectorAll('button[name="status"]').forEach(function(btn) {
@@ -568,6 +638,14 @@ document.addEventListener('DOMContentLoaded', function() {
     color: var(--admin-primary);
 }
 .tag-suggestion-item:last-child { border-bottom: none; }
+
+/* 会员权限：栏目受限只读提示 / 文章角色白名单 */
+.af-access-readonly { padding: 8px 12px; background: var(--admin-info-bg); border: 1px solid var(--admin-border-light); border-radius: 4px; font-size: 13px; color: var(--admin-text-secondary); line-height: 1.6; }
+.af-roles { margin: 8px 0 4px; padding: 10px 12px; background: var(--admin-surface-alt); border: 1px solid var(--admin-border); border-radius: 4px; }
+.af-roles-title { font-size: 13px; color: var(--admin-text-secondary); margin-bottom: 6px; }
+.af-roles-sub { font-size: 12px; color: var(--admin-text-muted); margin-left: 6px; }
+.af-roles-grid { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.af-roles-grid label { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--admin-text); cursor: pointer; }
 
 /* ===== 响应式 ===== */
 @media (max-width: 768px) {

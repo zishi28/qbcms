@@ -14,5 +14,6 @@ $psPrefix    = 'topic_list';
 $psValues    = isset($pageSettings) && is_array($pageSettings) ? $pageSettings : [];
 $psTemplates = isset($templates) && is_array($templates) ? $templates : [];
 $psDefault   = 'topic_list.html';
+$psFrontUrl  = topic_list_url();
 
 include __DIR__ . '/page_settings_form.php';

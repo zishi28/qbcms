@@ -1119,6 +1119,10 @@ $allowedIds = $memberModel->getCategories($member['id']);
         if (!is_array($cat)) {
             return false;
         }
+        // v1.14.0：频道型只聚合子栏目，不可作为直接可投稿栏目
+        if (!category_accepts_content($cat)) {
+            return false;
+        }
         if ((int)(isset($cat['member_post']) ? $cat['member_post'] : 0) !== 1) {
             return false;
         }
@@ -1190,7 +1194,7 @@ $allowedIds = $memberModel->getCategories($member['id']);
      */
     private function modelPostFields($model) {
         $skipNames = [
-            'id', 'category_id', 'topic_id', 'member_id', 'member_only', 'status',
+            'id', 'category_id', 'topic_id', 'member_id', 'member_only', 'member_roles', 'status',
             'hits', 'sort_order', 'publish_time', 'create_time', 'update_time',
             'is_top', 'is_recommend', 'type', 'seo_title',
         ];

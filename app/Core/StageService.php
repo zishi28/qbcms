@@ -157,6 +157,11 @@ class StageService
         if (!in_array((int)$stage['status'], [self::ST_ACTIVE, self::ST_RETURNED], true)) {
             return ['ok' => false, 'reason' => 'stage_not_active'];
         }
+        // 收款门槛：涉及收款的环节，必须已有可信资金事实（在线回调或人工确认线下收款）
+        $gate = $this->paymentGate($businessId, $stage);
+        if (empty($gate['ok'])) {
+            return ['ok' => false, 'reason' => 'payment_required', 'trade' => $gate['trade']];
+        }
         $now = time();
         $fields = [
             'status'      => self::ST_DONE,
@@ -242,6 +247,15 @@ class StageService
         if (!$stage || (int)$stage['status'] !== self::ST_ACTIVE) {
             return ['ok' => false, 'reason' => 'stage_not_active'];
         }
+        // allow_skip 在此真正生效（此前只有配置、办理端点直接放行）；
+        // 涉及收款的环节一律禁止跳过，避免绕过收款门槛。
+        $def = $this->stageDef($businessId, (string)$stage['stage_key']);
+        if ($def && (int)($def['allow_skip'] ?? 0) !== 1) {
+            return ['ok' => false, 'reason' => 'skip_not_allowed'];
+        }
+        if ($def && (int)($def['pay_gate'] ?? 0) === 1) {
+            return ['ok' => false, 'reason' => 'payment_gate_no_skip'];
+        }
         $now = time();
         $this->db->update('business_stage', [
             'status'      => self::ST_SKIPPED,
@@ -256,7 +270,12 @@ class StageService
                 'status' => self::ST_ACTIVE, 'start_time' => $now, 'update_time' => $now,
             ], 'id = ?', [(int)$next['id']]);
         }
-        $this->syncBusiness($businessId, 'processing', (int)$handlerId, '跳过环节：' . (string)$stage['name']);
+        // 跳过最后一个环节时同样要办结，否则业务会停在「办理中」且没有当前环节
+        $this->syncBusiness($businessId, $next ? 'processing' : 'done', (int)$handlerId,
+            $next ? '跳过环节：' . (string)$stage['name'] : '全部环节办理完成（末环节跳过）');
+        if (!$next) {
+            $this->notifyMember($businessId, '办理完成', '您的业务已完成全部环节办理。');
+        }
         return ['ok' => true, 'next' => $next];
     }
 
@@ -303,6 +322,82 @@ class StageService
         ];
     }
 
+    /** 取环节实例对应的模板定义（缺表 / 缺列时返回 null，门槛不启用） */
+    private function stageDef($businessId, $stageKey)
+    {
+        try {
+            $biz = $this->bizModel->getById((int)$businessId);
+            if (!$biz) {
+                return null;
+            }
+            $row = $this->db->fetch(
+                'SELECT * FROM ' . $this->db->table('stage_def') . ' WHERE biz_type = ? AND stage_key = ? LIMIT 1',
+                [(string)$biz['biz_type'], (string)$stageKey]
+            );
+            return $row ?: null;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
+     * 收款门槛：pay_gate=1 时要求 business_trade.pay_status=已收款 且 paid_time>0。
+     * 唯一资金事实来自「在线支付回调汇入」或「后台确认线下收款」；办理意见里的
+     * 自由文本（如「已到账」）与环节附件都不构成资金事实。
+     */
+    private function paymentGate($businessId, array $stage)
+    {
+        $def = $this->stageDef($businessId, (string)$stage['stage_key']);
+        if (!$def || (int)($def['pay_gate'] ?? 0) !== 1) {
+            return ['ok' => true, 'gate' => false, 'trade' => null];
+        }
+        $trade = null;
+        try {
+            $trade = $this->db->fetch(
+                'SELECT * FROM ' . $this->db->table('business_trade') . ' WHERE business_id = ? LIMIT 1',
+                [(int)$businessId]
+            );
+        } catch (\Throwable $e) {
+            $trade = null;
+        }
+        if ($trade
+            && (int)($trade['pay_status'] ?? 0) === \qbcms\Core\Db\BusinessSchema::PAY_PAID
+            && (int)($trade['paid_time'] ?? 0) > 0) {
+            return ['ok' => true, 'gate' => true, 'trade' => $trade];
+        }
+        return ['ok' => false, 'reason' => 'payment_required', 'gate' => true, 'trade' => $trade];
+    }
+
+    /**
+     * 资金事实回退告警：退款 / 作废导致 pay_status 回退时，不自动回退已完成环节，
+     * 但留下 business_log(event=payment_gate) 与系统日志，避免「钱退了流程显示办结」。
+     */
+    public static function paymentGateAlert($businessId, $text)
+    {
+        try {
+            $db  = Database::getInstance();
+            $biz = (new \model\BusinessModel())->getById((int)$businessId);
+            if (!$biz) {
+                return false;
+            }
+            $status = (int)($biz['status'] ?? 0);
+            $db->insert('business_log', [
+                'business_id' => (int)$businessId,
+                'biz_type'    => (string)($biz['biz_type'] ?? ''),
+                'from_status' => $status,
+                'to_status'   => $status,
+                'handler_id'  => 0,
+                'note'        => mb_substr((string)$text, 0, 500),
+                'event'       => 'payment_gate',
+                'create_time' => time(),
+            ]);
+            Log::record('payment', 'payment_gate', (int)$businessId, (string)$text);
+            return true;
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
     private function findStage($businessId, $stageKey)
     {
         return $this->db->fetch(
@@ -334,12 +429,16 @@ class StageService
         if (!\model\BusinessModel::canTransition($from, $to)) {
             return false;
         }
-        $this->bizModel->updateById((int)$businessId, [
+        // 环节办理只推进主状态：不再覆盖业务级「办结/审核意见」(admin_note)，
+        // 也不把列表里已指派的处理人悄悄换成当前操作者；仅在尚未指派时补齐。
+        $data = [
             'status'      => $to,
-            'handler_id'  => (int)$handlerId,
-            'admin_note'  => (string)$note,
             'update_time' => time(),
-        ]);
+        ];
+        if ((int)($row['handler_id'] ?? 0) <= 0 && (int)$handlerId > 0) {
+            $data['handler_id'] = (int)$handlerId;
+        }
+        $this->bizModel->updateById((int)$businessId, $data);
         try {
             $this->db->insert('business_log', [
                 'business_id' => (int)$businessId,

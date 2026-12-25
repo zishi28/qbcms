@@ -18,7 +18,7 @@ class GuestbookController extends Controller
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $result = $this->handlePost();
             if ($result === true) {
-                $audit = site_config('guestbook_audit', '0');
+                $audit = site_config('guestbook_audit', '1');
                 if ($audit === '1' || $audit === 1) {
                     $msg = '<div class="success-box">留言已提交，待管理员审核通过后将显示。</div>';
                 } else {

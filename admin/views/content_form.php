@@ -436,10 +436,18 @@ if (!function_exists('cf_render_control')) {
                 <label class="cf-label" for="field_category_id">所属栏目 <span class="required">*</span></label>
                 <div class="cf-control">
                     <select id="field_category_id" name="category_id" class="cf-input cat-tree-select" required>
-                        <?php echo category_tree_options($cfTree, [
+                        <?php
+                        $cfChannelIds = category_channel_ids();
+                        $cfChannelSuffix = [];
+                        foreach ($cfChannelIds as $chId) {
+                            $cfChannelSuffix[$chId] = '（频道型）';
+                        }
+                        echo category_tree_options($cfTree, [
                             'placeholder' => '-- 请选择栏目 --',
                             'placeholder_value' => '',
                             'selected' => $cfCid,
+                            'disabled_ids' => $cfChannelIds,
+                            'suffix' => $cfChannelSuffix,
                         ]); ?>
                     </select>
                 </div>

@@ -509,6 +509,10 @@ class MemberController extends Controller
         $rows = $catModel->findAll('*', 'status = 1', [], 'sort_order ASC, id ASC');
         $out  = [];
         foreach ($rows as $row) {
+            // v1.14.0：频道型只聚合子栏目，不可作为直接可投稿栏目
+            if (!category_accepts_content($row)) {
+                continue;
+            }
             if ((int)(isset($row['member_post']) ? $row['member_post'] : 0) !== 1) {
                 continue;
             }

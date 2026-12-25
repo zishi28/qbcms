@@ -268,6 +268,7 @@ class StageDefController extends Controller
             'need_material'    => (int)input('need_material', 0, 'post'),
             'allow_rollback'   => (int)input('allow_rollback', 0, 'post'),
             'allow_skip'       => (int)input('allow_skip', 0, 'post'),
+            'pay_gate'         => (int)input('pay_gate', 0, 'post'),
             'notify_on_enter'  => (int)input('notify_on_enter', 0, 'post'),
             'notify_on_finish' => (int)input('notify_on_finish', 0, 'post'),
             'status'           => (int)input('status', 0, 'post'),

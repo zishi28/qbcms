@@ -117,13 +117,15 @@ public function create() {
         ];
 
         $this->adminDisplay('article_form', [
-            'action'    => 'create',
-            'article'   => $defaultArticle,
-            'tree'      => $tree,
-            'cid'       => $cid,
-            'topics'    => $topics,
-            'tagNames'  => '',
-            'admin'     => $admin,
+            'action'       => 'create',
+            'article'      => $defaultArticle,
+            'tree'         => $tree,
+            'cid'          => $cid,
+            'topics'       => $topics,
+            'tagNames'     => '',
+            'catAccessMap' => $this->articleCategoryAccessMap($tree),
+            'catRoleList'  => $this->articleRoleOptions(),
+            'admin'        => $admin,
         ]);
     }
 
@@ -159,14 +161,73 @@ public function edit() {
         $tagNames = $articleTagModel->getTagNamesByArticle($id);
 
         $this->adminDisplay('article_form', [
-            'action'    => 'edit',
-            'article'   => $article,
-            'tree'      => $tree,
-            'cid'       => (int)$article['category_id'],
-            'topics'    => $topics,
-            'tagNames'  => implode(', ', $tagNames),
-            'admin'     => $this->getAdmin(),
+            'action'       => 'edit',
+            'article'      => $article,
+            'tree'         => $tree,
+            'cid'          => (int)$article['category_id'],
+            'topics'       => $topics,
+            'tagNames'     => implode(', ', $tagNames),
+            'catAccessMap' => $this->articleCategoryAccessMap($tree),
+            'catRoleList'  => $this->articleRoleOptions(),
+            'admin'        => $this->getAdmin(),
         ]);
+    }
+
+    /**
+     * 文章编辑页会员角色下拉数据（v1.14.0 条目 27）
+     *
+     * 与 CategoryController::memberRoleOptions() 同范式：getAllRoles() 是实例方法，
+     * 必须实例化调用；异常时返回空数组，不阻断文章表单渲染。
+     *
+     * @return array [['id'=>int,'name'=>string], ...]
+     */
+    private function articleRoleOptions() {
+        try {
+            $rows = (new \model\MemberRoleModel())->getAllRoles();
+        } catch (\Throwable $e) {
+            $rows = [];
+        }
+        $out = [];
+        foreach ((array)$rows as $r) {
+            if (!is_array($r) || empty($r['id'])) {
+                continue;
+            }
+            $out[] = ['id' => (int)$r['id'], 'name' => (string)($r['name'] ?? ('角色 #' . (int)$r['id']))];
+        }
+        return $out;
+    }
+
+    /**
+     * 文章编辑页「栏目访问范围」映射（v1.14.0 条目 27）
+     *
+     * @param array $tree 文章栏目树
+     * @return array [catId => ['name'=>, 'member_read'=>, 'roles'=>, 'role_names'=>]]
+     */
+    private function articleCategoryAccessMap($tree)
+    {
+        $roleNames = [];
+        foreach ($this->articleRoleOptions() as $r) {
+            $roleNames[(int)$r['id']] = (string)($r['name'] ?? ('' . $r['id']));
+        }
+        $map = [];
+        foreach ((array)$tree as $cat) {
+            $id = (int)($cat['id'] ?? 0);
+            if ($id <= 0) {
+                continue;
+            }
+            $roles = \qbcms\Core\ContentCapabilities::categoryRoles($cat);
+            $names = [];
+            foreach ($roles as $rid) {
+                $names[] = isset($roleNames[$rid]) ? $roleNames[$rid] : ('#' . $rid);
+            }
+            $map[$id] = [
+                'name'        => (string)($cat['name'] ?? ''),
+                'member_read' => !empty($cat['member_read']) ? 1 : 0,
+                'roles'       => $roles,
+                'role_names'  => $names,
+            ];
+        }
+        return $map;
     }
 
     /**
@@ -400,6 +461,9 @@ public function batchFlag() {
         if (!$catRow || strtolower((string)($catRow['model'] ?? 'article')) !== 'article') {
             redirect(admin_url('Article') . '&error=' . urlencode('所选目标栏目不是文章类型栏目'));
         }
+        if (!category_accepts_content($catRow)) {
+            redirect(admin_url('Article') . '&error=' . urlencode('目标栏目为频道型，只聚合子栏目，不可移入文章'));
+        }
 
         $articleModel = $this->model('Article');
         $targetName = (string)($catRow['name'] ?? ('#' . $targetCid));
@@ -601,6 +665,38 @@ public function batchFlag() {
             $url = $id > 0 ? admin_url('Article', 'edit', ['id' => $id]) : admin_url('Article', 'create');
             redirect($url . '&error=' . $err);
         }
+        // 频道型栏目不可承载新内容：仅「新建」或「栏目发生变化」时校验，
+        // 历史文章编辑且栏目未变须放行（存量文章不隐藏、不删除、仍可编辑）
+        if (!category_accepts_content($catRow)) {
+            $oldCategoryId = 0;
+            if ($id > 0) {
+                $beforeCatRow = $this->model('Article')->findById($id, 'id,category_id');
+                $oldCategoryId = $beforeCatRow ? (int)($beforeCatRow['category_id'] ?? 0) : 0;
+            }
+            if ($id <= 0 || $oldCategoryId !== $categoryId) {
+                $err = urlencode('该栏目为频道型，只聚合子栏目，不可直接发文或移入文章');
+                $url = $id > 0 ? admin_url('Article', 'edit', ['id' => $id]) : admin_url('Article', 'create');
+                redirect($url . '&error=' . $err);
+            }
+        }
+
+        // v1.14.0 条目 27：栏目已设访问权限 → 文章遵从栏目，服务端强制双字段清零；
+        // 栏目未设 → 文章可设 member_only + member_roles（空名单 = 任意登录会员）
+        $articleRolesRaw = (isset($_POST['member_roles']) && is_array($_POST['member_roles'])) ? $_POST['member_roles'] : [];
+        $articleRoles = [];
+        foreach ($articleRolesRaw as $rid) {
+            $rid = (int)$rid;
+            if ($rid > 0 && !in_array($rid, $articleRoles, true)) {
+                $articleRoles[] = $rid;
+            }
+        }
+        $categoryRestrictedBySetting = \qbcms\Core\ContentCapabilities::categoryMemberRead($catRow);
+        if ($categoryRestrictedBySetting) {
+            $memberOnly = 0;
+            $articleRoles = [];
+        } elseif ($memberOnly !== 1) {
+            $articleRoles = [];
+        }
 
         $data = [
             'title'        => $title,
@@ -622,6 +718,9 @@ public function batchFlag() {
             'member_only'  => $memberOnly,
             'publish_time' => $publishTime,
         ];
+        if ($this->model('Article')->hasColumn('member_roles')) {
+            $data['member_roles'] = implode(',', $articleRoles);
+        }
 
         // Normalize tags: Chinese commas to English, split, trim, filter
         $tagsInput = str_replace(['，', '、'], ',', $tagsInput);
