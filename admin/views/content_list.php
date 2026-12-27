@@ -83,8 +83,8 @@ if ($hasCoverCol && !function_exists('cm_row_cover')) {
         return '';
     }
 }
-// 勾选列 + ID + 封面列 + 字段列 + 关联数 + 操作（状态与特性按钮统一并入右侧操作列，不再单独成列）
-$colCount      = count($listFields) + 3 + ($hasCoverCol ? 1 : 0) + ($hasBizCount ? 1 : 0);
+// 勾选列 + ID + 封面列 + 字段列 + 关联数 + 访问范围 + 操作（状态与特性按钮统一并入右侧操作列，不再单独成列）
+$colCount      = count($listFields) + 4 + ($hasCoverCol ? 1 : 0) + ($hasBizCount ? 1 : 0);
 
 if (!function_exists('cm_model_page_url')) {
     function cm_model_page_url($modelName, $page, $keyword = '', $categoryId = 0)
@@ -242,6 +242,7 @@ if (!function_exists('cm_cell_text')) {
 <?php if ($hasBizCount): ?>
                     <th style="width: 84px;"><?php echo e($bizCountLabel); ?></th>
                     <?php endif; ?>
+                    <th style="width: 92px;">访问范围</th>
                     <th style="width: 400px;">操作</th>
                 </tr>
             </thead>
@@ -303,6 +304,23 @@ if (!function_exists('cm_cell_text')) {
                             <?php endif; ?>
                         </td>
                         <?php endif; ?>
+                        <?php
+                        // 访问范围：一眼看出哪些内容收紧了可见性（规则来自 visibility 列，空 = 跟随栏目）
+                        $visDesc = '';
+                        if (array_key_exists('visibility', $row)) {
+                            $visPol = \qbcms\Core\Visibility::fromRow($row, 'visibility');
+                            if ($visPol !== null && !\qbcms\Core\Visibility::isBlank($visPol)) {
+                                $visDesc = \qbcms\Core\Visibility::describe($visPol);
+                            }
+                        }
+                        ?>
+                        <td style="white-space: nowrap;">
+                            <?php if ($visDesc === ''): ?>
+                            <span style="color:#bbb;" title="跟随栏目/模型设置">公开</span>
+                            <?php else: ?>
+                            <span class="badge badge-warning" title="<?php echo e($visDesc); ?>">受限</span>
+                            <?php endif; ?>
+                        </td>
                         <td class="td-actions">
                             <?php /* 状态：显示 / 隐藏 一体按钮，文字即当前状态，点击切换；回跳保留当前栏目/搜索/页码 */ ?>
                             <?php if ($hasStatus): ?>

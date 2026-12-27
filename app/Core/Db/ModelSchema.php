@@ -78,6 +78,22 @@ class ModelSchema
     const DEFAULT_CATEGORY_RESTRICT = 'inherit';
 
     /**
+     * 栏目表上的可见性规则列（JSON，见 \qbcms\Core\Visibility）
+     *
+     * 统一承载「受众（公开 / 登录会员 / 指定角色）+ 角色白名单 + 字段级例外 + 锁定子内容」。
+     * 与旧列（member_read / member_roles / member_restrict）并存：写入时同步双写，
+     * 读取时优先本列，为空则回落到旧列翻译（保证升级后行为不变）。
+     */
+    const CATEGORY_VISIBILITY_COLUMN = 'visibility';
+
+    /**
+     * 文章 / 自定义内容表上的可见性规则列（JSON）
+     *
+     * 语义与 CATEGORY_VISIBILITY_COLUMN 同构；文章级规则在栏目未锁定（lock）时覆盖栏目。
+     */
+    const ARTICLE_VISIBILITY_COLUMN = 'visibility';
+
+    /**
      * 栏目承载类型列
      *
      * list（默认，兼容老站）= 可承载内容；channel（频道型）= 只聚合子栏目，不可直接发文/投稿。
@@ -434,6 +450,24 @@ class ModelSchema
     }
 
     /**
+     * categories / articles / 自定义内容表追加的 visibility 列定义（只增列）
+     *
+     * 存可见性规则 JSON（\qbcms\Core\Visibility::encode()）。空串 = 未设置，交给上层继承；
+     * 既有站点由 ensure() 幂等补齐，升级后行为与旧列一致（双写 + 回落翻译）。
+     *
+     * @return array
+     */
+    public static function visibilityColumn()
+    {
+        return [
+            'type'     => 'text',
+            'length'   => 2000,
+            'nullable' => false,
+            'default'  => '',
+        ];
+    }
+
+    /**
      * 动态内容表追加的 category_id 列定义（只增列；0 = 未归属栏目）
      * @return array
      */
@@ -648,6 +682,18 @@ class ModelSchema
             $result['added'][] = 'categories.' . self::CATEGORY_RESTRICT_COLUMN;
         }
 
+        // 只增列：categories.visibility（统一可见性规则 JSON，空 = 未设置，回落旧列翻译）
+        if ($ddl->hasTable('categories') && !$ddl->hasColumn('categories', self::CATEGORY_VISIBILITY_COLUMN)) {
+            $ddl->addColumn('categories', self::CATEGORY_VISIBILITY_COLUMN, self::visibilityColumn());
+            $result['added'][] = 'categories.' . self::CATEGORY_VISIBILITY_COLUMN;
+        }
+
+        // 只增列：articles.visibility（文章级统一可见性规则 JSON，空 = 未设置）
+        if ($ddl->hasTable('articles') && !$ddl->hasColumn('articles', self::ARTICLE_VISIBILITY_COLUMN)) {
+            $ddl->addColumn('articles', self::ARTICLE_VISIBILITY_COLUMN, self::visibilityColumn());
+            $result['added'][] = 'articles.' . self::ARTICLE_VISIBILITY_COLUMN;
+        }
+
         // 只增列：guestbook_category.member_only（默认 0=游客与会员均可留言）；
         // 留言分类级「仅登录会员可留言」开关，受理端拦截，覆盖游客。
         if ($ddl->hasTable(self::TABLE_GUESTBOOK_CATEGORY)
@@ -732,6 +778,15 @@ class ModelSchema
             }
             $ddl->addColumn($table, self::CONTENT_CATEGORY_COLUMN, self::contentCategoryColumn());
             $result['added'][] = $table . '.' . self::CONTENT_CATEGORY_COLUMN;
+        }
+
+        // 只增列：自定义内容模型表补 visibility（记录级可见性规则；与文章同构，空 = 跟随栏目）
+        foreach (self::customContentTables($ddl) as $table) {
+            if (!$ddl->hasTable($table) || $ddl->hasColumn($table, self::ARTICLE_VISIBILITY_COLUMN)) {
+                continue;
+            }
+            $ddl->addColumn($table, self::ARTICLE_VISIBILITY_COLUMN, self::visibilityColumn());
+            $result['added'][] = $table . '.' . self::ARTICLE_VISIBILITY_COLUMN;
         }
 
         foreach (self::indexes() as $idx) {

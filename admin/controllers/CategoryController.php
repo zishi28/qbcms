@@ -574,6 +574,15 @@ $result = $categoryModel->deleteWithCheck($id);
         if (!in_array($memberRestrict, ['inherit', 'on', 'off'], true)) {
             $memberRestrict = 'inherit';
         }
+        // 统一可见性控件（vis[...]）：提交后覆盖旧勾选，并回填 member_read / member_roles；
+        // 未提交 vis（旧表单 / 接口）时保持旧字段行为。
+        $visPolicy = null;
+        if (array_key_exists('vis', $_POST)) {
+            $visPolicy   = \qbcms\Core\Visibility::fromInput($_POST['vis']);
+            $legacy      = \qbcms\Core\Visibility::toLegacy($visPolicy);
+            $memberRead  = (int)$legacy['member_read'];
+            $memberRoles = array_values(array_map('intval', (array)$visPolicy['roles']));
+        }
         // 栏目承载类型（v1.14.0）：list 默认兼容老站；channel 频道型只聚合子栏目
         $carryType = strtolower(trim((string)input('carry_type', 'list', 'post')));
         if (!in_array($carryType, ['list', 'channel'], true)) {
@@ -765,6 +774,23 @@ $result = $categoryModel->deleteWithCheck($id);
         // 栏目受限字段策略（inherit / on / off）
         if ($categoryModel->hasColumn('member_restrict')) {
             $data['member_restrict'] = $memberRestrict;
+        }
+        // 统一可见性规则（visibility）：与上面三列双写，读取时以本列优先、为空回落旧列。
+        // 本阶段只落「仅会员可读」这一种可完全等价翻译的规则；member_restrict 的
+        // inherit/on 需要模型字段清单参与判定，仍交给旧列在读取时动态翻译，
+        // 避免把模型当时的字段清单固化进栏目（模型加字段后行为会漂移）。
+        if ($categoryModel->hasColumn('visibility')) {
+            if ($memberRead === 1) {
+                $catLock = ($visPolicy !== null) ? !empty($visPolicy['lock']) : true;
+                $data['visibility'] = \qbcms\Core\Visibility::encode([
+                    'audience' => $memberRoles === [] ? \qbcms\Core\Visibility::AUD_MEMBER : \qbcms\Core\Visibility::AUD_ROLE,
+                    'roles'    => $memberRoles,
+                    'lock'     => $catLock,
+                    'whole'    => true,
+                ]);
+            } else {
+                $data['visibility'] = '';
+            }
         }
         if ($categoryModel->hasColumn('carry_type')) {
             $data['carry_type'] = $carryType;

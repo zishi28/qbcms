@@ -35,7 +35,8 @@ $selectedCid = !empty($article['category_id']) ? (int)$article['category_id'] : 
 $afAccessMap   = isset($catAccessMap) && is_array($catAccessMap) ? $catAccessMap : [];
 $afRoleList    = isset($catRoleList) && is_array($catRoleList) ? $catRoleList : [];
 $afCurAccess   = isset($afAccessMap[$selectedCid]) ? $afAccessMap[$selectedCid] : null;
-$afCatLimited  = !empty($afCurAccess['member_read']);
+$afCatLimited  = !empty($afCurAccess['locked']);
+$afCatRestricted = !empty($afCurAccess['restricted']);
 $afArticleRoles = \qbcms\Core\ContentCapabilities::articleRoles((array)$article);
 
 $errorMsg = input('error', '', 'get');
@@ -281,27 +282,29 @@ $errorMsg = input('error', '', 'get');
                         <a id="afAccessCatLink" href="<?php echo admin_url('Category', 'edit', ['id' => $selectedCid]); ?>" style="color:var(--admin-primary);text-decoration:underline;white-space:nowrap;">去修改栏目权限 &raquo;</a>
                     </div>
                     <div id="afAccessEditable"<?php echo $afCatLimited ? ' style="display:none;"' : ''; ?>>
-                        <select name="member_only" id="afMemberOnly" onchange="afSyncArticleRoles()">
-                            <option value="0" <?php echo ($article['member_only'] ?? '0') == 0 ? 'selected' : ''; ?>>公开访问</option>
-                            <option value="1" <?php echo ($article['member_only'] ?? '0') == 1 ? 'selected' : ''; ?>>仅限会员阅读</option>
-                        </select>
-                        <div class="af-roles" id="afArticleRoles" style="<?php echo !empty($article['member_only']) ? '' : 'display:none;'; ?>">
-                            <div class="af-roles-title">谁可以看<span class="af-roles-sub">不选表示任意登录会员</span></div>
-                            <?php if (empty($afRoleList)): ?>
-                            <div class="af-hint">暂无会员角色，可在「管理权限 → 会员角色」中新增</div>
-                            <?php else: ?>
-                            <div class="af-roles-grid">
-                                <?php foreach ($afRoleList as $afRole): ?>
-                                <label><input type="checkbox" name="member_roles[]" value="<?php echo (int)$afRole['id']; ?>"
-                                       <?php echo in_array((int)$afRole['id'], $afArticleRoles, true) ? 'checked' : ''; ?>>
-                                    <?php echo e($afRole['name']); ?></label>
-                                <?php endforeach; ?>
-                            </div>
-                            <?php endif; ?>
-                        </div>
+                        <?php if ($afCatRestricted && !$afCatLimited): ?>
+                        <div style="font-size:12px;color:#8a6d3b;margin-bottom:6px;">所属栏目已限定访问范围；本条只能更严，不能放宽。</div>
+                        <?php endif; ?>
+                        <?php
+                        // P2：与栏目 / 自定义内容统一用同一套可见性控件（源码站修复位置 + 测试站判定）
+                        require_once __DIR__ . '/partial/visibility_box.php';
+                        $afVisPolicy = (isset($visPolicy) && is_array($visPolicy))
+                            ? $visPolicy
+                            : \qbcms\Core\Visibility::fromLegacyArticle(is_array($article) ? $article : []);
+                        $afVisRoles = (isset($visRoles) && is_array($visRoles))
+                            ? $visRoles
+                            : (isset($afRoleList) && is_array($afRoleList) ? $afRoleList : []);
+                        echo admin_visibility_box([
+                            'policy'   => $afVisPolicy,
+                            'roles'    => $afVisRoles,
+                            'fields'   => [],
+                            'lockable' => false,
+                            'prefix'   => 'vis',
+                        ]);
+                        ?>
                     </div>
                 </div>
-                <span class="af-hint" id="afAccessHint"><?php echo $afCatLimited ? '遵从栏目设置' : '设为「仅限会员」后静态页正文留空，需登录后 AJAX 加载'; ?></span>
+                <span class="af-hint" id="afAccessHint"><?php echo $afCatLimited ? '遵从栏目设置' : ($afCatRestricted ? '栏目已限定，本条只能收紧' : '设为「仅限会员」后静态页正文留空，需登录后 AJAX 加载'); ?></span>
             </div>
 
             <!-- 文章tags -->
@@ -406,10 +409,11 @@ function afSyncAccess() {
     var linkEl = document.getElementById('afAccessCatLink');
     if (!catSel || !ro || !ed) return;
     var cfg = window.__afAccessMap ? window.__afAccessMap[catSel.value] : null;
-    var limited = !!(cfg && cfg.member_read);
+    var limited = !!(cfg && cfg.locked);
+    var restricted = !!(cfg && cfg.restricted);
     ro.style.display = limited ? '' : 'none';
     ed.style.display = limited ? 'none' : '';
-    if (hint) hint.textContent = limited ? '遵从栏目设置' : '设为「仅限会员」后静态页正文留空，需登录后 AJAX 加载';
+    if (hint) hint.textContent = limited ? '遵从栏目设置' : (restricted ? '栏目已限定，本条只能收紧' : '设为「仅限会员」后静态页正文留空，需登录后 AJAX 加载');
     if (nameEl) nameEl.textContent = cfg && cfg.name ? cfg.name : '所选栏目';
     if (linkEl) linkEl.href = '<?php echo admin_url('Category', 'edit'); ?>&id=' + encodeURIComponent(catSel.value);
     if (limited) {

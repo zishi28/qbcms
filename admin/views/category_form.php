@@ -378,7 +378,7 @@ $formAction = ($action === 'edit')
                     <option value="0" <?php echo (int)($category['status'] ?? 1) === 0 ? 'selected' : ''; ?>>停用</option>
                 </select>
                 <div class="hint" style="margin-bottom:10px;">停用后栏目及该栏目下的内容在前台不可访问</div>
-                <label>访问范围</label>
+                <label>阅读范围</label>
                 <div class="checkbox-group">
                     <label>
                         <input type="hidden" name="is_visible" value="0">
@@ -386,63 +386,65 @@ $formAction = ($action === 'edit')
                                <?php echo ($category['is_visible'] ?? 1) == 1 ? 'checked' : ''; ?>>
                         在栏目导航中显示（取消勾选后仍可通过直链访问，内容、搜索与标签调用不受影响）
                     </label>
-                    <label id="cat-member-read-label"<?php echo ($isEntryOnly || $isPageBound || $linkActive) ? ' style="display:none;"' : ''; ?>>
-                        <input type="hidden" name="member_read" value="0">
-                        <input type="checkbox" name="member_read" value="1" id="cat-member-read"
-                               <?php echo ($category['member_read'] ?? 0) == 1 ? 'checked' : ''; ?>>
-                        仅会员可读全文（勾选后正文需登录后查看；列表与搜索仍照常展示标题与摘要）
-                    </label>
-<?php
-                    // 允许会员投稿：新建栏目默认不勾选（存量栏目按已保存值）
-                    if (array_key_exists('member_post', $category)) {
-                        $catMemberPost = (int)$category['member_post'] === 1;
-                    } else {
-                        $catMemberPost = false;
+                    <?php
+                    // P2：栏目访问范围改用统一可见性控件（audience / 角色 / 统一管控）
+                    require_once __DIR__ . '/partial/visibility_box.php';
+                    $catVisPolicy = \qbcms\Core\Visibility::fromRow($category, \qbcms\Core\Db\ModelSchema::CATEGORY_VISIBILITY_COLUMN);
+                    if ($catVisPolicy === null) {
+                        $catVisPolicy = \qbcms\Core\Visibility::fromLegacyCategory($category, []);
                     }
                     ?>
-                    <label id="cat-member-post-label"<?php echo ($isEntryOnly || $isPageBound || $linkActive) ? ' style="display:none;"' : ''; ?>>
-                        <input type="hidden" name="member_post" value="0">
-                        <input type="checkbox" name="member_post" value="1" id="cat-member-post"
-                               <?php echo $catMemberPost ? 'checked' : ''; ?>>
-                        允许会员投稿（会员中心可向本栏目投稿；需同时开启所属内容模型的「允许前台投稿」）
-                    </label>
+                    <div id="cat-access-vis"<?php echo ($isEntryOnly || $linkActive || $carryType === 'channel') ? ' style="display:none;"' : ''; ?>>
+                    <?php
+                    // 字段级高级项属于阅读范围，先收集为 HTML，再交给 visibility_box 插到生效预览上方
+                    ob_start();
+                    ?>
+                    <details class="cat-adv" id="catAdv"<?php echo ($catModelIsSystem || $isEntryOnly || $linkActive) ? ' style="display:none;"' : ''; ?>>
+                        <summary>高级：字段级可见性（仅自定义模型内容）</summary>
+                        <div class="cat-adv-body">
+                            <select name="member_restrict">
+                                <option value="inherit" <?php echo $catRestrict === 'inherit' ? 'selected' : ''; ?>>跟随内容模型声明（推荐）</option>
+                                <option value="on" <?php echo $catRestrict === 'on' ? 'selected' : ''; ?>>本栏目所有内容都要登录后才能看</option>
+                                <option value="off" <?php echo $catRestrict === 'off' ? 'selected' : ''; ?>>本栏目不做字段级限制（全部公开）</option>
+                            </select>
+                            <div class="hint">控制本栏目下自定义模型内容的字段是否对未登录访客隐藏；选「都要登录后才能看」而内容模型未声明隐藏字段时，整篇正文按受限处理。绑定系统内置模型的栏目不受此项影响。</div>
+                        </div>
+                    </details>
+                    <?php
+                    $catAdvHtml = ob_get_clean();
+                    echo admin_visibility_box([
+                        'policy'         => $catVisPolicy,
+                        'roles'          => $catRoleList,
+                        'fields'         => [],
+                        'lockable'       => true,
+                        'prefix'         => 'vis',
+                        'before_preview' => $catAdvHtml,
+                    ]);
+                    ?>
+                    </div>
                 </div>
-                <div class="hint" id="catMemberPostWarn" style="display:none;color:#b45309;">
-                    当前栏目绑定的是非文章模型：仅当该模型的「允许前台投稿」也已开启时会员才可投稿；会员表单将按该模型字段生成，图片/附件类字段需审核后由管理员补充。
-                </div>
-                <div class="cat-roles" id="catRoles" style="<?php echo (!$isEntryOnly && !$linkActive && ($category['member_read'] ?? 0) == 1) ? '' : 'display:none;'; ?>">
-                    <div class="cat-roles-title">谁可以看<span class="cat-roles-sub">不选表示任意登录会员</span></div>
-                    <?php if (empty($catRoleList)): ?>
-                    <div class="hint">暂无会员角色，可在「管理权限 → 会员角色」中新增</div>
-                    <?php elseif (count($catRoleList) <= 4): ?>
-                    <div class="cat-role-checks">
-                        <?php foreach ($catRoleList as $roleItem): ?>
-                        <label>
-                            <input type="checkbox" name="member_roles[]" value="<?php echo (int)$roleItem['id']; ?>" <?php echo in_array((int)$roleItem['id'], $catRoleIds, true) ? 'checked' : ''; ?>>
-                            <?php echo e($roleItem['name']); ?>
+                <?php
+                // 允许会员投稿属于操作权限，不是阅读范围；单独分组，避免被误读为访问控制。
+                if (array_key_exists('member_post', $category)) {
+                    $catMemberPost = (int)$category['member_post'] === 1;
+                } else {
+                    $catMemberPost = false;
+                }
+                ?>
+                <div class="form-group" id="cat-member-post-group"<?php echo ($isEntryOnly || $isPageBound || $linkActive) ? ' style="display:none;"' : ''; ?>>
+                    <label>会员功能</label>
+                    <div class="checkbox-group">
+                        <label id="cat-member-post-label">
+                            <input type="hidden" name="member_post" value="0">
+                            <input type="checkbox" name="member_post" value="1" id="cat-member-post"
+                                   <?php echo $catMemberPost ? 'checked' : ''; ?>>
+                            允许会员投稿（会员中心可向本栏目投稿；需同时开启所属内容模型的「允许前台投稿」）
                         </label>
-                        <?php endforeach; ?>
                     </div>
-                    <?php else: ?>
-                    <select name="member_roles[]" multiple size="<?php echo min(4, max(2, count($catRoleList))); ?>">
-                        <?php foreach ($catRoleList as $roleItem): ?>
-                        <option value="<?php echo (int)$roleItem['id']; ?>" <?php echo in_array((int)$roleItem['id'], $catRoleIds, true) ? 'selected' : ''; ?>><?php echo e($roleItem['name']); ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                    <?php endif; ?>
-                    <div class="hint">该名单对「仅会员可读全文」与「字段级可见性」同时生效：名单外的会员与游客同等受限。</div>
+                    <div class="hint" id="catMemberPostWarn" style="display:none;color:#b45309;">
+                        当前栏目绑定的是非文章模型：仅当该模型的「允许前台投稿」也已开启时会员才可投稿；会员表单将按该模型字段生成，图片/附件类字段需审核后由管理员补充。
+                    </div>
                 </div>
-                <details class="cat-adv" id="catAdv"<?php echo ($catModelIsSystem || $isEntryOnly || $linkActive) ? ' style="display:none;"' : ''; ?>>
-                    <summary>高级：字段级可见性（仅自定义模型内容）</summary>
-                    <div class="cat-adv-body">
-                        <select name="member_restrict">
-                            <option value="inherit" <?php echo $catRestrict === 'inherit' ? 'selected' : ''; ?>>跟随内容模型声明（推荐）</option>
-                            <option value="on" <?php echo $catRestrict === 'on' ? 'selected' : ''; ?>>本栏目所有内容都要登录后才能看</option>
-                            <option value="off" <?php echo $catRestrict === 'off' ? 'selected' : ''; ?>>本栏目不做字段级限制（全部公开）</option>
-                        </select>
-                        <div class="hint">控制本栏目下自定义模型内容的字段是否对未登录访客隐藏；选「都要登录后才能看」而内容模型未声明隐藏字段时，整篇正文按受限处理。绑定系统内置模型的栏目不受此项影响。</div>
-                    </div>
-                </details>
             </div>
         </div>
     </div>
@@ -663,6 +665,9 @@ $formAction = ($action === 'edit')
 .settings-form .cat-adv .cat-adv-body { padding: 4px 12px 12px; }
 .settings-form .cat-adv select { width: 100%; max-width: 360px; }
 
+/* 会员功能独立成组：与上方阅读范围的预览框拉开距离，避免视觉上被看成同一组 */
+.settings-form #cat-member-post-group { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--admin-border-light); }
+
 .access-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 14px; margin-bottom: 16px; background: #f7f9ff; border: 1px solid #dbe4ff; border-radius: 4px; }
 .access-summary-label { font-size: 13px; color: var(--admin-primary); font-weight: 500; }
 .access-chip { font-size: 12px; padding: 2px 10px; border-radius: 10px; background: var(--admin-surface); border: 1px solid #e3e8f5; color: var(--admin-text-secondary); }
@@ -732,15 +737,10 @@ $formAction = ($action === 'edit')
 <script>
 // ===== L1/L3：访问范围联动与新建预设 =====
 (function () {
-    var readBox = document.getElementById('cat-member-read');
-    var roleBox = document.getElementById('catRoles');
+    var accessBox = document.getElementById('cat-access-vis');
     var advBox = document.getElementById('catAdv');
 
     var modelSel = document.getElementById('cat-model');
-
-    function syncRoles() {
-        if (readBox && roleBox) { roleBox.style.display = readBox.checked ? '' : 'none'; }
-    }
 
     function syncAdv() {
         if (!advBox || !modelSel) { return; }
@@ -760,12 +760,10 @@ $formAction = ($action === 'edit')
         if (el) { el.value = value; }
     }
 
-    function clearRoles() {
-        var els = document.querySelectorAll('[name="member_roles[]"]');
-        for (var i = 0; i < els.length; i++) {
-            if (els[i].type === 'checkbox') { els[i].checked = false; }
-            else if (els[i].type === 'select-multiple') { els[i].selectedIndex = -1; }
-        }
+    // 统一可见性控件使用 vis[roles][]；旧 member_roles[] 已不再渲染
+    function clearVisRoles() {
+        var els = document.querySelectorAll('input[name="vis[roles][]"]');
+        for (var i = 0; i < els.length; i++) { els[i].checked = false; }
     }
 
     // 允许会员投稿：非文章模型勾选时给出提醒（是否真正可用还取决于模型开关）
@@ -790,7 +788,7 @@ $formAction = ($action === 'edit')
     // 由下方 syncPanel() 里的 hideContent 按「是否为跳转型」决定。
     var ENTRY_BLOCKS = [
         'cat-link-group', 'cat-presets', 'cat-tpl-panel',
-        'cat-member-read-label', 'cat-member-post-label'
+        'cat-access-vis', 'cat-member-post-group'
     ];
     var parentSel    = document.querySelector('select[name="parent_id"]');
     var parentHidden = document.getElementById('cat-parent-hidden');
@@ -812,10 +810,8 @@ $formAction = ($action === 'edit')
         if (parentHidden) { parentHidden.disabled = !isEntry; }
     }
 
-    if (readBox) { readBox.addEventListener('change', syncRoles); }
     if (modelSel) { modelSel.addEventListener('change', syncAdv); }
     if (modelSel) { modelSel.addEventListener('change', syncEntry); }
-    syncRoles();
     syncAdv();
     syncPost();
 
@@ -829,10 +825,18 @@ $formAction = ($action === 'edit')
         var cfg = PRESETS[name];
         if (!cfg) { return; }
         setCheck('is_visible', cfg.visible);
-        setCheck('member_read', cfg.read);
+        var aud = (name === 'restricted') ? 'role' : (name === 'member' ? 'member' : 'public');
+        var radios = document.querySelectorAll('input[name="vis[audience]"]');
+        for (var k = 0; k < radios.length; k++) {
+            if (radios[k].value === aud) { radios[k].checked = true; }
+        }
+        // 新控件使用 vis[...]；预设先清掉旧角色勾选，避免切换后残留
+        clearVisRoles();
+        var lockBox = document.querySelector('input[name="vis[lock]"]');
+        if (lockBox) { lockBox.checked = false; }
+        var visBox = document.querySelector('.vis-box');
+        if (visBox) { visBox.dispatchEvent(new Event('change', { bubbles: true })); }
         setSelect('member_restrict', cfg.restrict);
-        clearRoles();
-        syncRoles();
         if (advBox) { advBox.open = !!cfg.open; }
     }
     for (var i = 0; i < btns.length; i++) {
@@ -919,16 +923,15 @@ window.catInitPageEditor = function () {
 
     
     var presetBox = document.getElementById('cat-presets');
-    var readLabel = document.getElementById('cat-member-read-label');
-    var postLabel = document.getElementById('cat-member-post-label');
+    var accessBox = document.getElementById('cat-access-vis');
+    var postGroup = document.getElementById('cat-member-post-group');
     var postWarnBox = document.getElementById('catMemberPostWarn');
-    var rolesBox = document.getElementById('catRoles');
     var advBox = document.getElementById('catAdv');
     // 记录初始显隐，切回非留言模型时原样恢复
     var presetDefault = presetBox ? presetBox.style.display : '';
-    var readDefault = readLabel ? readLabel.style.display : '';
-    var postDefault = postLabel ? postLabel.style.display : '';
-    var rolesDefault = rolesBox ? rolesBox.style.display : '';
+    // 使用空字符串作为非入口型默认值：不能从入口型初始隐藏状态继承 'none'，
+    // 否则切回文章/自定义模型后「会员功能」会一直不显示。
+    var postDefault = '';
     var advDefault = advBox ? advBox.style.display : '';
     var imageGroup = document.getElementById('cat-image-group');
     var seoGroup = document.getElementById('cat-seo-group');
@@ -1015,11 +1018,12 @@ window.catInitPageEditor = function () {
         }
         // 留言模型：这些访问控制项对留言本不生效，整组隐藏
         if (presetBox) { presetBox.style.display = (isEntryOnly || isLinkActive) ? 'none' : presetDefault; }
-        if (readLabel) { readLabel.style.display = (isEntryOnly || isLinkActive) ? 'none' : readDefault; }
-        if (postLabel) { postLabel.style.display = (isEntryOnly || isLinkActive) ? 'none' : postDefault; }
+        if (accessBox) { accessBox.style.display = (isEntryOnly || isLinkActive) ? 'none' : ''; }
+        if (postGroup) { postGroup.style.display = (isEntryOnly || isLinkActive) ? 'none' : postDefault; }
         if (postWarnBox && (isEntryOnly || isLinkActive)) { postWarnBox.style.display = 'none'; }
-        if (rolesBox) { rolesBox.style.display = (isEntryOnly || isLinkActive) ? 'none' : rolesDefault; }
-        if (advBox) { advBox.style.display = (isEntryOnly || isLinkActive) ? 'none' : advDefault; }
+        var modelOpt = modelSel.options[modelSel.selectedIndex];
+        var isSystemModel = !!(modelOpt && modelOpt.getAttribute('data-is-system') === '1');
+        if (advBox) { advBox.style.display = (isEntryOnly || isLinkActive || isSystemModel) ? 'none' : advDefault; }
         // 承载类型：入口型/转向/绑定单页不展示；频道型下栏目自身不承载内容，隐藏阅读/投稿开关与角色白名单
         var carryGroup = document.getElementById('cat-carry-type-group');
         if (carryGroup) { carryGroup.style.display = hideContent ? 'none' : ''; }
@@ -1028,9 +1032,8 @@ window.catInitPageEditor = function () {
         for (var ci = 0; ci < carryRadios.length; ci++) {
             if (carryRadios[ci].checked && carryRadios[ci].value === 'channel') { isChannel = true; }
         }
-        if (readLabel) { readLabel.style.display = (isEntryOnly || isLinkActive || isChannel) ? 'none' : readDefault; }
-        if (postLabel) { postLabel.style.display = (isEntryOnly || isLinkActive || isChannel) ? 'none' : postDefault; }
-        if (rolesBox) { rolesBox.style.display = (isEntryOnly || isLinkActive || isChannel) ? 'none' : rolesDefault; }
+        if (accessBox) { accessBox.style.display = (isEntryOnly || isLinkActive || isChannel) ? 'none' : ''; }
+        if (postGroup) { postGroup.style.display = (isEntryOnly || isLinkActive || isChannel) ? 'none' : postDefault; }
         for (var ri = 0; ri < carryRadios.length; ri++) {
             carryRadios[ri].onchange = syncPanel;
         }

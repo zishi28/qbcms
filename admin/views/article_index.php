@@ -22,11 +22,18 @@ $movedRaw = input('moved', '', 'get');
 $skippedCount = (int)input('skipped', 0, 'get');
 $aliasSchemaWarn = (int)input('alias_schema', 0, 'get');
 
-// v1.14.0 条目 27：有效阅读权限徽标（栏目已设「仅会员可读」时显示「栏目会员」）
+// v1.14.0 条目 27 / v1.15.0：有效阅读权限徽标
+// 新列 visibility 优先；旧栏目的 member_read 仅作为缺列时的兼容回退。
 $afCatReadMap = [];
+$afCatVisMap  = [];
 foreach ((array)(isset($tree) ? $tree : []) as $afCat) {
     if (is_array($afCat) && isset($afCat['id'])) {
-        $afCatReadMap[(int)$afCat['id']] = !empty($afCat['member_read']);
+        $cid = (int)$afCat['id'];
+        $afCatReadMap[$cid] = !empty($afCat['member_read']);
+        $catPol = \qbcms\Core\Visibility::fromRow($afCat, 'visibility');
+        if ($catPol !== null && !\qbcms\Core\Visibility::isBlank($catPol)) {
+            $afCatVisMap[$cid] = \qbcms\Core\Visibility::describe($catPol);
+        }
     }
 }
 
@@ -238,7 +245,21 @@ if (!function_exists('status_text')) {
                     </td>
                     <td>
                         <a href="<?php echo article_url($row['id']); ?>" target="_blank"><?php echo e($row['title']); ?></a>
-                        <?php if (!empty($row['member_only'])): ?>
+                        <?php
+                        $rowVisDesc = '';
+                        if (array_key_exists('visibility', $row)) {
+                            $rowPol = \qbcms\Core\Visibility::fromRow($row, 'visibility');
+                            if ($rowPol !== null && !\qbcms\Core\Visibility::isBlank($rowPol)) {
+                                $rowVisDesc = \qbcms\Core\Visibility::describe($rowPol);
+                            }
+                        }
+                        $catVisDesc = $afCatVisMap[(int)($row['category_id'] ?? 0)] ?? '';
+                        ?>
+                        <?php if ($rowVisDesc !== ''): ?>
+                        <span class="badge badge-warning" title="<?php echo e($rowVisDesc); ?>">受限</span>
+                        <?php elseif ($catVisDesc !== ''): ?>
+                        <span class="badge badge-member" title="<?php echo e($catVisDesc); ?>">栏目受限</span>
+                        <?php elseif (!empty($row['member_only'])): ?>
                         <span class="badge badge-member">会员</span>
                         <?php elseif (!empty($afCatReadMap[(int)($row['category_id'] ?? 0)])): ?>
                         <span class="badge badge-member">栏目会员</span>

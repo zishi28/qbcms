@@ -64,13 +64,41 @@ class SearchController extends Controller
                 $artTable = $this->db->table('articles');
                 $catTable = $this->db->table('categories');
                 // 会员专属文章禁止出现在公开搜索结果中；搜索结果取 content 生成摘要，但所有结果均为公开文章
-                $sql = "SELECT a.id, a.title, a.content, a.hits, a.create_time, c.name AS category_name
+                // 栏目下限：栏目对当前访客受限时，正文不参与 LIKE（标题仍可搜），
+                // 避免访客通过关键词命中与否反推栏目内正文。
+                $restrictedArticleCats = [];
+                $catRows = $this->db->fetchAll(
+                    'SELECT * FROM ' . $catTable . ' WHERE model = ? AND status = 1',
+                    ['article']
+                );
+                foreach ($catRows as $catRow) {
+                    if (\qbcms\Core\ContentCapabilities::categoryReadLimited($catRow)) {
+                        $restrictedArticleCats[] = (int)$catRow['id'];
+                    }
+                }
+                $articleWhere  = 'a.status = 1 AND a.member_only = 0 AND (a.title LIKE ?';
+                $articleParams = [$like];
+                if ($restrictedArticleCats !== []) {
+                    $articleWhere .= ' OR ((a.category_id IS NULL OR a.category_id = 0 OR a.category_id NOT IN ('
+                        . implode(',', array_map('intval', $restrictedArticleCats)) . ')) AND a.content LIKE ?)';
+                } else {
+                    $articleWhere .= ' OR a.content LIKE ?';
+                }
+                $articleParams[] = $like;
+                $articleWhere .= ')';
+                $sql = "SELECT a.id, a.title, a.content, a.hits, a.create_time, a.category_id, c.name AS category_name
                         FROM {$artTable} a
                         LEFT JOIN {$catTable} c ON a.category_id = c.id
-                        WHERE a.status = 1 AND a.member_only = 0 AND (a.title LIKE ? OR a.content LIKE ?)
+                        WHERE {$articleWhere}
                         ORDER BY a.id DESC
                         LIMIT 50";
-                $results['article'] = $this->db->fetchAll($sql, [$like, $like]);
+                $results['article'] = $this->db->fetchAll($sql, $articleParams);
+                foreach ($results['article'] as &$articleRow) {
+                    if (in_array((int)($articleRow['category_id'] ?? 0), $restrictedArticleCats, true)) {
+                        $articleRow['content'] = '';
+                    }
+                }
+                unset($articleRow);
                 $counts['article'] = count($results['article']);
                 $total += $counts['article'];
             }
@@ -90,20 +118,62 @@ class SearchController extends Controller
                         }
                         $cols = $dm->allowedColumns();
                         $fields = $dm->fields();
-                        $conds = [];
-                        $params = [];
+                        $capOptions = (isset($modelDef['options']) && is_array($modelDef['options']))
+                            ? $modelDef['options'] : [];
+                        // 与详情 / 列表同源的受限判定；受限字段不参与 LIKE 条件，
+                        // 避免访客通过关键词命中与否反推受限字段内容。
+                        $capState = \qbcms\Core\ContentCapabilities::restrictedFieldsOf(null, $capOptions);
+                        // 栏目对当前访客受限时，只允许标题/名称匹配，正文不参与 LIKE。
+                        $restrictedCatIds = [];
+                        if (in_array('category_id', $cols, true)) {
+                            $catRows = $this->db->fetchAll(
+                                'SELECT * FROM ' . $this->db->table('categories') . ' WHERE model = ? AND status = 1',
+                                [$modelName]
+                            );
+                            foreach ($catRows as $catRow) {
+                                if (\qbcms\Core\ContentCapabilities::categoryReadLimited($catRow)) {
+                                    $restrictedCatIds[] = (int)$catRow['id'];
+                                }
+                            }
+                        }
+                        $identityConds  = [];
+                        $identityParams = [];
+                        $bodyConds      = [];
+                        $bodyParams     = [];
                         foreach ($fields as $fname => $fdef) {
                             if (!in_array($fname, $cols, true)) {
                                 continue;
                             }
+                            $isIdentity = in_array($fname, ['title', 'name', 'subject'], true);
+                            if ($capState['limited'] && !$isIdentity
+                                && ($capState['whole'] || in_array($fname, $capState['fields'], true))) {
+                                continue;
+                            }
                             $type = isset($fdef['type']) ? $fdef['type'] : 'text';
                             if (in_array($type, ['text', 'textarea', 'editor', 'json'], true)) {
-                                $conds[] = '`' . $fname . '` LIKE ?';
-                                $params[] = $like;
+                                $cond = '`' . $fname . '` LIKE ?';
+                                if ($isIdentity) {
+                                    $identityConds[]  = $cond;
+                                    $identityParams[] = $like;
+                                } else {
+                                    $bodyConds[]  = $cond;
+                                    $bodyParams[] = $like;
+                                }
                             }
                         }
-                        if (empty($conds)) {
+                        if (empty($identityConds) && empty($bodyConds)) {
                             continue;
+                        }
+                        $conds  = $identityConds;
+                        $params = $identityParams;
+                        if (!empty($bodyConds)) {
+                            $catClause = '1=1';
+                            if (!empty($restrictedCatIds)) {
+                                $catClause = '(category_id IS NULL OR category_id = 0 OR category_id NOT IN ('
+                                    . implode(',', array_map('intval', $restrictedCatIds)) . '))';
+                            }
+                            $conds[]  = '(' . $catClause . ' AND (' . implode(' OR ', $bodyConds) . '))';
+                            $params = array_merge($params, $bodyParams);
                         }
                         $where = '(' . implode(' OR ', $conds) . ')';
                         if (in_array('status', $cols, true)) {
@@ -116,6 +186,9 @@ if (in_array('category_id', $cols, true)) {
                                 . ' WHERE status = 1))';
                         }
                         $select = ['id', 'create_time'];
+                        if (in_array('category_id', $cols, true)) {
+                            $select[] = 'category_id';
+                        }
                         foreach (['title', 'description', 'content'] as $col) {
                             if (in_array($col, $cols, true)) {
                                 $select[] = $col;
@@ -127,7 +200,14 @@ if (in_array('category_id', $cols, true)) {
                         foreach ($rows as $row) {
                             $row['model_name'] = $modelName;
                             $row['model_title'] = isset($modelDef['title']) ? (string)$modelDef['title'] : $modelName;
-                            $results['model'][] = $row;
+                            $cat = in_array('category_id', $cols, true)
+                                ? \qbcms\Core\ContentCapabilities::categoryRow((int)($row['category_id'] ?? 0))
+                                : null;
+                            // 与详情同源的字段级脱敏：结果列表不返回受限字段原值
+                            $clean = \qbcms\Core\ContentCapabilities::sanitizeContentRow(
+                                $row, $cat, $capOptions, ['model_name', 'model_title']
+                            );
+                            $results['model'][] = $clean['row'];
                         }
                     }
                     $counts['model'] = count($results['model']);

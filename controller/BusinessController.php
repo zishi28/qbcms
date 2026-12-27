@@ -913,7 +913,7 @@ $safe = function ($s) {
             return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
         };
 
-        // 申请产品：业务指向的产品（未关联时显示「未指定」，不影响打印）
+        // 申请对象：业务指向的产品/内容（未关联时显示「未指定」，不影响打印）
         $target = \model\BusinessModel::targetInfo($row);
         $targetHtml = $target['title'] !== ''
             ? ($target['url'] !== ''
@@ -925,7 +925,7 @@ $safe = function ($s) {
             . '<table class="qbcms-receipt-head">'
             . '<tr><th>受理编号</th><td><strong class="qbcms-receipt-no">' . $safe($receipt) . '</strong></td>'
             . '<th>业务类型</th><td>' . $safe($name) . '</td></tr>'
-            . '<tr><th>申请产品</th><td colspan="3">' . $targetHtml . '</td></tr>'
+            . '<tr><th>申请对象</th><td colspan="3">' . $targetHtml . '</td></tr>'
             . '<tr><th>提交时间</th><td>' . $safe(format_time((int)$row['create_time'], 'Y-m-d H:i')) . '</td>'
             . '<th>当前状态</th><td>' . $safe($statusLabel) . '</td></tr>'
             . '<tr><th>标题</th><td colspan="3">' . $safe((string)$row['title']) . '</td></tr>'

@@ -175,7 +175,7 @@ $this->adminDisplay('member_role_form', [
         $status = (int)input('status', 1, 'post');
 
         if (empty($name)) {
-            redirect(admin_url('MemberRole', 'form', ['id' => $id > 0 ? $id : 0, 'error' => urlencode('角色名称不能为空')]));
+            redirect(admin_url('MemberRole', 'form', ['id' => $id > 0 ? $id : 0, 'error' => ('角色名称不能为空')]));
         }
 
         // v1.14.0：角色投稿栏目授权 = 勾选即开通（级联展开 + 脏 ID 过滤 + 排除频道型）
@@ -397,7 +397,7 @@ $this->adminDisplay('member_role_form', [
         }
 
         if ($id == 1) {
-            redirect(admin_url('MemberRole', 'index', ['error' => urlencode('内置角色不可删除（如需调整注册默认角色，请在系统设置中改选）')]));
+            redirect(admin_url('MemberRole', 'index', ['error' => ('内置角色不可删除（如需调整注册默认角色，请在系统设置中改选）')]));
         }
 
         $roleModel = new MemberRoleModel();
@@ -405,7 +405,7 @@ $this->adminDisplay('member_role_form', [
         $result = $roleModel->deleteRole($id);
 
         if ($result === false) {
-            redirect(admin_url('MemberRole', 'index', ['error' => urlencode('该角色下仍有会员，无法删除')]));
+            redirect(admin_url('MemberRole', 'index', ['error' => ('该角色下仍有会员，无法删除')]));
         }
 
         Log::record('member_role', 'delete', $id, $role['name'] ?? '');

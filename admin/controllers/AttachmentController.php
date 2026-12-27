@@ -76,7 +76,7 @@ class AttachmentController extends Controller
         $path    = trim((string)input('path', '', 'post'));
         $visible = ((int)input('visible', 0, 'post') === 1) ? StageAttachments::VISIBLE_MEMBER : StageAttachments::VISIBLE_INTERNAL;
         if ($bid <= 0 || $key === '' || $path === '') {
-            redirect(admin_url('Attachment', 'index', ['error' => urlencode('参数不完整')]));
+            redirect(admin_url('Attachment', 'index', ['error' => ('参数不完整')]));
         }
 
         $stage = $this->db->fetch(
@@ -84,11 +84,11 @@ class AttachmentController extends Controller
             [$bid, $key]
         );
         if (!$stage) {
-            redirect(admin_url('Attachment', 'index', ['error' => urlencode('环节不存在')]));
+            redirect(admin_url('Attachment', 'index', ['error' => ('环节不存在')]));
         }
         $encoded = StageAttachments::setVisible($stage['attachments'], $path, $visible);
         if ($encoded === null) {
-            redirect(admin_url('Attachment', 'index', ['error' => urlencode('附件不存在')]));
+            redirect(admin_url('Attachment', 'index', ['error' => ('附件不存在')]));
         }
         $this->db->update('business_stage', [
             'attachments' => $encoded,
@@ -422,11 +422,11 @@ class AttachmentController extends Controller
         }
         $bid = (int)input('id', 0, 'get');
         if ($bid <= 0) {
-            redirect(admin_url('Attachment', 'index', ['error' => urlencode('缺少业务 ID')]));
+            redirect(admin_url('Attachment', 'index', ['error' => ('缺少业务 ID')]));
         }
         $row = $this->model('Business')->findById($bid);
         if (!$row) {
-            redirect(admin_url('Attachment', 'index', ['error' => urlencode('业务记录不存在')]));
+            redirect(admin_url('Attachment', 'index', ['error' => ('业务记录不存在')]));
         }
 
         $zipPath = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR
@@ -434,7 +434,7 @@ class AttachmentController extends Controller
         $res = $this->buildArchive($row, $zipPath);
         if (empty($res['ok'])) {
             @unlink($zipPath);
-            redirect(admin_url('Attachment', 'index', ['error' => urlencode((string)($res['message'] ?? '打包失败'))]));
+            redirect(admin_url('Attachment', 'index', ['error' => ((string)($res['message'] ?? '打包失败'))]));
         }
         try {
             \qbcms\Core\Log::record('business', 'export', $bid, '打包业务资料 ' . (int)$res['count'] . ' 个文件');

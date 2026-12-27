@@ -562,9 +562,9 @@ class BusinessModel extends Model
     }
 
     /**
-     * 申请产品信息（后台详情、会员端详情、受理回执共用口径）
+     * 申请对象信息（后台详情、会员端详情、受理回执共用口径）
      *
-     * 业务通过 model + target_id 关联到产品/内容；未关联或产品已删除时返回空标题，
+     * 业务通过 model + target_id 关联到产品/内容；未关联或对象已删除时返回空标题，
      * 由调用方决定占位文案（如「未指定」）。
      *
      * @param array $row 业务行（含 model / target_id）

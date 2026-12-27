@@ -1729,9 +1729,9 @@ $encoded = json_encode($payload, JSON_UNESCAPED_UNICODE);
         $html  = '<div class="biz-detail">';
         $html .= '<div class="biz-detail-row"><span class="biz-detail-label">业务类型</span>'
                . '<span class="biz-detail-value">' . e($this->bizLabel($row['biz_type'])) . '</span></div>';
-        // 申请产品：业务指向的产品（未关联时显示「未指定」）
+        // 申请对象：业务指向的产品/内容（未关联时显示「未指定」）
         $targetInfo = \model\BusinessModel::targetInfo($row);
-        $html .= '<div class="biz-detail-row"><span class="biz-detail-label">申请产品</span>'
+        $html .= '<div class="biz-detail-row"><span class="biz-detail-label">申请对象</span>'
                . '<span class="biz-detail-value">' . ($targetInfo['title'] !== ''
                     ? ($targetInfo['url'] !== ''
                         ? '<a href="' . e($targetInfo['url']) . '" target="_blank" rel="noopener" style="color:#1a5fd0;text-decoration:underline;">' . e($targetInfo['title']) . '</a>'

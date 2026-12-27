@@ -85,10 +85,24 @@ View::registerTag('contentlist', [__CLASS__, 'list']);
             ($ctx['page'] - 1) * $ctx['per_page']
         );
 
+        // 列表口径与详情一致：记录级 -> 栏目 -> 模型 逐层判定，受限字段按游客视图清空。
+        // 列表保留条目本身（封面/标题等身份信息仍可见，吸引登录），只在受限字段位置给占位，
+        // 这样「内容级非公开」不会让列表凭空少一条、页码错乱。
+        $options = method_exists($model, 'options') ? $model->options() : [];
         $html = '';
         foreach ($rows as $row) {
-            $item = self::formatRow($row, $model, $ctx['name']);
-            $html .= self::renderBody($content, $item, $model);
+            $category = null;
+            if ($model->hasColumn('category_id')) {
+                $category = ContentCapabilities::categoryRow((int)($row['category_id'] ?? 0));
+            }
+            $res  = ContentCapabilities::sanitizeContentRow($row, $category, $options);
+            $item = self::formatRow($res['row'], $model, $ctx['name']);
+            if ($res['limited'] && $res['whole'] && !isset($item['title'])) {
+                // 连标题都没有可渲染的字段（极端模型）：退化成一条受限提示，避免拼出空壳
+                $html .= self::restrictedFieldHtml();
+                continue;
+            }
+            $html .= self::renderBody($content, $item, $model, $res['fields']);
         }
         return $html;
     }
@@ -135,17 +149,20 @@ View::registerTag('contentlist', [__CLASS__, 'list']);
         if ($model->hasColumn('category_id')) {
             $category = ContentCapabilities::categoryRow((int)($row['category_id'] ?? 0));
         }
-        if ((ContentCapabilities::categoryReadLimited($category)
-                || ContentCapabilities::categoryRestrictEnabled($category, $modelOptions))
-            && !ContentCapabilities::categoryAllowsVisitor($category)) {
-            $restricted = ContentCapabilities::restrictedFields($modelOptions);
+        $state        = ContentCapabilities::restrictedFieldsOf($category, $modelOptions, null, $row);
+        if ($state['limited']) {
+            // 整篇受限必须由判定层的 whole 决定；不能因为模型声明了字段就把
+            // 「内容级非公开」降级成只隐藏字段，否则正文会从标签里漏出去。
+            if (!empty($state['whole'])) {
+                return self::restrictedTipHtml() . self::restrictedWholeBodyHtml();
+            }
+            $restricted = $state['fields'];
             $restricted = ($restricted === [])
                 ? []
                 : array_values(array_intersect($restricted, array_keys($item)));
-            if ($restricted === []) {
-                return self::restrictedTipHtml() . self::restrictedWholeBodyHtml();
-            }
-            return self::renderBody($content, $item, $model, $restricted);
+            $body = self::renderBody($content, $item, $model, $restricted);
+            // 详情页保留一条页级提示；列表不再为每条记录重复插入块级提示。
+            return ($restricted !== [] ? self::restrictedTipHtml() : '') . $body;
         }
 
         return self::renderBody($content, $item, $model);
@@ -169,12 +186,13 @@ View::registerTag('contentlist', [__CLASS__, 'list']);
     protected static function restrictedFieldHtml()
     {
         if (self::isMemberLoggedIn()) {
-            // 已登录但角色不在栏目人群白名单内：给权限提示，而不是让 TA 反复去登录
-            return '<span class="field-restricted" style="color:#999;">当前会员角色暂不可查看，'
-                . '如需查看请联系管理员</span>';
+            // 已登录但角色不在栏目人群白名单内：给权限提示，而不是让 TA 反复去登录。
+            // 字段内占位必须短，否则薪资、联系方式等窄栏会被明显撑开。
+            return '<span class="field-restricted" style="color:#999;font-size:0.9em;white-space:nowrap;"'
+                . ' title="当前会员角色无查看权限">无查看权限</span>';
         }
-        return '<span class="field-restricted" style="color:#999;">仅登录会员可见，'
-            . '<a href="/member/login">登录</a>后查看</span>';
+        return '<span class="field-restricted" style="color:#999;font-size:0.9em;white-space:nowrap;"'
+            . ' title="仅登录会员可见">登录后查看</span>';
     }
 
     /**
@@ -590,47 +608,98 @@ if ($keyword !== '') {
         }, $tpl);
 
         // [field:name] / [field:name length=N]
-        $body = preg_replace_callback('/\[field:(\w+)(?:\s+length=(\d+))?\]/', function ($m) use ($row, $rawFields, $restricted) {
-            $field  = $m[1];
-            $length = isset($m[2]) ? (int)$m[2] : 0;
+        // 取得偏移量以判断标签是否位于 HTML 开始标签内：受限字段在属性里必须输出空串，
+        // 否则带引号的登录占位会截断属性并泄漏成可见文本（如图集 data-gallery）。
+        // 用 preg_match_all + 反向替换而不是 preg_replace_callback 的 flags 参数，
+        // 保持项目最低 PHP 7.3 兼容。
+        $fieldMatches = [];
+        preg_match_all('/\[field:(\w+)(?:\s+length=(\d+))?\]/', $tpl, $fieldMatches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+        for ($i = count($fieldMatches) - 1; $i >= 0; $i--) {
+            $m       = $fieldMatches[$i];
+            $field   = $m[1][0];
+            $length  = isset($m[2][0]) ? (int)$m[2][0] : 0;
+            $offset  = (int)$m[0][1];
+            $tagText = (string)$m[0][0];
 
-            // 逐字段受限：命中受限集合时只输出登录引导，不输出字段值（模板手写字段时同样生效）
+            // 逐字段受限：字段位置只输出紧凑占位；HTML 标签内保持空值，避免截断标签。
             if ($restricted !== [] && in_array($field, $restricted, true)) {
-                return self::restrictedFieldHtml();
-            }
-
-            $val = array_key_exists($field, $row) ? $row[$field] : '';
-            if (is_array($val)) {
-                $val = implode(', ', array_map(function ($x) {
-                    return is_scalar($x) ? (string)$x : '';
-                }, $val));
-            }
-$val = (string)$val;
-
-$isRaw = in_array($field, $rawFields, true);
-
-            if ($length > 0 && $val !== '') {
-                if ($isRaw) {
-                    // 含 HTML 的字段按纯文本截断，避免截断破坏标签结构
-                    $val = truncate(strip_tags($val), $length, '...');
-                } else {
-                    $val = truncate($val, $length, '...');
+                $replacement = self::fieldTagInHtmlAttribute($tpl, $offset) ? '' : self::restrictedFieldHtml();
+            } else {
+                $val = array_key_exists($field, $row) ? $row[$field] : '';
+                if (is_array($val)) {
+                    $val = implode(', ', array_map(function ($x) {
+                        return is_scalar($x) ? (string)$x : '';
+                    }, $val));
                 }
+                $val = (string)$val;
+                $isRaw = in_array($field, $rawFields, true);
+
+                if ($length > 0 && $val !== '') {
+                    if ($isRaw) {
+                        // 含 HTML 的字段按纯文本截断，避免截断破坏标签结构
+                        $val = truncate(strip_tags($val), $length, '...');
+                    } else {
+                        $val = truncate($val, $length, '...');
+                    }
+                }
+
+                // 封面图占位兜底：未上传封面图时输出预置占位图（与 View 的 [field:thumb] 行为一致）
+                // （放在截取之后，避免占位图 URL 被 length 截断成无效地址）
+                if ($field === 'thumb' && trim($val) === '') {
+                    $val = function_exists('default_image_url') ? default_image_url() : '/static/images/no-image.png';
+                }
+
+                $val = strip_template_tags($val);
+                // textarea 等纯文本字段转义输出并保留换行；editor 字段按白名单原样输出（入库已净化）
+                $replacement = $isRaw ? $val : nl2br(e($val));
             }
 
-            // 封面图占位兜底：未上传封面图时输出预置占位图（与 View 的 [field:thumb] 行为一致）
-            // （放在截取之后，避免占位图 URL 被 length 截断成无效地址）
-            if ($field === 'thumb' && trim($val) === '') {
-                $val = function_exists('default_image_url') ? default_image_url() : '/static/images/no-image.png';
+            $tpl = substr_replace($tpl, $replacement, $offset, strlen($tagText));
+        }
+
+        // 字段受限只替换字段位置；页级提示由详情入口输出一次，列表不逐条插入块级提示。
+        return $tpl;
+    }
+
+    /**
+     * 判断某个 [field:] 标签是否位于 HTML 开始标签内（含引号或裸属性值）。
+     *
+     * 只跟踪标签外的 < 与标签内的引号，能正确处理 data-x='...'、
+     * 属性值中带 > 以及相邻闭合标签等情况。受限占位是 HTML 片段，
+     * 任何标签内上下文都不应输出，以免截断标签或形成非法属性值。
+     *
+     * @param string $template 原始标签体
+     * @param int    $offset   当前字段标签的字节偏移
+     * @return bool
+     */
+    protected static function fieldTagInHtmlAttribute($template, $offset)
+    {
+        $prefix = substr((string)$template, 0, max(0, (int)$offset));
+        $inTag = false;
+        $quote = '';
+        $len = strlen($prefix);
+        for ($i = 0; $i < $len; $i++) {
+            $ch = $prefix[$i];
+            if (!$inTag) {
+                if ($ch === '<') {
+                    $inTag = true;
+                    $quote = '';
+                }
+                continue;
             }
-
-$val = strip_template_tags($val);
-            // textarea 等纯文本字段转义输出并保留换行；editor 字段按白名单原样输出（入库已净化）
-            return $isRaw ? $val : nl2br(e($val));
-        }, $tpl);
-
-        // 存在受限字段且访客未登录：正文前给出统一提示（字段位置另有逐字段引导）
-        return ($restricted !== []) ? self::restrictedTipHtml() . $body : $body;
+            if ($quote !== '') {
+                if ($ch === $quote) {
+                    $quote = '';
+                }
+                continue;
+            }
+            if ($ch === '"' || $ch === "'") {
+                $quote = $ch;
+            } elseif ($ch === '>') {
+                $inTag = false;
+            }
+        }
+        return $inTag;
     }
 
     /**

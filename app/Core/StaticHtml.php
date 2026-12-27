@@ -1276,7 +1276,8 @@ class StaticHtml
 
         // 该记录的所属栏目处于「受限启用」状态时，详情页不做静态化：
         // 逐字段与人群受限必须按访客会话渲染，静态文件无法用同一份骨架还原多种视图；
-        // 故清理既有产物并回落动态渲染（列表页仍照常静态化：列表不含受限正文）。
+        // 故清理既有产物并回落动态渲染；列表页按游客口径静态化，标题/封面照常展示，
+        // 受限字段由 ContentController::index() / DynamicContentTag::list() 统一物理脱敏。
         if ($this->modelDetailStaticBlocked($entry, $row)) {
             $this->deleteModelFile($name, $id);
             return true;

@@ -826,15 +826,19 @@ class BusinessController extends Controller
         $row['payload_items'] = \model\BusinessModel::decodePayload(isset($row['payload']) ? $row['payload'] : '');
         $row['status_label']  = \model\BusinessModel::statusLabel($row['status']);
 
-        // 流转历史：状态变更/撤回/重提/补资料的处理意见都在这里，admin_note 被覆盖也不丢
+        // 流转历史 + 业务处理人：状态变更/撤回/重提/补资料的处理意见都在这里，admin_note 被覆盖也不丢
         $statusLabels = BusinessSchema::statusLabels();
         $adminMap = [];
         try {
-            // 流转记录的处理人显示名：昵称优先、空回退用户名
+            // 流转记录与指派下拉共用：昵称优先、空回退用户名
             $adminMap = $this->model('Admin')->displayNameMap();
         } catch (\Throwable $e) {
             $adminMap = [];
         }
+        $currentHandlerId = (int)($row['handler_id'] ?? 0);
+        $row['handler_name'] = $currentHandlerId > 0
+            ? (isset($adminMap[$currentHandlerId]) ? (string)$adminMap[$currentHandlerId] : '管理员#' . $currentHandlerId . '（已删除）')
+            : '';
         $logs = [];
         try {
             $rows = $this->db->fetchAll(
@@ -872,7 +876,7 @@ class BusinessController extends Controller
             $row['biz_type_name'] = '';
         }
 
-        // 申请产品：业务指向的产品/内容名称与前台地址，便于工作人员一眼看出办的是哪个产品
+        // 申请对象：业务指向的产品/内容名称与前台地址，便于工作人员一眼看出办理对象
         $row['target_title'] = '';
         $row['target_url']   = '';
         $targetModel = isset($row['model']) ? strtolower(trim((string)$row['model'])) : '';
@@ -972,6 +976,7 @@ class BusinessController extends Controller
             'processing'   => admin_url('Business', 'processing', ['id' => $id]),
             'approve'      => admin_url('Business', 'approve', ['id' => $id]),
             'reject'       => admin_url('Business', 'reject', ['id' => $id]),
+            'assign'       => admin_url('Business', 'assign', ['id' => $id]),
             'trade'        => admin_url('BusinessTrade'),
         ];
         $row['admins'] = [];

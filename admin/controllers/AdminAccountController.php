@@ -58,7 +58,7 @@ class AdminAccountController extends Controller
             if ((int)$editAdmin['role_id'] === 1) {
                 $currentPerms = $_SESSION['admin_permissions'] ?? [];
                 if (!in_array('*', $currentPerms)) {
-                    redirect(admin_url('AdminAccount', 'index', ['error' => urlencode('无权限操作超管账号')]));
+                    redirect(admin_url('AdminAccount', 'index', ['error' => ('无权限操作超管账号')]));
                 }
             }
         }
@@ -93,11 +93,11 @@ class AdminAccountController extends Controller
         $currentAdminId = (int)($_SESSION['admin_id'] ?? 0);
 
         if (empty($username)) {
-            redirect(admin_url('AdminAccount', 'form', ['id' => $id, 'error' => urlencode('用户名不能为空')]));
+            redirect(admin_url('AdminAccount', 'form', ['id' => $id, 'error' => ('用户名不能为空')]));
         }
 
         if ($roleId <= 0) {
-            redirect(admin_url('AdminAccount', 'form', ['id' => $id, 'error' => urlencode('请选择角色')]));
+            redirect(admin_url('AdminAccount', 'form', ['id' => $id, 'error' => ('请选择角色')]));
         }
 
         $adminModel = $this->model('Admin');
@@ -115,19 +115,19 @@ class AdminAccountController extends Controller
         // 检查用户名唯一性
         $existing = $adminModel->findByUsername($username);
         if ($existing && (int)$existing['id'] !== $id) {
-            redirect(admin_url('AdminAccount', 'form', ['id' => $id, 'error' => urlencode('用户名已存在')]));
+            redirect(admin_url('AdminAccount', 'form', ['id' => $id, 'error' => ('用户名已存在')]));
         }
 
         // 确保角色存在且启用
         $role = $roleModel->getById($roleId);
         if (!$role) {
-            redirect(admin_url('AdminAccount', 'form', ['id' => $id, 'error' => urlencode('角色不存在')]));
+            redirect(admin_url('AdminAccount', 'form', ['id' => $id, 'error' => ('角色不存在')]));
         }
 
         // M1 修复：仅超管可分配超管角色或编辑超管账号
         $currentPerms = $_SESSION['admin_permissions'] ?? [];
         if (($roleId == 1 || $id == 1) && !in_array('*', $currentPerms)) {
-            redirect(admin_url('AdminAccount', 'index', ['error' => urlencode('无权限操作超管账号')]));
+            redirect(admin_url('AdminAccount', 'index', ['error' => ('无权限操作超管账号')]));
         }
 
         if ($id > 0) {
@@ -144,7 +144,7 @@ class AdminAccountController extends Controller
             if ($isSelfEdit && !$isSuperAdmin) {
                 $currentAdmin = $adminModel->getById($currentAdminId);
                 if ($currentAdmin && (int)$currentAdmin['role_id'] !== $roleId) {
-                    redirect(admin_url('AdminAccount', 'form', ['id' => $id, 'error' => urlencode('不能修改自己的角色，请由其他管理员操作')]));
+                    redirect(admin_url('AdminAccount', 'form', ['id' => $id, 'error' => ('不能修改自己的角色，请由其他管理员操作')]));
                 }
             }
 
@@ -158,7 +158,7 @@ class AdminAccountController extends Controller
             if (!empty($password)) {
                 $strength = validate_password_strength($password);
                 if (!$strength['valid']) {
-                    redirect(admin_url('AdminAccount', 'form', ['id' => $id, 'error' => urlencode($strength['message'])]));
+                    redirect(admin_url('AdminAccount', 'form', ['id' => $id, 'error' => ($strength['message'])]));
                 }
                 $data['password'] = password_hash($password, PASSWORD_BCRYPT);
             }
@@ -178,11 +178,11 @@ class AdminAccountController extends Controller
         } else {
             // ===== 创建 =====
             if (empty($password)) {
-                redirect(admin_url('AdminAccount', 'form', ['error' => urlencode('请设置密码')]));
+                redirect(admin_url('AdminAccount', 'form', ['error' => ('请设置密码')]));
             }
             $strength = validate_password_strength($password);
             if (!$strength['valid']) {
-                redirect(admin_url('AdminAccount', 'form', ['error' => urlencode($strength['message'])]));
+                redirect(admin_url('AdminAccount', 'form', ['error' => ($strength['message'])]));
             }
 
             $data = [
@@ -222,12 +222,12 @@ class AdminAccountController extends Controller
 
         // 不能删除自己
         if ($id === $currentAdminId) {
-            redirect(admin_url('AdminAccount', 'index', ['error' => urlencode('不能删除自己')]));
+            redirect(admin_url('AdminAccount', 'index', ['error' => ('不能删除自己')]));
         }
 
         // 超级管理员不可删除
         if ($id === 1) {
-            redirect(admin_url('AdminAccount', 'index', ['error' => urlencode('超级管理员不可删除')]));
+            redirect(admin_url('AdminAccount', 'index', ['error' => ('超级管理员不可删除')]));
         }
 
         $adminModel = $this->model('Admin');
@@ -237,7 +237,7 @@ class AdminAccountController extends Controller
         if ($target && (int)$target['role_id'] === 1) {
             $superCount = $adminModel->countByRole(1);
             if ($superCount <= 1) {
-                redirect(admin_url('AdminAccount', 'index', ['error' => urlencode('至少保留一个超级管理员')]));
+                redirect(admin_url('AdminAccount', 'index', ['error' => ('至少保留一个超级管理员')]));
             }
         }
 

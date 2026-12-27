@@ -362,26 +362,54 @@ class ContentModelController extends Controller
             }
         }
 
-        // ---- 会员受限字段（模型层声明，逐字段门控）----
-        // 只接受本模型实际存在的字段名（白名单在保存时校验），字段被移除后自动从清单中剔除；
-        // 清单为空即表示该模型不做字段级会员限制，同时移除旧键，避免残留失效配置。
-        $restrictedRaw = (isset($_POST['restricted_fields']) && is_array($_POST['restricted_fields']))
-            ? $_POST['restricted_fields'] : [];
-        $restricted    = [];
-        if (!empty($restrictedRaw)) {
-            $validFieldNames = array_keys($fields);
-            foreach ($restrictedRaw as $rfName) {
+        // ---- 字段级访问范围（模型层声明）----
+        // 新键 field_access：逐字段选择「公开 / 仅登录 / 指定角色」；
+        // 同时派生旧键 restricted_fields（=非公开字段），供历史模板与旧读取路径使用。
+        // 只接受本模型实际存在的字段名，字段被移除后自动从清单中剔除。
+        $validFieldNames = array_keys($fields);
+        $fieldAccessRaw  = (isset($_POST['field_access']) && is_array($_POST['field_access']))
+            ? $_POST['field_access'] : [];
+        $fieldAccess = [];
+        foreach ($fieldAccessRaw as $faName => $faDef) {
+            $faName = (string)$faName;
+            if ($faName === ''
+                || !preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $faName)
+                || !in_array($faName, $validFieldNames, true)
+                || !is_array($faDef)) {
+                continue;
+            }
+            $faAud = \qbcms\Core\Visibility::normalizeAudience(isset($faDef['audience']) ? $faDef['audience'] : 'public');
+            if ($faAud === \qbcms\Core\Visibility::AUD_PUBLIC) {
+                continue;
+            }
+            $faRoles = $faAud === \qbcms\Core\Visibility::AUD_ROLE
+                ? \qbcms\Core\Visibility::normalizeRoles(isset($faDef['roles']) ? $faDef['roles'] : [])
+                : [];
+            $fieldAccess[$faName] = ['audience' => $faAud, 'roles' => $faRoles];
+        }
+
+        // 旧键兼容：表单未提交 field_access 时，沿用旧的复选框提交
+        $restricted = array_keys($fieldAccess);
+        if ($fieldAccess === [] && isset($_POST['restricted_fields']) && is_array($_POST['restricted_fields'])) {
+            foreach ($_POST['restricted_fields'] as $rfName) {
                 $rfName = (string)$rfName;
                 if ($rfName !== ''
                     && preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $rfName)
                     && in_array($rfName, $validFieldNames, true)
                     && !in_array($rfName, $restricted, true)) {
                     $restricted[] = $rfName;
+                    $fieldAccess[$rfName] = ['audience' => \qbcms\Core\Visibility::AUD_MEMBER, 'roles' => []];
                 }
             }
         }
+
+        if ($fieldAccess !== []) {
+            $options[\qbcms\Core\Visibility::OPTION_FIELD_ACCESS] = $fieldAccess;
+        } else {
+            unset($options[\qbcms\Core\Visibility::OPTION_FIELD_ACCESS]);
+        }
         if (!empty($restricted)) {
-            $options[ContentCapabilities::OPTION_RESTRICTED_FIELDS] = $restricted;
+            $options[ContentCapabilities::OPTION_RESTRICTED_FIELDS] = array_values($restricted);
         } else {
             unset($options[ContentCapabilities::OPTION_RESTRICTED_FIELDS]);
         }
@@ -909,6 +937,11 @@ class ContentModelController extends Controller
             'tree'      => $this->model('Category')->getTreeByModel($name, 0, 0, false),
             'selectedCid' => $categoryId,
             'admin'     => $this->getAdmin(),
+            'visPolicy' => \qbcms\Core\Visibility::blank(),
+            'visFields' => $this->visibilityFieldLabels($def),
+            'visRoles'  => $this->visibilityRoles(),
+            'visFloors' => $this->visibilityFieldFloors(isset($def['options']) && is_array($def['options']) ? $def['options'] : []),
+            'visLockedByCategory' => false,
         ]);
     }
 
@@ -952,6 +985,21 @@ class ContentModelController extends Controller
             'tree'      => $this->model('Category')->getTreeByModel($name, 0, 0, false),
             'selectedCid' => (int)($row['category_id'] ?? 0),
             'admin'     => $this->getAdmin(),
+            'visPolicy' => (function () use ($row) {
+                $p = \qbcms\Core\Visibility::fromRow($row, \qbcms\Core\Db\ModelSchema::ARTICLE_VISIBILITY_COLUMN);
+                return $p === null ? \qbcms\Core\Visibility::fromLegacyArticle($row) : $p;
+            })(),
+            'visFields' => $this->visibilityFieldLabels($def),
+            'visFloors' => $this->visibilityFieldFloors(isset($def['options']) && is_array($def['options']) ? $def['options'] : []),
+            'visRoles'  => $this->visibilityRoles(),
+            'visLockedByCategory' => (function () use ($row) {
+                $cid = (int)($row['category_id'] ?? 0);
+                if ($cid <= 0) {
+                    return false;
+                }
+                $cat = \qbcms\Core\ContentCapabilities::categoryRow($cid);
+                return is_array($cat) && \qbcms\Core\ContentCapabilities::categoryLocked($cat);
+            })(),
         ]);
     }
 
@@ -1133,6 +1181,20 @@ class ContentModelController extends Controller
             }
         }
 
+        // 记录级访问权限：写 visibility 列（与栏目 / 文章同一套规则），栏目统一管控时不写
+        if ($model->hasColumn(\qbcms\Core\Db\ModelSchema::ARTICLE_VISIBILITY_COLUMN)) {
+            $visRaw = isset($_POST['vis']) && is_array($_POST['vis']) ? $_POST['vis'] : [];
+            $visPolicy = \qbcms\Core\Visibility::fromInput($visRaw);
+            if (\qbcms\Core\ContentCapabilities::categoryLocked($catRow)) {
+                $visPolicy = \qbcms\Core\Visibility::blank();
+            } else {
+                // 字段级只接受模型已声明的字段，防止提交任意字段名
+                $declared = \qbcms\Core\Visibility::declaredFields($modelOpts);
+                $visPolicy['fields'] = array_intersect_key($visPolicy['fields'], array_flip($declared));
+            }
+            $data[\qbcms\Core\Db\ModelSchema::ARTICLE_VISIBILITY_COLUMN] = \qbcms\Core\Visibility::encode($visPolicy);
+        }
+
         $isEdit = $id > 0;
         try {
             if ($isEdit) {
@@ -1158,6 +1220,73 @@ class ContentModelController extends Controller
             $backToList .= '&warn=' . urlencode(implode('；', $fieldWarnings));
         }
         redirect($backToList);
+    }
+
+    /**
+     * 内容表单「访问权限」用的角色列表
+     *
+     * @return array [['id'=>int,'name'=>string], ...]
+     */
+    /**
+     * 字段级「模型下限」：模型对该字段的设定，记录只能在此之上收紧
+     *
+     * @param array $modelOpts
+     * @return array [字段 => ['audience'=>public|member|role,'roles'=>int[],'label'=>string]]
+     */
+    private function visibilityFieldFloors(array $modelOpts)
+    {
+        $out = [];
+        $declared = \qbcms\Core\Visibility::declaredFields($modelOpts);
+        $modelPolicy = \qbcms\Core\Visibility::fromModel($modelOpts);
+        foreach ($declared as $fname) {
+            if (!isset($modelPolicy['fields'][$fname])) {
+                continue;
+            }
+            $rule = $modelPolicy['fields'][$fname];
+            $out[$fname] = [
+                'audience' => $rule['audience'],
+                'roles'    => $rule['roles'],
+            ];
+        }
+        return $out;
+    }
+
+    private function visibilityRoles()
+    {
+        try {
+            $rows = (new \model\MemberRoleModel())->getAllRoles();
+        } catch (\Throwable $e) {
+            $rows = [];
+        }
+        $out = [];
+        foreach ((array)$rows as $r) {
+            if (!is_array($r) || empty($r['id'])) {
+                continue;
+            }
+            $out[] = ['id' => (int)$r['id'], 'name' => (string)($r['name'] ?? ('角色 #' . (int)$r['id']))];
+        }
+        return $out;
+    }
+
+    /**
+     * 内容表单可做「记录级字段级」收紧的字段（=模型已声明访问范围的字段）
+     *
+     * @param array $def 模型定义
+     * @return array [字段名 => 显示名]
+     */
+    private function visibilityFieldLabels(array $def)
+    {
+        $options = (isset($def['options']) && is_array($def['options'])) ? $def['options'] : [];
+        $declared = \qbcms\Core\Visibility::declaredFields($options);
+        if ($declared === []) {
+            return [];
+        }
+        $out = [];
+        foreach ($declared as $fname) {
+            $label = isset($def['fields'][$fname]['label']) ? (string)$def['fields'][$fname]['label'] : '';
+            $out[$fname] = $label !== '' ? $label : $fname;
+        }
+        return $out;
     }
 
     /**

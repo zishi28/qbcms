@@ -116,6 +116,104 @@ class PermissionRegistry
         if ($inserted) {
             $this->rowsCache = null;
         }
+
+        // 历史遗留自愈：插件卸载后旧版本未清理 permission_defs 时，按“插件已不在安装表”判定为孤儿并删除。
+        // 已安装但停用的插件仍保留定义，重新启用后名称与自定义分组可继续使用。
+        $this->pruneUninstalledPluginDefinitions();
+    }
+
+    /**
+     * 删除指定的权限点定义（按 scope + 精确 name）
+     *
+     * @param array  $names
+     * @param string $scope
+     * @return int 实际删除条数
+     */
+    public function removeByNames(array $names, $scope = self::SCOPE_ADMIN)
+    {
+        $this->ensure();
+        $clean = [];
+        foreach ($names as $name) {
+            $name = trim((string)$name);
+            if ($name !== '') {
+                $clean[$name] = $name;
+            }
+        }
+        if (empty($clean)) {
+            return 0;
+        }
+        $clean = array_values($clean);
+        $placeholders = implode(', ', array_fill(0, count($clean), '?'));
+        try {
+            $deleted = $this->db->delete(
+                self::TABLE,
+                'scope = ? AND name IN (' . $placeholders . ')',
+                array_merge([$scope], $clean)
+            );
+            if ($deleted > 0) {
+                $this->rowsCache = null;
+            }
+            return (int)$deleted;
+        } catch (\Throwable $e) {
+            return 0;
+        }
+    }
+
+    /**
+     * 清理已卸载插件的孤儿权限定义。
+     *
+     * 仅处理 `plugin.` 命名空间，并保护代码内置的插件权限键；按安装表精确匹配
+     * `plugin.{插件名}` / `plugin.{插件名}.`，避免误删其他插件或自定义权限。
+     */
+    private function pruneUninstalledPluginDefinitions()
+    {
+        try {
+            $rows = $this->db->fetchAll(
+                'SELECT name FROM ' . $this->db->table(self::TABLE)
+                . " WHERE scope = ? AND name LIKE 'plugin.%'",
+                [self::SCOPE_ADMIN]
+            );
+            if (empty($rows)) {
+                return;
+            }
+            $installedRows = $this->db->fetchAll('SELECT name FROM ' . $this->db->table('plugins'));
+        } catch (\Throwable $e) {
+            return;
+        }
+
+        $protected = [];
+        $defaults = self::defaults();
+        foreach ((array)($defaults[self::SCOPE_ADMIN] ?? []) as $key => $label) {
+            $protected[(string)$key] = true;
+        }
+        $installed = [];
+        foreach ($installedRows as $row) {
+            $pluginName = trim((string)($row['name'] ?? ''));
+            if ($pluginName !== '') {
+                $installed[] = $pluginName;
+            }
+        }
+
+        $orphans = [];
+        foreach ($rows as $row) {
+            $name = trim((string)($row['name'] ?? ''));
+            if ($name === '' || isset($protected[$name])) {
+                continue;
+            }
+            $owned = false;
+            foreach ($installed as $pluginName) {
+                if ($name === 'plugin.' . $pluginName || strpos($name, 'plugin.' . $pluginName . '.') === 0) {
+                    $owned = true;
+                    break;
+                }
+            }
+            if (!$owned) {
+                $orphans[] = $name;
+            }
+        }
+        if (!empty($orphans)) {
+            $this->removeByNames($orphans, self::SCOPE_ADMIN);
+        }
     }
 
     /**

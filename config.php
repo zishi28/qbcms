@@ -11,8 +11,8 @@ define('DB_TYPE', 'sqlite');
 define('DB_HOST', '127.0.0.1');
 define('DB_PORT', '3306');
 define('DB_NAME', 'qbcms');
-define('DB_USER', 'root');
-define('DB_PASS', '');
+define('DB_USER', 'qbcms');
+define('DB_PASS', '123456');
 define('DB_CHARSET', 'utf8mb4');
 
 // SQLite 配置
@@ -39,12 +39,8 @@ define('UPLOAD_PATH', __DIR__ . '/uploads');
 define('INSTALL_PATH', __DIR__ . '/install');
 
 // ===== 系统配置 =====
-// 调试模式：开启后显示详细错误信息（安装、升级或排查问题时建议打开）
 define('DEBUG_MODE', false);
 define('SITE_URL', '');
-
-// 当前版本号（语义化版本：主版本.次版本.修订号）
-define('QBCMS_VERSION', '1.14.0');
 
 // ===== URL 伪静态配置 =====
 // 开启后，url() 等函数生成伪静态格式（需在 IIS/Apache/Nginx 配置对应 Rewrite 规则）
@@ -58,3 +54,6 @@ define('ROOT_PATH', __DIR__);
 
 // ===== 静态 HTML 目录 =====
 define('STATIC_PATH', __DIR__ . '/static');
+
+// 当前版本号（语义化版本：主版本.次版本.修订号）
+define('QBCMS_VERSION', '1.15.0');

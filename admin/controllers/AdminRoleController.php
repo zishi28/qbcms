@@ -72,7 +72,7 @@ if ($id > 0) {
             if ($id == 1 || $isSuper) {
                 $currentPerms = $_SESSION['admin_permissions'] ?? [];
                 if (!in_array('*', $currentPerms)) {
-                    redirect(admin_url('AdminRole', 'index', ['error' => urlencode('无权限操作超管角色')]));
+                    redirect(admin_url('AdminRole', 'index', ['error' => ('无权限操作超管角色')]));
                 }
             }
         }
@@ -102,13 +102,13 @@ if ($id > 0) {
         $isSuper = (int)input('is_super', 0, 'post');
 
 if (empty($name)) {
-            redirect(admin_url('AdminRole', 'form', ['id' => $id > 0 ? $id : 0, 'error' => urlencode('角色名称不能为空')]));
+            redirect(admin_url('AdminRole', 'form', ['id' => $id > 0 ? $id : 0, 'error' => ('角色名称不能为空')]));
         }
 
 // M1 修复：仅超管可设置超管角色或编辑超管角色
         $currentPerms = $_SESSION['admin_permissions'] ?? [];
         if (($isSuper == 1 || $id == 1) && !in_array('*', $currentPerms)) {
-            redirect(admin_url('AdminRole', 'index', ['error' => urlencode('无权限操作超管角色')]));
+            redirect(admin_url('AdminRole', 'index', ['error' => ('无权限操作超管角色')]));
         }
 
         // M-01 修复：非超管提交的权限集必须是自身权限子集，且不得含通配 '*'（否则等同提权）
@@ -117,7 +117,7 @@ if (empty($name)) {
             if (!empty($excess)) {
                 Log::record('role', 'deny', $id, $name);
                 redirect(admin_url('AdminRole', 'index', [
-                    'error' => urlencode('不能分配超出自身权限的项：' . implode(',', array_slice($excess, 0, 5))),
+                    'error' => ('不能分配超出自身权限的项：' . implode(',', array_slice($excess, 0, 5))),
                 ]));
             }
         }
@@ -169,7 +169,7 @@ if (empty($name)) {
         }
 
         if ($id == 1) {
-            redirect(admin_url('AdminRole', 'index', ['error' => urlencode('超级管理员角色不可删除')]));
+            redirect(admin_url('AdminRole', 'index', ['error' => ('超级管理员角色不可删除')]));
         }
 
         $roleModel = new AdminRoleModel();
@@ -177,7 +177,7 @@ if (empty($name)) {
         $result = $roleModel->deleteRole($id);
 
         if ($result === false) {
-            redirect(admin_url('AdminRole', 'index', ['error' => urlencode('该角色下仍有管理员，无法删除')]));
+            redirect(admin_url('AdminRole', 'index', ['error' => ('该角色下仍有管理员，无法删除')]));
         }
 
         Log::record('role', 'delete', $id, $role['name'] ?? '');

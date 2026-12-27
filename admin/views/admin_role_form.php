@@ -164,10 +164,18 @@ foreach (array_keys($permGroups) as $gName) {
                     <div class="perm-grid" id="permGrid" style="<?php echo $isSuper ? 'opacity:0.5;pointer-events:none;' : ''; ?>">
                         <?php foreach ($permGroupOrder as $gName): ?>
                         <?php if (empty($permGroups[$gName])) { continue; } ?>
+                        <?php $groupPermCount = count($permGroups[$gName]); ?>
                         <div class="perm-group">
                             <div class="perm-group-title">
                                 <?php echo e($gName); ?>
-                                <span class="perm-group-count"><?php echo count($permGroups[$gName]); ?> 项</span>
+                                <span class="perm-group-count"><?php echo $groupPermCount; ?> 项</span>
+                                <?php if ($groupPermCount > 2): ?>
+                                <label class="perm-group-all">
+                                    <input type="checkbox" class="perm-group-toggle"
+                                           aria-label="全选<?php echo e($gName); ?>权限">
+                                    <span>全选</span>
+                                </label>
+                                <?php endif; ?>
                             </div>
                             <div class="perm-group-grid">
                                 <?php foreach ($permGroups[$gName] as $permKey => $permName): ?>
@@ -207,7 +215,48 @@ function toggleAllPerms(checkbox) {
         grid.style.opacity = '1';
         grid.style.pointerEvents = 'auto';
     }
+    syncPermGroupToggles();
 }
+
+/** 同步单个权限组的全选状态：全选 / 半选 / 未选 */
+function syncPermGroupToggle(group) {
+    var toggle = group.querySelector('.perm-group-toggle');
+    if (!toggle) { return; }
+    var items = group.querySelectorAll('input[name="perms[]"]');
+    var checked = 0;
+    items.forEach(function (cb) {
+        if (cb.checked) { checked++; }
+    });
+    toggle.checked = items.length > 0 && checked === items.length;
+    toggle.indeterminate = checked > 0 && checked < items.length;
+}
+
+/** 同步全部权限组（初始化及切换“全部权限”后调用） */
+function syncPermGroupToggles() {
+    document.querySelectorAll('.perm-group').forEach(function (group) {
+        syncPermGroupToggle(group);
+    });
+}
+
+document.querySelectorAll('.perm-group').forEach(function (group) {
+    var toggle = group.querySelector('.perm-group-toggle');
+    if (!toggle) { return; }
+    var items = group.querySelectorAll('input[name="perms[]"]');
+
+    // 组全选框不参与表单提交，只联动本组 perms[]
+    toggle.addEventListener('change', function () {
+        items.forEach(function (cb) {
+            cb.checked = toggle.checked;
+        });
+        syncPermGroupToggle(group);
+    });
+    items.forEach(function (cb) {
+        cb.addEventListener('change', function () {
+            syncPermGroupToggle(group);
+        });
+    });
+    syncPermGroupToggle(group);
+});
 </script>
 
 <style>
@@ -234,6 +283,9 @@ function toggleAllPerms(checkbox) {
 .perm-group:last-child { margin-bottom: 0; }
 .perm-group-title { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #444; margin: 0 0 8px; padding: 6px 10px; background: #f2f5fb; border-left: 3px solid #1a73e8; border-radius: 3px; }
 .perm-group-count { font-size: 12px; font-weight: normal; color: var(--admin-text-muted); }
+.perm-group-all { display: flex; align-items: center; gap: 5px; margin-left: auto; padding: 2px 6px; border-radius: 3px; font-size: 12px; font-weight: normal; color: var(--admin-text-secondary); cursor: pointer; user-select: none; }
+.perm-group-all:hover { color: var(--admin-primary); background: var(--admin-primary-light); }
+.perm-group-all input { margin: 0; }
 .perm-group-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
 .perm-checkbox { display: flex; align-items: center; padding: 8px 12px; background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 4px; cursor: pointer; font-size: 14px; }
 .perm-checkbox:hover { border-color: #1a73e8; background: #f7f9fc; }

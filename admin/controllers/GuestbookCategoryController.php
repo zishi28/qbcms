@@ -112,7 +112,7 @@ $name = trim(input('name', '', 'post'));
         $memberOnly = (int)input('member_only', 0, 'post');
 
         if (empty($name)) {
-            redirect(admin_url('GuestbookCategory', 'categoryList', ['error' => urlencode('类别名称不能为空')]));
+            redirect(admin_url('GuestbookCategory', 'categoryList', ['error' => ('类别名称不能为空')]));
         }
 
         $guestbookModel = $this->model('Guestbook');
@@ -142,7 +142,7 @@ $name = trim(input('name', '', 'post'));
         $memberOnly = (int)input('member_only', 0, 'post');
 
         if (empty($name)) {
-            redirect(admin_url('GuestbookCategory', 'categoryList', ['error' => urlencode('类别名称不能为空')]));
+            redirect(admin_url('GuestbookCategory', 'categoryList', ['error' => ('类别名称不能为空')]));
         }
 
         $guestbookModel = $this->model('Guestbook');

@@ -503,6 +503,55 @@ if (!function_exists('cf_render_control')) {
         </div>
     </div>
 
+    <?php
+    // ===== 访问权限（记录级）：与栏目 / 文章同一套控件 =====
+    require_once __DIR__ . '/partial/visibility_box.php';
+    $cfVisPolicy = isset($visPolicy) && is_array($visPolicy)
+        ? $visPolicy
+        : \qbcms\Core\Visibility::fromRow(is_array($row) ? $row : [], \qbcms\Core\Db\ModelSchema::ARTICLE_VISIBILITY_COLUMN);
+    if ($cfVisPolicy === null) {
+        $cfVisPolicy = \qbcms\Core\Visibility::blank();
+    }
+    $cfVisLocked = !empty($visLockedByCategory);
+    // 栏目锁定时不渲染可编辑控件：直接展示栏目规则，避免用户改了却保存不上。
+    $cfCatPolicy = null;
+    if ($cfVisLocked && is_array($row)) {
+        $cfCatId = (int)($row['category_id'] ?? 0);
+        $cfCat = $cfCatId > 0 ? \qbcms\Core\ContentCapabilities::categoryRow($cfCatId) : null;
+        $cfCatPolicy = is_array($cfCat)
+            ? \qbcms\Core\ContentCapabilities::categoryVisibility($cfCat)
+            : null;
+    }
+    if (!is_array($cfCatPolicy)) {
+        $cfCatPolicy = \qbcms\Core\Visibility::blank();
+    }
+    ?>
+    <div class="panel" style="margin-bottom:16px;">
+        <div class="panel-header"><h3>访问权限</h3></div>
+        <div class="panel-body">
+            <?php if ($cfVisLocked): ?>
+            <div style="background:#fff8e6;border:1px solid #ffe1a8;border-radius:6px;padding:10px 12px;font-size:13px;color:#8a6d3b;">
+                所属栏目已勾选「本栏目内容统一管控」，本条内容的访问范围由栏目决定，此处只读。
+            </div>
+            <div style="margin-top:8px;background:#f4f6fb;border-radius:6px;padding:8px 10px;font-size:12px;color:#4b5563;">
+                生效预览：<span><?php echo e(admin_visibility_preview($cfCatPolicy, isset($visRoles) && is_array($visRoles) ? $visRoles : [])); ?></span>
+            </div>
+            <?php else: ?>
+            <div style="font-size:12px;color:#8a8f99;margin-bottom:8px;">
+                不设置即跟随所属栏目；这里只对<strong>本条内容</strong>做收紧（不会放宽栏目限制）。
+            </div>
+            <?php echo admin_visibility_box([
+                'policy'        => $cfVisPolicy,
+                'roles'         => isset($visRoles) && is_array($visRoles) ? $visRoles : [],
+                'fields'        => isset($visFields) && is_array($visFields) ? $visFields : [],
+                'field_floors'  => isset($visFloors) && is_array($visFloors) ? $visFloors : [],
+                'lockable'      => false,
+                'prefix'        => 'vis',
+            ]); ?>
+            <?php endif; ?>
+        </div>
+    </div>
+
     <div class="form-actions">
         <button type="submit" class="btn-primary"><?php echo $isEdit ? '保存内容' : '创建内容'; ?></button>
         <a href="<?php echo admin_url('ContentModel', 'content', ['name' => $modelName]); ?>" class="btn-plain">取消返回</a>

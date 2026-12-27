@@ -125,6 +125,8 @@ public function create() {
             'tagNames'     => '',
             'catAccessMap' => $this->articleCategoryAccessMap($tree),
             'catRoleList'  => $this->articleRoleOptions(),
+            'visPolicy'    => \qbcms\Core\Visibility::fromLegacyArticle($defaultArticle),
+            'visRoles'     => $this->articleRoleOptions(),
             'admin'        => $admin,
         ]);
     }
@@ -169,6 +171,11 @@ public function edit() {
             'tagNames'     => implode(', ', $tagNames),
             'catAccessMap' => $this->articleCategoryAccessMap($tree),
             'catRoleList'  => $this->articleRoleOptions(),
+            'visPolicy'    => (function ($row) {
+                $p = \qbcms\Core\Visibility::fromRow($row, \qbcms\Core\Db\ModelSchema::ARTICLE_VISIBILITY_COLUMN);
+                return $p === null ? \qbcms\Core\Visibility::fromLegacyArticle($row) : $p;
+            })($article),
+            'visRoles'     => $this->articleRoleOptions(),
             'admin'        => $this->getAdmin(),
         ]);
     }
@@ -223,6 +230,8 @@ public function edit() {
             $map[$id] = [
                 'name'        => (string)($cat['name'] ?? ''),
                 'member_read' => !empty($cat['member_read']) ? 1 : 0,
+                'restricted'  => \qbcms\Core\ContentCapabilities::categoryMemberRead($cat) ? 1 : 0,
+                'locked'      => \qbcms\Core\ContentCapabilities::categoryLocked($cat) ? 1 : 0,
                 'roles'       => $roles,
                 'role_names'  => $names,
             ];
@@ -690,8 +699,19 @@ public function batchFlag() {
                 $articleRoles[] = $rid;
             }
         }
-        $categoryRestrictedBySetting = \qbcms\Core\ContentCapabilities::categoryMemberRead($catRow);
-        if ($categoryRestrictedBySetting) {
+        // 统一可见性控件（vis[...]）：提交了 vis 就以它为准，并回填旧列；
+        // 未提交 vis（API / 批量 / 旧表单）时保持原有 member_only + member_roles 行为。
+        $visPolicy = null;
+        if (array_key_exists('vis', $_POST)) {
+            $visPolicy = \qbcms\Core\Visibility::fromInput($_POST['vis']);
+            $legacy    = \qbcms\Core\Visibility::toLegacy($visPolicy);
+            $memberOnly   = (int)$legacy['member_only'];
+            $articleRoles = $visPolicy['roles'];
+        }
+        // 只有栏目「统一管控」才禁止文章单独设置；栏目仅限定受众但未锁定时，
+        // 文章仍可收紧，前台由栏目受众作为下限兜底。
+        $categoryLockedBySetting = \qbcms\Core\ContentCapabilities::categoryLocked($catRow);
+        if ($categoryLockedBySetting) {
             $memberOnly = 0;
             $articleRoles = [];
         } elseif ($memberOnly !== 1) {
@@ -718,8 +738,30 @@ public function batchFlag() {
             'member_only'  => $memberOnly,
             'publish_time' => $publishTime,
         ];
-        if ($this->model('Article')->hasColumn('member_roles')) {
+        // 列存在性以 DDL 实测为准：model\ArticleModel 继承的 Model 基类没有 hasColumn()，
+        // 直接调用会致命错误（1.14.0 存量缺陷，此处一并修正）
+        $articleDdl = new \qbcms\Core\Db\DDL();
+        if ($articleDdl->hasColumn('articles', 'member_roles')) {
             $data['member_roles'] = implode(',', $articleRoles);
+        }
+        // 统一可见性规则（visibility）：与 member_only / member_roles 双写。
+        // 栏目已锁定时文章字段被强制清零，这里同步写空（规则由栏目决定）；
+        // 文章设为会员可见时按角色名单落 audience=member / role，保证新旧判定同源。
+        if ($articleDdl->hasColumn('articles', \qbcms\Core\Db\ModelSchema::ARTICLE_VISIBILITY_COLUMN)) {
+            if ($categoryRestrictedBySetting) {
+                // 栏目锁定：内容级规则由栏目决定，记录列写空
+                $data['visibility'] = '';
+            } elseif ($visPolicy !== null) {
+                $data['visibility'] = \qbcms\Core\Visibility::isBlank($visPolicy)
+                    ? '' : \qbcms\Core\Visibility::encode($visPolicy);
+            } elseif ($memberOnly === 1) {
+                $data['visibility'] = \qbcms\Core\Visibility::encode([
+                    'audience' => $articleRoles === [] ? \qbcms\Core\Visibility::AUD_MEMBER : \qbcms\Core\Visibility::AUD_ROLE,
+                    'roles'    => $articleRoles,
+                ]);
+            } else {
+                $data['visibility'] = '';
+            }
         }
 
         // Normalize tags: Chinese commas to English, split, trim, filter

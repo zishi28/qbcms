@@ -628,8 +628,8 @@ class PluginManager
         // 兜底注销该插件注册的全部钩子（未启用时 disable() 不会被调用）
         $this->hook->removeByPrefix('plugin.' . $name . '.');
 
-        // 清理该插件在 RBAC 中注册的权限节点
-        $this->clearPluginPermissions($name);
+        // 清理该插件在 RBAC 中注册的权限节点与权限定义
+        $this->clearPluginPermissions($name, isset($meta['permissions']) && is_array($meta['permissions']) ? $meta['permissions'] : []);
 
         // 删除数据库记录
         $this->db->exec(
@@ -2013,13 +2013,29 @@ class PluginManager
      * 卸载时清理该插件在 RBAC 中注册的权限节点
      * @param string $name 插件名
      */
-    private function clearPluginPermissions($name)
+    private function clearPluginPermissions($name, array $permissions = [])
     {
         try {
             $roleModel = new AdminRoleModel();
-            $roleModel->unregisterPluginPermissions($name);
+            $roleModel->unregisterPluginPermissions($name, $permissions);
         } catch (\Exception $e) {
-            error_log("[QBCMS Plugin] clearPluginPermissions failed for {$name}: " . $e->getMessage());
+            error_log("[QBCMS Plugin] clearPluginPermissions roles failed for {$name}: " . $e->getMessage());
+        }
+
+        // 权限定义必须与插件同生命周期清理；仅清角色会导致编辑角色页继续显示孤儿权限点。
+        $keys = [];
+        foreach ($permissions as $perm) {
+            $key = is_array($perm) ? (string)($perm['key'] ?? '') : (string)$perm;
+            if ($key !== '') {
+                $keys[] = $key;
+            }
+        }
+        if (!empty($keys)) {
+            try {
+                (new PermissionRegistry())->removeByNames($keys, PermissionRegistry::SCOPE_ADMIN);
+            } catch (\Throwable $e) {
+                error_log("[QBCMS Plugin] clearPluginPermissions defs failed for {$name}: " . $e->getMessage());
+            }
         }
     }
 

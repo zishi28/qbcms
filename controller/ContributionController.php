@@ -141,6 +141,44 @@ class ContributionController extends Controller
         }
         $categoryOptions = $this->renderCategoryOptions($tree, $allowedIds, $selCatId);
 
+        // ===== QBCMS-OFFICIAL:BEGIN market-submit =====
+        // 市场投稿：主题 / 插件栏目提交安装包，直接落投稿包（pending），后台「投稿包」审核后签名上架。
+        // 仅官网站启用：发布标准版时由构建脚本剔除本标记段（含下方 market_form 模板）。
+        $marketType = $this->marketCategoryType($selCatId);
+        if ($marketType !== '' && in_array($selCatId, $allowedIds, true)
+            && $this->isPostableCategory($catModel, $selCatId)) {
+            $mErr = '';
+            $mOk  = '';
+            if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+                if (!member_has_permission('contribution')) {
+                    $mErr = '您的账号暂无投稿权限，请联系管理员。';
+                } else {
+                    $res = $this->storeMarketSubmission($marketType, $member);
+                    if (!empty($res['success'])) {
+                        $mOk = '投稿包已提交（待审核），审核通过后会由官方签名并发布到市场。';
+                    } else {
+                        $mErr = (string)($res['message'] ?? '提交失败');
+                    }
+                }
+            }
+            $this->display('member/contribution/market_form', [
+                'member'           => $memberData,
+                'member_sidebar'   => member_sidebar('create', $memberData),
+                'category_options' => $this->renderCategoryOptions($tree, $allowedIds, $selCatId),
+                'create_url'       => $this->url('create'),
+                'form_action'      => $this->url('create'),
+                'category_id'      => (int)$selCatId,
+                'category_name'    => $this->categoryName((int)$selCatId),
+                'market_type'      => $marketType,
+                'market_type_text' => $marketType === 'theme' ? '主题' : '插件',
+                'manifest_name'    => $marketType === 'theme' ? 'theme.json' : 'plugin.json',
+                'max_mb'           => 50,
+                'error'            => $mErr !== '' ? '<div class="error-box">' . e($mErr) . '</div>' : '',
+                'success'          => $mOk !== '' ? '<div class="success-box">' . e($mOk) . '</div>' : '',
+            ]);
+            return;
+        }
+        // ===== QBCMS-OFFICIAL:END market-submit =====
 
         $error = '';
         $success = '';
@@ -580,6 +618,102 @@ $allowedIds = $memberModel->getCategories($memberId);
     /**
      * Validate and store new contribution
      */
+// ===== QBCMS-OFFICIAL:BEGIN market-submit-helpers =====
+    /**
+     * 判断栏目是否为「市场投稿」栏目（主题 / 插件安装包）
+     *
+     * 优先用设置项映射（market_theme_category / market_plugin_category = 栏目 ID），
+     * 其次按栏目别名或名称识别；投稿包插件未启用时返回空串（回落到普通文章投稿）。
+     *
+     * @param int $categoryId
+     * @return string theme|plugin|''
+     */
+    private function marketCategoryType($categoryId) {
+        $categoryId = (int)$categoryId;
+        if ($categoryId <= 0 || !class_exists('\\plugin\\market\\core\\MarketSubmission')) {
+            return '';
+        }
+        foreach (['theme' => 'market_theme_category', 'plugin' => 'market_plugin_category'] as $type => $key) {
+            if ((int)site_config($key, '0') === $categoryId) {
+                return $type;
+            }
+        }
+        try {
+            $cat = $this->model('Category')->findById($categoryId);
+        } catch (\Throwable $e) {
+            return '';
+        }
+        if (!$cat) {
+            return '';
+        }
+        $alias = strtolower(trim((string)($cat['alias'] ?? '')));
+        if ($alias === 'theme' || $alias === 'themes') {
+            return 'theme';
+        }
+        if ($alias === 'plugin' || $alias === 'plugins') {
+            return 'plugin';
+        }
+        $name = trim((string)($cat['name'] ?? ''));
+        if ($name === '主题' || $name === '主题市场') {
+            return 'theme';
+        }
+        if ($name === '插件' || $name === '插件市场') {
+            return 'plugin';
+        }
+        return '';
+    }
+
+    /**
+     * 保存前台提交的主题 / 插件安装包到投稿包（pending）
+     *
+     * 只做结构与体积校验（复用 MarketSubmission::inspect），不安装、不执行包内代码。
+     *
+     * @param string $type theme|plugin
+     * @param array  $member
+     * @return array ['success'=>bool,'message'=>string,'id'=>int]
+     */
+    private function storeMarketSubmission($type, $member) {
+        $cls = '\\plugin\\market\\core\\MarketSubmission';
+        if (!class_exists($cls)) {
+            return ['success' => false, 'message' => '市场投稿功能未启用，请联系管理员'];
+        }
+        if (empty($_FILES['zip']) || (int)$_FILES['zip']['error'] !== 0) {
+            return ['success' => false, 'message' => '请选择要上传的 ZIP 安装包'];
+        }
+        $size = (int)$_FILES['zip']['size'];
+        if ($size <= 0 || $size > 50 * 1024 * 1024) {
+            return ['success' => false, 'message' => '安装包体积需在 50MB 以内'];
+        }
+        if (!$cls::ensureDir($cls::stagingDir())) {
+            return ['success' => false, 'message' => '暂存目录创建失败，请联系管理员'];
+        }
+        $staging = $cls::stagingDir() . '/' . date('YmdHis') . '-' . bin2hex(random_bytes(6)) . '.zip';
+        if (!@move_uploaded_file((string)$_FILES['zip']['tmp_name'], $staging)) {
+            return ['success' => false, 'message' => '上传失败，请重试'];
+        }
+        $check = $cls::inspect($staging, $type);
+        if (empty($check['success'])) {
+            @unlink($staging);
+            return ['success' => false, 'message' => '包校验未通过：' . (string)($check['message'] ?? '未知原因')];
+        }
+        $policy = $cls::validateForMember($type, $check['meta'], $member);
+        if (empty($policy['success'])) {
+            @unlink($staging);
+            return ['success' => false, 'message' => (string)($policy['message'] ?? '投稿校验未通过')];
+        }
+        $res = $cls::submitForMember($type, $check['meta'], $staging, $member);
+        if (empty($res['success'])) {
+            @unlink($staging);
+            return ['success' => false, 'message' => (string)($res['message'] ?? '提交失败')];
+        }
+        $row = $cls::find((int)($res['id'] ?? 0));
+        if ($row && class_exists('\plugin\market\core\MarketNotifier')) {
+            \plugin\market\core\MarketNotifier::notify('submitted', $row, ['kind' => (string)($res['kind'] ?? 'new')]);
+        }
+        return ['success' => true, 'id' => (int)($res['id'] ?? 0), 'message' => (string)($res['message'] ?? '已提交待审')];
+    }
+
+    // ===== QBCMS-OFFICIAL:END market-submit-helpers =====
     private function validateAndStore($member, $memberModel, $catModel, $allowedIds) {
         $categoryId = (int)input('category_id', 0, 'post');
 

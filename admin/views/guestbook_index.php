@@ -95,7 +95,7 @@ if (!function_exists('guestbook_page_url')) {
         </form>
         <div style="display:flex;align-items:center;gap:4px;font-size:13px;color:var(--admin-text-secondary);">
             <label style="font-size:13px;color:var(--admin-text-secondary);">每页</label>
-            <select class="form-select-inline" onchange="location.href='<?php echo admin_url("Guestbook","index",["cat_id"=>(int)$catId,"reply_status"=>urlencode($replyStatus),"status"=>(int)$status]); ?>&pageSize='+this.value">
+            <select class="form-select-inline" onchange="location.href='<?php echo admin_url("Guestbook","index",["cat_id"=>(int)$catId,"reply_status"=>$replyStatus,"status"=>(int)$status]); ?>&pageSize='+this.value">
                 <option value="10" <?php echo $pageSize==10?'selected':''; ?>>10</option>
                 <option value="20" <?php echo $pageSize==20?'selected':''; ?>>20</option>
                 <option value="50" <?php echo $pageSize==50?'selected':''; ?>>50</option>

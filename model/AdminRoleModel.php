@@ -135,12 +135,18 @@ class AdminRoleModel extends Model
      * 注册表不可用时静默回退，不阻断授权页。
      */
     public static function getPermissionMap() {
-        $map = self::basePermissionMap();
+        $baseMap = self::basePermissionMap();
+        $map = $baseMap;
         try {
             if (class_exists('\qbcms\Core\PermissionRegistry')) {
                 $reg = new \qbcms\Core\PermissionRegistry();
                 foreach ($reg->labels('admin') as $k => $v) {
                     if ($k !== '' && $v !== '') {
+                        // 插件权限只随「已启用插件」出现在授权页。停用或卸载后即使
+                        // permission_defs 仍有历史行，也不能把该键重新带回。
+                        if (strpos((string)$k, 'plugin.') === 0 && !isset($baseMap[$k])) {
+                            continue;
+                        }
                         $map[$k] = $v;
                     }
                 }
@@ -262,17 +268,26 @@ class AdminRoleModel extends Model
      * 从所有角色中移除该插件注册的权限键
      * @param string $pluginName 插件标识名
      */
-    public function unregisterPluginPermissions($pluginName) {
+    public function unregisterPluginPermissions($pluginName, array $permissionKeys = []) {
         $prefix = 'plugin.' . $pluginName . '.';
+        $explicit = [];
+        foreach ($permissionKeys as $perm) {
+            $key = is_array($perm) ? (string)($perm['key'] ?? '') : (string)$perm;
+            if ($key !== '') {
+                $explicit[$key] = true;
+            }
+        }
         $roles = $this->getAllRoles();
         foreach ($roles as $role) {
             $perms = self::parsePermissions($role['permissions'] ?? '[]');
             if (in_array('*', $perms, true)) {
                 continue; // 超级权限无需清理
             }
-            $filtered = array_filter($perms, function ($p) use ($prefix, $pluginName) {
-                // 移除以 plugin.{name}. 开头的键，或恰好等于 plugin.{name} 的键
-                return strpos($p, $prefix) !== 0 && $p !== 'plugin.' . $pluginName;
+            $filtered = array_filter($perms, function ($p) use ($prefix, $pluginName, $explicit) {
+                // 移除插件的命名空间键，以及 plugin.json 明确声明的非前缀权限键
+                return strpos($p, $prefix) !== 0
+                    && $p !== 'plugin.' . $pluginName
+                    && !isset($explicit[(string)$p]);
             });
             $filtered = array_values($filtered);
             if (count($filtered) !== count($perms)) {

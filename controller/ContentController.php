@@ -114,7 +114,7 @@ $template = $this->resolveTemplate($def, 'list');
         $this->display($template, [
             'model'          => $def,
             'model_name'     => $name,
-            'items'          => $result['list'],
+            'items'          => $this->sanitizeListItems($result['list'], $model, $def, $name),
             'total'          => $result['total'],
             'page'           => $page,
             'per_page'       => $perPage,
@@ -203,17 +203,15 @@ $template = $this->resolveTemplate($def, 'list');
         if (!is_array($capCategory) && $scopeId > 0) {
             $capCategory = ContentCapabilities::categoryRow($scopeId);
         }
-        // 与文章口径一致：栏目「仅会员可读」开关（member_read）与受限字段策略，二者任一成立即受限
-        $memberRestricted = (ContentCapabilities::categoryReadLimited($capCategory)
-            || ContentCapabilities::categoryRestrictEnabled($capCategory, $capOptions))
-            && !ContentCapabilities::categoryAllowsVisitor($capCategory);
-        $restrictedFields = [];
+        // 统一判定层：栏目（含继承栏目的整篇/字段策略）与模型声明一次算清，口径与列表/搜索一致
+        $capState         = ContentCapabilities::restrictedFieldsOf($capCategory, $capOptions, null, $row);
+        $memberRestricted = $capState['limited'];
+        $restrictedFields = $capState['fields'];
         if ($memberRestricted) {
-            $restrictedFields = ContentCapabilities::restrictedFields($capOptions);
-            // 模型未声明受限字段但栏目开启会员限制时，按「整篇内容受限」处理（$restrictedFields 保持空数组）
-            $declaredFields   = $restrictedFields;
-            $restrictedFields = array_values(array_intersect($declaredFields, array_keys($item)));
-            $itemFields       = ($restrictedFields === []) ? array_keys($item) : $restrictedFields;
+            $restrictedFields = array_values(array_intersect($restrictedFields, array_keys($item)));
+            // 是否整篇受限以判定层的 whole 为准；不能用「受限字段交集为空」推断，
+            // 否则字段级受限但该字段不在当前记录里时会把整篇内容都清空。
+            $itemFields       = !empty($capState['whole']) ? array_keys($item) : $restrictedFields;
             foreach ($itemFields as $fieldName) {
                 $item[$fieldName] = '';
             }
@@ -279,7 +277,7 @@ $restrictedTipHtml = '<div class="member-tip"><p>本内容仅向指定会员开�
 
         // 整篇受限（模型未声明受限字段，栏目却开启了会员限制）：改用统一受限页，
         // 避免下载/案例/招聘等专用模板在字段被清空后渲染出空壳内容区。
-        if ($memberRestricted && $restrictedFields === []) {
+        if ($memberRestricted && !empty($capState['whole'])) {
             $template = 'member_only';
         }
 
@@ -352,6 +350,40 @@ $commentEmailReadonly  = ($commentEmail !== '') ? 1 : 0;
     /**
      * 解析并校验 URL 中的模型名
      */
+    /**
+     * 列表逐行脱敏（P1）
+     *
+     * 列表/搜索/标签按访客口径输出：标题、封面、链接等标识字段保留，
+     * 受限字段及其派生字段清空，避免列表泄露价格、联系方式等值。
+     *
+     * @param array  $rows
+     * @param object $model
+     * @param array  $def  模型定义
+     * @param string $name 模型标识
+     * @return array
+     */
+    private function sanitizeListItems($rows, $model, array $def, $name)
+    {
+        if (!is_array($rows) || $rows === []) {
+            return $rows;
+        }
+        $options = (isset($def['options']) && is_array($def['options'])) ? $def['options'] : [];
+        $out = [];
+        foreach ($rows as $row) {
+            if (!is_array($row)) {
+                $out[] = $row;
+                continue;
+            }
+            $category = null;
+            if ($model->hasColumn('category_id')) {
+                $category = ContentCapabilities::categoryRow((int)($row['category_id'] ?? 0));
+            }
+            $res  = ContentCapabilities::sanitizeContentRow($row, $category, $options);
+            $out[] = $res['row'];
+        }
+        return $out;
+    }
+
     protected function resolveModel()
     {
         $name = strtolower(trim((string)input('name', '', 'get')));

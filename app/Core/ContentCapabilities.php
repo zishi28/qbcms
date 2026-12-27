@@ -257,7 +257,10 @@ class ContentCapabilities
      */
     public static function columnNames()
     {
-        return array_values(self::columnMap());
+        $cols = array_values(self::columnMap());
+        // 统一可见性规则列（1.15.0）：不属于「能力开关」，但必须进入动态模型可写白名单
+        $cols[] = \qbcms\Core\Db\ModelSchema::CATEGORY_VISIBILITY_COLUMN;
+        return array_values(array_unique($cols));
     }
 
     /**
@@ -484,38 +487,113 @@ class ContentCapabilities
     }
 
     /**
+     * 栏目可见性规则（统一判定层）
+     *
+     * 读取顺序：categories.visibility（新列）→ 旧列翻译（member_read / member_roles / member_restrict）。
+     * 新列为空串表示「尚未用新规则保存」，一律回落旧列，保证升级后行为与改造前一致。
+     *
+     * @param array|int|null $category     栏目数据行或栏目 ID
+     * @param array          $modelOptions 模型 options（旧列翻译需要受限字段清单）
+     * @return array|null null 表示无法定位栏目
+     */
+    public static function categoryVisibility($category, array $modelOptions = [])
+    {
+        $row = self::categoryRow($category);
+        if (!is_array($row)) {
+            return null;
+        }
+        $policy = Visibility::fromRow($row, ModelSchema::CATEGORY_VISIBILITY_COLUMN);
+        if ($policy !== null) {
+            return $policy;
+        }
+        return Visibility::fromLegacyCategory($row, $modelOptions);
+    }
+
+    /**
+     * 内容（文章 / 自定义模型记录）可见性规则
+     *
+     * 读取顺序：记录 visibility（新列）→ 旧列翻译（member_only / member_roles）。
+     *
+     * @param array $row 内容数据行
+     * @return array|null
+     */
+    public static function articleVisibility(array $row)
+    {
+        $policy = Visibility::fromRow($row, ModelSchema::ARTICLE_VISIBILITY_COLUMN);
+        if ($policy !== null) {
+            return $policy;
+        }
+        return Visibility::fromLegacyArticle($row);
+    }
+
+    /**
+     * 记录级规则是否要求「按访客会话渲染」
+     *
+     * 供静态化使用：只要记录自带非公开受众、整篇受限或声明了字段级规则，
+     * 静态文件就无法用同一份骨架还原游客/会员/各角色视图，必须回落动态渲染。
+     *
+     * @param array $row 内容数据行（含 visibility 列）
+     * @return bool
+     */
+    public static function recordNeedsSession(array $row)
+    {
+        $policy = self::articleVisibility($row);
+        if ($policy === null) {
+            return false;
+        }
+        if ($policy['audience'] !== Visibility::AUD_PUBLIC) {
+            return true;
+        }
+        return $policy['fields'] !== [] || !empty($policy['whole']);
+    }
+
+    /**
      * 栏目「仅会员可读」判定
      *
      * 生效域为栏目层，不影响列表、搜索、标签与站点地图的收录口径，只限制详情页正文：
      * 未登录访客不返回正文，由详情页提示登录（静态页走骨架 + 前端二次校验注入）。
+     *
+     * 新口径：栏目规则的受众不是「公开」即为受限（含指定角色）；旧列 member_read=1 经翻译后
+     * 即为「仅登录会员 / 指定角色」，两者等价。
      *
      * @param array|int|null $category 栏目数据行或栏目 ID
      * @return bool
      */
     public static function categoryMemberRead($category)
     {
-        $column = ModelSchema::CATEGORY_MEMBER_READ_COLUMN;
-        if (is_array($category)) {
-            return !empty($category[$column]);
-        }
-        $categoryId = (int)$category;
-        if ($categoryId <= 0) {
+        $row = self::categoryRow($category);
+        if (!is_array($row)) {
             return false;
         }
-        try {
-            $db = Database::getInstance();
-        } catch (\Throwable $e) {
+        // 新列优先：规则受众非公开即视为「栏目本身已锁」
+        $policy = Visibility::fromRow($row, ModelSchema::CATEGORY_VISIBILITY_COLUMN);
+        if ($policy !== null) {
+            return $policy['audience'] !== Visibility::AUD_PUBLIC;
+        }
+        // 旧列口径：只看 member_read（member_restrict 属于字段/整篇策略，不算栏目锁定）
+        return !empty($row[ModelSchema::CATEGORY_MEMBER_READ_COLUMN]);
+    }
+
+    /**
+     * 栏目是否「统一管控」：明确锁定文章/内容记录，禁止记录层再设置
+     *
+     * 新 visibility 列看 lock；旧列口径 member_read=1 即锁定（历史语义）。
+     * 注意它与 categoryMemberRead() 不同：后者只回答「栏目受众是否非公开」。
+     *
+     * @param array|int|null $category
+     * @return bool
+     */
+    public static function categoryLocked($category)
+    {
+        $row = self::categoryRow($category);
+        if (!is_array($row)) {
             return false;
         }
-        try {
-            $row = $db->fetch(
-                'SELECT ' . $column . ' FROM ' . $db->table('categories') . ' WHERE id = ?',
-                [$categoryId]
-            );
-        } catch (\Throwable $e) {
-            return false;
+        $policy = Visibility::fromRow($row, ModelSchema::CATEGORY_VISIBILITY_COLUMN);
+        if ($policy !== null) {
+            return !empty($policy['lock']);
         }
-        return is_array($row) && !empty($row[$column]);
+        return !empty($row[ModelSchema::CATEGORY_MEMBER_READ_COLUMN]);
     }
 
     /**
@@ -549,43 +627,31 @@ class ContentCapabilities
     /**
      * 栏目人群角色白名单
      *
-     * 列值为逗号分隔的角色 ID；空值表示「任意登录会员」；列不存在（旧库）时同样按空处理。
+     * 新规则取 categories.visibility 里的角色白名单；旧数据由旧列 member_roles 翻译而来。
+     * 空值表示「任意登录会员」。
      *
      * @param array|int|null $category 栏目数据行或栏目 ID
      * @return int[]
      */
     public static function categoryRoles($category)
     {
-        $row = self::categoryRow($category);
-        if (!is_array($row)) {
-            return [];
-        }
-        $column = ModelSchema::CATEGORY_ROLES_COLUMN;
-        if (!isset($row[$column])) {
-            return [];
-        }
-        $raw = trim((string)$row[$column]);
-        if ($raw === '') {
-            return [];
-        }
-        $out = [];
-        foreach (explode(',', $raw) as $rid) {
-            $rid = (int)trim($rid);
-            if ($rid > 0 && !in_array($rid, $out, true)) {
-                $out[] = $rid;
-            }
-        }
-        return $out;
+        $policy = self::categoryVisibility($category);
+        return $policy === null ? [] : $policy['roles'];
     }
 
     /**
-     * 栏目人群是否放行当前访客（未登录一律不放行；白名单为空 = 任意登录会员）
+     * 栏目人群是否放行当前访客（统一按可见性规则判定；公开恒放行）
      * @param array|int|null $category 栏目数据行或栏目 ID
      * @return bool
      */
     public static function categoryAllowsVisitor($category)
     {
-        return self::rolesAllowVisitor(self::categoryRoles($category));
+        $policy = self::categoryVisibility($category);
+        if ($policy === null) {
+            return true;
+        }
+        return Visibility::checkAudience($policy['audience'], $policy['roles'], self::visitorRoleId())
+            === Visibility::ALLOW;
     }
 
     /**
@@ -626,8 +692,8 @@ class ContentCapabilities
     /**
      * 栏目是否启用「会员受限字段」保护
      *
-     * off → 本栏目强制关闭；on → 本栏目强制启用；inherit（或缺列）→ 跟随模型是否声明受限字段。
-     * on 且模型未声明任何受限字段时，消费点按「整篇正文受限」处理。
+     * 统一口径：栏目规则声明了字段例外、或声明整篇受限、或（未关闭字段策略时）模型声明了
+     * 字段级访问限制，即视为启用。旧列 member_restrict 的 off / on / inherit 由翻译层还原。
      *
      * @param array|int|null $category     栏目数据行或栏目 ID
      * @param array          $modelOptions 模型 options
@@ -635,6 +701,21 @@ class ContentCapabilities
      */
     public static function categoryRestrictEnabled($category, array $modelOptions)
     {
+        $row = self::categoryRow($category);
+        // 已用新规则保存的栏目：按规则判定
+        if (is_array($row)) {
+            $policy = Visibility::fromRow($row, ModelSchema::CATEGORY_VISIBILITY_COLUMN);
+            if ($policy !== null) {
+                if (!empty($policy['fields_off'])) {
+                    return false;
+                }
+                if (!empty($policy['fields']) || !empty($policy['whole'])) {
+                    return true;
+                }
+                return Visibility::fromModel($modelOptions)['fields'] !== [];
+            }
+        }
+        // 旧列口径：off 关闭；on 强制；inherit 跟随模型声明
         $mode = self::categoryRestrictMode($category);
         if ($mode === self::CATEGORY_RESTRICT_OFF) {
             return false;
@@ -646,66 +727,55 @@ class ContentCapabilities
     }
 
     /**
-     * 文章级会员角色白名单（v1.14.0）
+     * 文章级会员角色白名单
      *
-     * 逗号分隔角色 ID；缺列 / 空值一律按空数组处理（空 = 任意登录会员）。
+     * 优先取文章自身 visibility 规则里的角色白名单；旧数据由 member_roles 翻译而来。
+     * 空 = 任意登录会员。
      *
      * @param array $article 文章数据行
      * @return int[]
      */
     public static function articleRoles(array $article)
     {
-        $column = ModelSchema::ARTICLE_ROLES_COLUMN;
-        if (!isset($article[$column])) {
-            return [];
-        }
-        $raw = $article[$column];
-        if (is_array($raw)) {
-            $parts = $raw;
-        } else {
-            $raw = trim((string)$raw);
-            $parts = $raw === '' ? [] : explode(',', $raw);
-        }
-        $out = [];
-        foreach ($parts as $rid) {
-            $rid = (int)$rid;
-            if ($rid > 0 && !in_array($rid, $out, true)) {
-                $out[] = $rid;
-            }
-        }
-        return $out;
+        $policy = self::articleVisibility($article);
+        return $policy === null ? [] : $policy['roles'];
     }
 
     /**
-     * 文章是否对当前访客受限（v1.14.0：栏目优先，否则文章开关 + 角色白名单）
+     * 文章是否对当前访客受限（统一判定：内容规则链 record → category）
      *
-     * - 栏目已设置 member_read=1（只查本栏目，不继承父栏目）：文章完全遵从栏目，
-     *   文章的 member_only / member_roles 不参与判定；
-     * - 栏目未设：仅文章 member_only=1 时受限，按文章角色白名单放行（空 = 任意登录会员）。
+     * - 栏目锁定（新 lock=true / 旧 member_read=1）：文章规则不参与，完全遵从栏目；
+     * - 栏目未锁定：文章可单独收紧，但栏目内容级受众仍是下限，不能放宽。
      *
-     * 收录口径 A：列表 / 搜索 / 标签仍按 member_only=0 过滤，不按角色过滤列表。
+     * 收录口径 A：列表 / 搜索 / 标签仍按可见性规则的「内容级受众」过滤，不按角色过滤列表。
      *
      * @param array      $article  文章数据行
      * @param array|null $category 所属栏目数据行
+     * @param int|null   $roleId   指定访客角色 ID；null=当前访客（后台预览与等价性测试用）
      * @return bool
      */
-    public static function articleRestricted(array $article, $category = null)
+    public static function articleRestricted(array $article, $category = null, $roleId = null)
     {
         if ($category === null) {
             $category = (int)($article['category_id'] ?? 0);
         }
-        if (self::categoryMemberRead($category)) {
-            return !self::categoryAllowsVisitor($category);
-        }
-        if (empty($article['member_only'])) {
-            return false;
-        }
-        return !self::rolesAllowVisitor(self::articleRoles($article));
+        $roleId = ($roleId === null) ? self::visitorRoleId() : (int)$roleId;
+        $catRow = self::categoryRow($category);
+        $catPolicy = is_array($catRow) ? self::categoryVisibility($catRow) : null;
+        // 栏目内容级受众始终是文章的下限：lock 只表示「文章不能再单独设置」，
+        // 不表示栏目规则失效。否则「仅会员/指定角色 + 未勾统一管控」会出现
+        // 前台按文章公开、后台按栏目已锁的双重误判。
+        $chain = [
+            'record'   => self::articleVisibility($article),
+            'category' => $catPolicy,
+        ];
+        return Visibility::decide($chain, $roleId) !== Visibility::ALLOW;
     }
 
     /**
      * 会员受限字段清单（模型层声明的逐字段受限集合）
      *
+     * 新键 field_access（字段 => 受众/角色）与旧键 restricted_fields（字段名列表）取并集，
      * 声明即启用：清单为空表示该模型不做字段级会员限制（行为与改造前一致）。
      * 字段名一律过滤为合法标识符，避免脏数据进入渲染链路。
      *
@@ -714,17 +784,7 @@ class ContentCapabilities
      */
     public static function restrictedFields(array $options)
     {
-        if (!isset($options[self::OPTION_RESTRICTED_FIELDS]) || !is_array($options[self::OPTION_RESTRICTED_FIELDS])) {
-            return [];
-        }
-        $out = [];
-        foreach ($options[self::OPTION_RESTRICTED_FIELDS] as $name) {
-            $name = (string)$name;
-            if ($name !== '' && preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $name)) {
-                $out[] = $name;
-            }
-        }
-        return array_values(array_unique($out));
+        return Visibility::declaredFields($options);
     }
 
     /**
@@ -735,5 +795,96 @@ class ContentCapabilities
     public static function hasRestricted(array $options)
     {
         return self::restrictedFields($options) !== [];
+    }
+
+    /**
+     * 自定义模型内容的统一受限判定（详情 / 列表 / 搜索 / 标签共用唯一口径）
+     *
+     * 走统一判定层：内容级受众（栏目规则，栏目锁定时覆盖记录）与字段级受众分别判定，
+     * 任一受限即 limited；受限且没有任何字段级例外时为整篇受限（whole）。
+     *
+     * @param array|int|null $category     栏目数据行 / 栏目 ID / null
+     * @param array          $modelOptions 模型 options
+     * @param int|null       $roleId       指定访客角色 ID；null=当前访客，0=游客视角（后台摘要用）
+     * @return array{limited:bool,fields:string[],whole:bool}
+     *                limited 是否对当前访客受限；fields 受限字段清单；
+     *                whole   受限且无字段级例外（整篇内容受限）
+     */
+    public static function restrictedFieldsOf($category, array $modelOptions, $roleId = null, $record = null)
+    {
+        $roleId = ($roleId === null) ? self::visitorRoleId() : (int)$roleId;
+        $chain  = [
+            'record'   => is_array($record) ? self::recordVisibility($record) : null,
+            'category' => self::categoryVisibility($category, $modelOptions),
+            'model'    => Visibility::fromModel($modelOptions),
+        ];
+        return Visibility::contentState($chain, $roleId);
+    }
+
+    /**
+     * 记录级可见性规则（自定义模型内容 / 文章同一列）
+     *
+     * 只认 visibility 新列；空值返回 null（视为未设置，交给栏目/模型链）。
+     * 与文章侧 articleVisibility() 的区别：文章还要回落旧列，自定义内容没有旧列。
+     *
+     * @param array $row 内容数据行
+     * @return array|null
+     */
+    public static function recordVisibility(array $row)
+    {
+        return Visibility::fromRow($row, ModelSchema::ARTICLE_VISIBILITY_COLUMN);
+    }
+
+    /**
+     * 列表 / 搜索 / 标签场景的内容行脱敏（与详情页守住同一批字段）
+     *
+     * 口径：标题、封面、链接等标识字段照常展示，只清空受限字段及其派生字段
+     * （如图片/文件字段的 _img、图集的 _json）；模型未声明受限字段而栏目强制
+     * 整篇受限时，清空全部内容字段、仅保留标识字段。调用方据此把受限字段集合
+     * 传给渲染函数，使模板手写 [field:xxx] 位置输出登录引导而非字段值。
+     *
+     * @param array          $row          已 formatRow 或原始内容行
+     * @param array|int|null $category     所属栏目（可为 null）
+     * @param array          $modelOptions 模型 options
+     * @param string[]       $keepIdentity 额外保留的标识字段
+     * @return array{row:array,fields:string[],limited:bool,whole:bool}
+     */
+    public static function sanitizeContentRow(array $row, $category, array $modelOptions, $keepIdentity = [])
+    {
+        $state = self::restrictedFieldsOf($category, $modelOptions, null, $row);
+        if (!$state['limited']) {
+            return ['row' => $row, 'fields' => [], 'limited' => false, 'whole' => false];
+        }
+
+        $identity = array_merge([
+            'id', 'title', 'name', 'subject', 'thumb', 'thumb_img',
+            'url', 'time', 'date', 'datetime', 'model_name', 'model_title',
+            'category_id', 'create_time', 'status', 'is_top', 'is_recommend',
+        ], $keepIdentity);
+
+        if ($state['whole']) {
+            $fields = [];
+            foreach (array_keys($row) as $key) {
+                if (in_array($key, $identity, true)) {
+                    continue;
+                }
+                $row[$key] = '';
+                if (strpos($key, '_img') === false && strpos($key, '_json') === false) {
+                    $fields[] = $key;
+                }
+            }
+            return ['row' => $row, 'fields' => $fields, 'limited' => true, 'whole' => true];
+        }
+
+        $fields = array_values(array_intersect($state['fields'], array_keys($row)));
+        foreach ($fields as $fname) {
+            $row[$fname] = '';
+            foreach ([$fname . '_img', $fname . '_json'] as $derived) {
+                if (array_key_exists($derived, $row)) {
+                    $row[$derived] = '';
+                }
+            }
+        }
+        return ['row' => $row, 'fields' => $fields, 'limited' => true, 'whole' => false];
     }
 }

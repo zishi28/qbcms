@@ -28,10 +28,13 @@ class ArticleModel extends Model
             return false;
         }
         if (!isset($this->columnCache[$name])) {
+            // 列探测统一走 DDL（information_schema / PRAGMA）：
+            // 与 ModelSchema / AdminSchema / ArticleSlug 同一口径，不把连接或权限异常
+            // 误判成“列不存在”（早先版本用试查一列 + catch PDOException，会吞真实错误）。
             try {
-                $this->db->fetch("SELECT {$name} FROM " . $this->getTable() . " LIMIT 1", []);
-                $this->columnCache[$name] = true;
-            } catch (\PDOException $e) {
+                $ddl = new \qbcms\Core\Db\DDL();
+                $this->columnCache[$name] = $ddl->hasColumn($this->table, $name);
+            } catch (\Throwable $e) {
                 $this->columnCache[$name] = false;
             }
         }

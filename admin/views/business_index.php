@@ -563,7 +563,10 @@ if ($postOnly) { $stageExportParams['post'] = 1; }
                     ['受理编号', it.receipt_no ? '<code style="font-family:Consolas,Monaco,monospace;color:var(--admin-primary);background:var(--admin-primary-light);padding:1px 6px;border-radius:var(--admin-radius);">' + esc(it.receipt_no) + '</code>' : ''],
                     ['记录 ID', esc(it.id)],
                     ['业务类型', bizTypeText],
-                    ['申请产品', targetText],
+                    ['申请对象', targetText],
+                    ['业务处理人', it.handler_name
+                        ? esc(it.handler_name)
+                        : '<span style="color:var(--admin-text-muted);">未指派</span>'],
                     ['标题', esc(it.title)],
                     ['状态', esc(it.status_label || it.status)],
                     ['会员 ID', esc(it.member_id)],
@@ -585,6 +588,26 @@ if ($postOnly) { $stageExportParams['post'] = 1; }
                           + r[0] + '</th><td style="padding:6px 0;border-bottom:1px solid var(--admin-border-light);">' + (r[1] || '<span style="color:var(--admin-text-muted);">-</span>') + '</td></tr>';
                 });
                 html += '</table>';
+
+                var urls = it.urls || {};
+
+                // 业务级指派：独立于环节，业务办结后仍可改派；只改处理人，不改业务状态
+                if (urls.assign && (it.admins || []).length) {
+                    html += '<form method="post" action="' + esc(urls.assign) + '" style="margin-top:10px;padding:10px 12px;background:var(--admin-surface-muted,#f8fafc);border:1px solid var(--admin-border-light);border-radius:var(--admin-radius-md);">'
+                          + csrfHidden()
+                          + '<label style="display:block;font-size:12px;color:var(--admin-text-secondary);margin-bottom:5px;">指派业务处理人（不改变业务状态；“只看我的”按此处理人筛选）</label>'
+                          + '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">'
+                          + '<select name="handler_id" style="min-width:220px;padding:6px 8px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius-md);font-size:13px;">'
+                          + '<option value="0">不指派</option>';
+                    (it.admins || []).forEach(function (a) {
+                        var selected = parseInt(it.handler_id, 10) === parseInt(a.id, 10) ? ' selected' : '';
+                        html += '<option value="' + esc(a.id) + '"' + selected + '>' + esc(a.display_name || '') + '</option>';
+                    });
+                    html += '</select>'
+                          + '<button type="submit" class="btn btn-sm">保存指派</button>'
+                          + '</div></form>';
+                }
+
                 var items = it.payload_items || [];
                 html += '<div style="margin-top:14px;font-weight:600;color:var(--admin-heading);">提交内容（' + items.length + ' 项）</div>';
                 html += '<table style="width:100%;border-collapse:collapse;margin-top:6px;">';
@@ -624,7 +647,6 @@ if ($postOnly) { $stageExportParams['post'] = 1; }
                 // 业务审核区（办结后出现）→ 环节进度（只读）→ 当前环节办理卡（一次提交）
                 var stages = it.stages || [];
                 var sp = it.stage_progress || {};
-                var urls = it.urls || {};
                 var trade = it.trade || null;
                 var allDone = !sp.total || (sp.done >= sp.total);
                 var curStage = null;
