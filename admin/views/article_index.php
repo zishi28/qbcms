@@ -26,13 +26,19 @@ $aliasSchemaWarn = (int)input('alias_schema', 0, 'get');
 // 新列 visibility 优先；旧栏目的 member_read 仅作为缺列时的兼容回退。
 $afCatReadMap = [];
 $afCatVisMap  = [];
+$cidIsChannel = false;
 foreach ((array)(isset($tree) ? $tree : []) as $afCat) {
     if (is_array($afCat) && isset($afCat['id'])) {
-        $cid = (int)$afCat['id'];
-        $afCatReadMap[$cid] = !empty($afCat['member_read']);
+        // 不要覆盖控制器传入的 $cid：它是当前筛选栏目，后面筛选下拉、
+        // 新增文章链接、分页和批量操作都要保留这个值。
+        $afCatId = (int)$afCat['id'];
+        if ($afCatId === (int)$cid && !category_accepts_content($afCat)) {
+            $cidIsChannel = true;
+        }
+        $afCatReadMap[$afCatId] = !empty($afCat['member_read']);
         $catPol = \qbcms\Core\Visibility::fromRow($afCat, 'visibility');
         if ($catPol !== null && !\qbcms\Core\Visibility::isBlank($catPol)) {
-            $afCatVisMap[$cid] = \qbcms\Core\Visibility::describe($catPol);
+            $afCatVisMap[$afCatId] = \qbcms\Core\Visibility::describe($catPol);
         }
     }
 }
@@ -80,6 +86,11 @@ if (!function_exists('status_text')) {
 <?php if (!empty($errorMsg)): ?>
 <div class="alert alert-error"><strong>操作失败：</strong><?php echo e($errorMsg); ?></div>
 <?php endif; ?>
+<?php if (!empty($cidIsChannel)): ?>
+<div class="alert" style="background:#fff8e6;border:1px solid #f0d59a;color:#7a5b12;">
+    <strong>频道型栏目：</strong>当前栏目只聚合子栏目，不能直接发文；请在子栏目中添加文章。
+</div>
+<?php endif; ?>
 <?php if ($movedRaw !== ''): ?>
 <div class="alert alert-success"><strong>✓ 移动完成！</strong> 已将 <?php echo (int)$movedRaw; ?> 篇文章移动到目标栏目。<?php if ($skippedCount > 0): ?>其中 <?php echo $skippedCount; ?> 篇已在目标栏目，已跳过。<?php endif; ?></div>
 <?php endif; ?>
@@ -90,7 +101,11 @@ if (!function_exists('status_text')) {
         <p class="page-desc">共 <?php echo (int)$total; ?> 篇文章</p>
     </div>
     <div class="page-header-right">
+        <?php if (!empty($cidIsChannel)): ?>
+        <button type="button" class="btn btn-primary" disabled title="频道型栏目只聚合子栏目，不能直接发文" style="opacity:.5;cursor:not-allowed;">+ 新增文章</button>
+        <?php else: ?>
         <a href="<?php echo $cid > 0 ? admin_url('Article', 'create', ['cid' => $cid]) : admin_url('Article', 'create'); ?>" class="btn btn-primary">+ 新增文章</a>
+        <?php endif; ?>
     </div>
 </div>
 

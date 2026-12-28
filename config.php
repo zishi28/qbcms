@@ -56,4 +56,4 @@ define('ROOT_PATH', __DIR__);
 define('STATIC_PATH', __DIR__ . '/static');
 
 // 当前版本号（语义化版本：主版本.次版本.修订号）
-define('QBCMS_VERSION', '1.15.0');
+define('QBCMS_VERSION', '1.15.1');

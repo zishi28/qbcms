@@ -107,6 +107,16 @@ public function create() {
         $tree = $categoryModel->getTreeByModel('article', 0, 0, false);
         $cid = (int)input('cid', 0, 'get');
 
+        // 频道型栏目只聚合子栏目，不能直接进入发文表单。
+        // 从栏目“内容管理”进入时立即拦截，避免用户填完内容后才因栏目为空而报错。
+        if ($cid > 0) {
+            $cidCat = $categoryModel->findById($cid);
+            if ($cidCat && !category_accepts_content($cidCat)) {
+                redirect(admin_url('Article', 'index', ['cid' => $cid])
+                    . '&error=' . urlencode('该栏目为频道型，只聚合子栏目，不可直接发文'));
+            }
+        }
+
         $topicModel = $this->model('Topic');
         $topics = $topicModel->getActiveList();
 

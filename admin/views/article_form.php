@@ -90,11 +90,17 @@ $errorMsg = input('error', '', 'get');
                             foreach ($channelIds as $chId) {
                                 $channelSuffix[$chId] = '（频道型）';
                             }
+                            // 历史文章可能仍在频道型栏目下：编辑且栏目未变时保留当前项可提交，
+                            // 其他频道型栏目仍禁用，新增文章不能借表单重新写入频道型栏目。
+                            $disabledChannelIds = array_map('intval', $channelIds);
+                            if ($action === 'edit' && in_array((int)$selectedCid, $disabledChannelIds, true)) {
+                                $disabledChannelIds = array_values(array_diff($disabledChannelIds, [(int)$selectedCid]));
+                            }
                             echo category_tree_options($tree, [
                                 'placeholder' => '-- 请选择栏目 --',
                                 'placeholder_value' => '',
                                 'selected' => $selectedCid,
-                                'disabled_ids' => $channelIds,
+                                'disabled_ids' => $disabledChannelIds,
                                 'suffix' => $channelSuffix,
                             ]); ?>
                         </select>

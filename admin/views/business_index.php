@@ -477,12 +477,15 @@ if ($postOnly) { $stageExportParams['post'] = 1; }
                     </span>
                 </td>
                 <td class="c-action" data-label="办理">
+                    <?php $isDone = ((int)$row['status'] === 2); ?>
                     <button type="button" class="btn btn-sm biz-detail-btn"
                             data-id="<?php echo (int)$row['id']; ?>"
                             data-url="<?php echo admin_url('Business', 'detail', ['id' => (int)$row['id']]); ?>">
-                        打开办理
+                        <?php echo $isDone ? '查看详情' : '打开办理'; ?>
                     </button>
-                    <div style="font-size:11px;color:var(--admin-text-muted);margin-top:4px;">审核 / 环节 / 指派在办理面板中</div>
+                    <div style="font-size:11px;color:var(--admin-text-muted);margin-top:4px;">
+                        <?php echo $isDone ? '查看提交内容与流转记录' : '审核 / 环节 / 指派在办理面板中'; ?>
+                    </div>
                 </td>
             </tr>
         <?php endforeach; ?>
@@ -591,22 +594,8 @@ if ($postOnly) { $stageExportParams['post'] = 1; }
 
                 var urls = it.urls || {};
 
-                // 业务级指派：独立于环节，业务办结后仍可改派；只改处理人，不改业务状态
-                if (urls.assign && (it.admins || []).length) {
-                    html += '<form method="post" action="' + esc(urls.assign) + '" style="margin-top:10px;padding:10px 12px;background:var(--admin-surface-muted,#f8fafc);border:1px solid var(--admin-border-light);border-radius:var(--admin-radius-md);">'
-                          + csrfHidden()
-                          + '<label style="display:block;font-size:12px;color:var(--admin-text-secondary);margin-bottom:5px;">指派业务处理人（不改变业务状态；“只看我的”按此处理人筛选）</label>'
-                          + '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">'
-                          + '<select name="handler_id" style="min-width:220px;padding:6px 8px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius-md);font-size:13px;">'
-                          + '<option value="0">不指派</option>';
-                    (it.admins || []).forEach(function (a) {
-                        var selected = parseInt(it.handler_id, 10) === parseInt(a.id, 10) ? ' selected' : '';
-                        html += '<option value="' + esc(a.id) + '"' + selected + '>' + esc(a.display_name || '') + '</option>';
-                    });
-                    html += '</select>'
-                          + '<button type="submit" class="btn btn-sm">保存指派</button>'
-                          + '</div></form>';
-                }
+                // 指派统一放在下方“当前环节办理”表单的「接手人 / 指派」中；
+                // 已完成业务没有当前环节卡，因此详情顶部不再显示重复的指派入口。
 
                 var items = it.payload_items || [];
                 html += '<div style="margin-top:14px;font-weight:600;color:var(--admin-heading);">提交内容（' + items.length + ' 项）</div>';
