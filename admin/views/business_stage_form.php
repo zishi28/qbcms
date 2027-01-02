@@ -3,13 +3,13 @@
  * 办理环节表单视图
  *
  * 接收变量：
- * @var int        $id         0 = 新增，>0 = 编辑
- * @var array|null $row        编辑时的环节记录
- * @var string     $bizType    当前业务类型
- * @var array      $types      业务类型 biz_key => name
- * @var int        $used       该环节被业务使用条数（>0 时业务类型与环节键锁定）
- * @var int        $suggestSeq 建议顺序
- * @var array      $admin
+ * @var int $id 0 = 新增，>0 = 编辑
+ * @var array|null $row 编辑时的环节记录
+ * @var string $bizType 当前业务类型
+ * @var array $types 业务类型 biz_key => name
+ * @var int $used 该环节被业务使用条数（>0 时业务类型与环节键锁定）
+ * @var int $suggestSeq 建议顺序
+ * @var array $admin
  */
 $errorMsg = (string)input('error', '', 'get');
 $isEdit   = $id > 0;
@@ -127,7 +127,7 @@ $val = function ($field, $default) use ($row) {
             <div class="form-row">
                 <label class="form-label">状态</label>
                 <div class="form-field">
-                    <select name="status" style="width:160px;">
+                    <select class="w-160" name="status">
                         <option value="1"<?php echo (int)$val('status', 1) === 1 ? ' selected' : ''; ?>>启用</option>
                         <option value="0"<?php echo (int)$val('status', 1) === 0 ? ' selected' : ''; ?>>停用</option>
                     </select>
@@ -166,5 +166,5 @@ $val = function ($field, $default) use ($row) {
 .form-tip { font-size: 12px; color: var(--admin-text-muted); margin-top: 6px; line-height: 1.6; }
 .chk { display: block; font-size: 14px; color: var(--admin-text); margin-bottom: 8px; cursor: pointer; }
 .chk input { margin-right: 6px; }
-.form-actions { padding: 18px 0 4px 136px; }
+
 </style>

@@ -7,9 +7,9 @@
  * 长度与唯一索引都没有在后端校验。
  *
  * 本类只做「值级校验」，不碰表结构、不做字段映射：
- *   - canonical()   把两套类型名归一为同一种校验语义；
- *   - validateValue() 单值校验，返回中文错误说明（空串表示通过）；
- *   - validateContent() 按模型字段定义批量校验，并可注入唯一索引检查回调。
+ * - canonical 把两套类型名归一为同一种校验语义；
+ * - validateValue 单值校验，返回中文错误说明（空串表示通过）；
+ * - validateContent 按模型字段定义批量校验，并可注入唯一索引检查回调。
  *
  * @package qbcms\Core
  */
@@ -17,18 +17,18 @@ namespace qbcms\Core;
 
 class FieldRules
 {
-    /** 文本类型默认长度上限（未显式声明 length 时） */
+ /** 文本类型默认长度上限（未显式声明 length 时） */
     const TEXT_MAX = 2000;
 
-    /** 多行文本默认长度上限 */
+ /** 多行文本默认长度上限 */
     const TEXTAREA_MAX = 20000;
 
-    /**
-     * 统一类型词表
-     *
-     * key 为规范类型；form 列出业务表单里的等价类型名；label 供后台与错误提示使用。
-     * @return array
-     */
+ /**
+ * 统一类型词表
+ *
+ * key 为规范类型；form 列出业务表单里的等价类型名；label 供后台与错误提示使用。
+ * @return array
+ */
     public static function types()
     {
         return [
@@ -54,21 +54,21 @@ class FieldRules
         ];
     }
 
-    /**
-     * 把类型名归一为校验语义
-     *
-     * Manifest 的 int/bigint → int 与 number 分开：整数严格整数，decimal 用 number；
-     * 业务表单的 select/radio 共用一组选项校验。
-     *
-     * @param string $type
-     * @return string
-     */
-    /**
-     * 归一化选项集合：兼容 {'value'=>..,'label'=>..} 列表、键值对与纯值列表
-     * 返回允许提交的取值列表（同时接受 value 与 label，保持既有宽松口径）
-     * @param array $options
-     * @return string[]
-     */
+ /**
+ * 把类型名归一为校验语义
+ *
+ * Manifest 的 int/bigint → int 与 number 分开：整数严格整数，decimal 用 number；
+ * 业务表单的 select/radio 共用一组选项校验。
+ *
+ * @param string $type
+ * @return string
+ */
+ /**
+ * 归一化选项集合：兼容 {'value'=>..,'label'=>..} 列表、键值对与纯值列表
+ * 返回允许提交的取值列表（同时接受 value 与 label，保持既有宽松口径）
+ * @param array $options
+ * @return string[]
+ */
     public static function optionValues(array $options)
     {
         $out = [];
@@ -105,14 +105,14 @@ class FieldRules
         return isset(self::types()[$type]) ? $type : 'text';
     }
 
-    /**
-     * 单值校验
-     *
-     * @param string $type    字段类型（两套词表均可）
-     * @param mixed  $value   已归一化的值（字符串 / 数组）
-     * @param array  $def     字段定义：required / length / options / label / index
-     * @return string 中文错误说明；空串表示通过
-     */
+ /**
+ * 单值校验
+ *
+ * @param string $type 字段类型（两套词表均可）
+ * @param mixed $value 已归一化的值（字符串 / 数组）
+ * @param array $def 字段定义：required / length / options / label / index
+ * @return string 中文错误说明；空串表示通过
+ */
     public static function validateValue($type, $value, array $def = [])
     {
         $type = self::canonical($type);
@@ -222,15 +222,15 @@ class FieldRules
         return '';
     }
 
-    /**
-     * 按字段定义批量校验内容数据
-     *
-     * @param array         $defs        字段定义（name => def）
-     * @param array         $data        待保存数据（name => value）
-     * @param callable|null $uniqueCheck function(string $field, string $value): bool
-     *                                   返回 true 表示已存在同值记录（校验失败）
-     * @return array name => 错误说明；空数组表示全部通过
-     */
+ /**
+ * 按字段定义批量校验内容数据
+ *
+ * @param array $defs 字段定义（name => def）
+ * @param array $data 待保存数据（name => value）
+ * @param callable|null $uniqueCheck function(string $field, string $value): bool
+ * 返回 true 表示已存在同值记录（校验失败）
+ * @return array name => 错误说明；空数组表示全部通过
+ */
     public static function validateContent(array $defs, array $data, $uniqueCheck = null, array $context = [], array &$warnings = null)
     {
         $warnings = [];
@@ -246,7 +246,7 @@ class FieldRules
             }
             $checkDef = $def;
             $declaredLength = isset($def['length']) ? (int)$def['length'] : 0;
-            // 存量记录：未显式声明长度的字段不套默认上限（历史内容仍可保存），超限只提示
+ // 存量记录：未显式声明长度的字段不套默认上限（历史内容仍可保存），超限只提示
             if ($isExisting && $declaredLength <= 0) {
                 $checkDef['_skip_default_length'] = true;
             }
@@ -276,7 +276,7 @@ class FieldRules
         return $errors;
     }
 
-    /** 是否为真实存在的日期 */
+ /** 是否为真实存在的日期 */
     private static function isRealDate($value)
     {
         $parts = explode('-', $value);
@@ -286,11 +286,11 @@ class FieldRules
         return checkdate((int)$parts[1], (int)$parts[2], (int)$parts[0]);
     }
 
-    /**
-     * 链接校验：允许绝对地址与站内相对地址
-     *
-     * 图片/附件字段常存 /uploads/... 这类相对路径，不能一律要求 http(s)。
-     */
+ /**
+ * 链接校验：允许绝对地址与站内相对地址
+ *
+ * 图片/附件字段常存 /uploads/... 这类相对路径，不能一律要求 http(s)。
+ */
     private static function isValidUrl($value)
     {
         if ($value === '') {

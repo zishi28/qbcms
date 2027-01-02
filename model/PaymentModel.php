@@ -9,13 +9,13 @@ use qbcms\Core\BizRegistry;
  * 支付订单模型（真实网关版）
  *
  * 定位：所有「先付费再受理」的业务共用一张订单表与一条状态机。
- *   - 下单：业务提交时按业务类型（business_type.fee_*）生成待支付订单；
- *   - 预支付：由 qbcms\Core\PaymentClient 调渠道下单，回填 prepay_id / pay_url；
- *   - 支付结果：渠道异步回调（pay_notify.php）验签后调用 confirmPaid()，幂等；
- *   - 退款：会员可申请（refund_status=待处理），管理员确认后调渠道退款，
- *           渠道成功回调或主动查询后 confirmRefund() 落定；
- *   - 复用：scene=shop 的订单不绑定业务记录，供下一版商城直接复用本模型的
- *           createOrder() / confirmPaid() / refund 链路，不必改表结构。
+ * - 下单：业务提交时按业务类型（business_type.fee_*）生成待支付订单；
+ * - 预支付：由 qbcms\Core\PaymentClient 调渠道下单，回填 prepay_id / pay_url；
+ * - 支付结果：渠道异步回调（pay_notify.php）验签后调用 confirmPaid，幂等；
+ * - 退款：会员可申请（refund_status=待处理），管理员确认后调渠道退款，
+ * 渠道成功回调或主动查询后 confirmRefund 落定；
+ * - 复用：scene=shop 的订单不绑定业务记录，供下一版商城直接复用本模型的
+ * createOrder / confirmPaid / refund 链路，不必改表结构。
  *
  * 金额一律以「分」存整数；所有状态变更都用条件更新，重复回调/重复退款安全返回。
  */
@@ -23,7 +23,7 @@ class PaymentModel extends Model
 {
     protected $table = 'payment_order';
 
-    /** 支持的支付方式 => 名称 */
+ /** 支持的支付方式 => 名称 */
     const METHODS = [
         'wechat'    => '微信支付',
         'alipay'    => '支付宝',
@@ -60,17 +60,17 @@ class PaymentModel extends Model
         return isset(self::METHODS[$m]) ? self::METHODS[$m] : ($m !== '' ? $m : '未指定');
     }
 
-    /**
-     * 分 → 元
-     */
+ /**
+ * 分 → 元
+ */
     public static function yuan($fen)
     {
         return number_format(((int)$fen) / 100, 2, '.', '');
     }
 
-    /**
-     * 元 → 分（容错：允许 ¥、空格、千分位）
-     */
+ /**
+ * 元 → 分（容错：允许 ¥、空格、千分位）
+ */
     public static function toFen($yuan)
     {
         $s = str_replace([',', '，', '¥', '￥', ' '], '', trim((string)$yuan));
@@ -80,11 +80,11 @@ class PaymentModel extends Model
         return (int)round(((float)$s) * 100);
     }
 
-    /**
-     * 已启用的支付方式（后台「支付设置」里勾选的）
-     *
-     * @return array<string,string> method => 名称
-     */
+ /**
+ * 已启用的支付方式（后台「支付设置」里勾选的）
+ *
+ * @return array<string,string> method => 名称
+ */
     public static function enabledMethods()
     {
         $out = [];
@@ -96,9 +96,9 @@ class PaymentModel extends Model
         return $out;
     }
 
-    /**
-     * 默认支付方式（第一个启用的；没有则空串）
-     */
+ /**
+ * 默认支付方式（第一个启用的；没有则空串）
+ */
     public static function defaultMethod($allowed = null)
     {
         $methods = is_array($allowed) ? $allowed : self::enabledMethods();
@@ -109,12 +109,12 @@ class PaymentModel extends Model
         return (string)$keys[0];
     }
 
-    /**
-     * 某业务类型可用的支付方式（业务限定 ∩ 全局启用）
-     *
-     * @param string $bizType
-     * @return array<string,string>
-     */
+ /**
+ * 某业务类型可用的支付方式（业务限定 ∩ 全局启用）
+ *
+ * @param string $bizType
+ * @return array<string,string>
+ */
     public static function methodsForBiz($bizType)
     {
         $enabled = self::enabledMethods();
@@ -133,12 +133,12 @@ class PaymentModel extends Model
         return $out;
     }
 
-    /**
-     * 业务类型收费配置
-     *
-     * @param string $bizType
-     * @return array ['enabled'=>bool,'amount'=>int(分),'title'=>string,'refundable'=>bool,'methods'=>array]
-     */
+ /**
+ * 业务类型收费配置
+ *
+ * @param string $bizType
+ * @return array ['enabled'=>bool,'amount'=>int(分),'title'=>string,'refundable'=>bool,'methods'=>array]
+ */
     public static function feeConfig($bizType)
     {
         $def = BizRegistry::get((string)$bizType);
@@ -157,9 +157,9 @@ class PaymentModel extends Model
         ];
     }
 
-    /**
-     * 幂等补齐支付订单表（既有站点首次下单/查看时自动建表并补列）
-     */
+ /**
+ * 幂等补齐支付订单表（既有站点首次下单/查看时自动建表并补列）
+ */
     private function ensureSchema()
     {
         static $done = false;
@@ -170,15 +170,15 @@ class PaymentModel extends Model
         try {
             BusinessSchema::ensure(new \qbcms\Core\Db\DDL());
         } catch (\Throwable $e) {
-            // 建表失败时后续读写会抛错，由调用方兜底
+ // 建表失败时后续读写会抛错，由调用方兜底
         }
     }
 
-    /**
-     * 生成商户订单号（渠道要求 ≤32 位、仅字母数字）
-     *
-     * @param string $seed 业务主键（可空；带业务 ID 便于人工对账）
-     */
+ /**
+ * 生成商户订单号（渠道要求 ≤32 位、仅字母数字）
+ *
+ * @param string $seed 业务主键（可空；带业务 ID 便于人工对账）
+ */
     public static function buildOrderNo($seed = '')
     {
         $tail = (string)(int)$seed;
@@ -186,22 +186,22 @@ class PaymentModel extends Model
         return 'PAY' . date('YmdHis') . $tail . str_pad((string)mt_rand(0, 99), 2, '0', STR_PAD_LEFT);
     }
 
-    /**
-     * 生成退款单号（渠道要求 ≤64 位、仅字母数字）
-     */
+ /**
+ * 生成退款单号（渠道要求 ≤64 位、仅字母数字）
+ */
     public static function buildRefundNo($orderNo)
     {
         $tail = substr(preg_replace('/[^A-Za-z0-9]/', '', (string)$orderNo), -14);
         return 'REF' . date('YmdHis') . $tail . str_pad((string)mt_rand(0, 99), 2, '0', STR_PAD_LEFT);
     }
 
-    /**
-     * 通用下单：不依赖业务记录，供业务收费与下一版商城共用
-     *
-     * @param array $data 必需：amount(分)、subject；可选：scene、business_id、biz_type、
-     *                    member_id、pay_method、client_ip、extra(数组或 JSON)、note
-     * @return array ['ok'=>bool,'order'=>array|null,'created'=>bool]
-     */
+ /**
+ * 通用下单：不依赖业务记录，供业务收费与下一版商城共用
+ *
+ * @param array $data 必需：amount(分)、subject；可选：scene、business_id、biz_type、
+ * member_id、pay_method、client_ip、extra(数组或 JSON)、note
+ * @return array ['ok'=>bool,'order'=>array|null,'created'=>bool]
+ */
     public function createOrder(array $data)
     {
         $this->ensureSchema();
@@ -262,13 +262,13 @@ class PaymentModel extends Model
         return ['ok' => false, 'order' => null, 'created' => false];
     }
 
-    /**
-     * 为业务记录建一条待支付订单（同一业务已有未支付/已支付订单时复用）
-     *
-     * @param array  $business business 记录
-     * @param string $method   支付方式（空 = 业务可用渠道里的第一个）
-     * @return array ['ok'=>bool,'order'=>array|null,'created'=>bool]
-     */
+ /**
+ * 为业务记录建一条待支付订单（同一业务已有未支付/已支付订单时复用）
+ *
+ * @param array $business business 记录
+ * @param string $method 支付方式（空 = 业务可用渠道里的第一个）
+ * @return array ['ok'=>bool,'order'=>array|null,'created'=>bool]
+ */
     public function createForBusiness(array $business, $method = '')
     {
         $this->ensureSchema();
@@ -289,7 +289,7 @@ class PaymentModel extends Model
         if (!$fee['enabled']) {
             return ['ok' => false, 'order' => null, 'created' => false];
         }
-        // 渠道由会员在支付页选择（payStart 时回填）；这里留空，避免后台误按默认渠道去查询
+ // 渠道由会员在支付页选择（payStart 时回填）；这里留空，避免后台误按默认渠道去查询
         $method = trim((string)$method);
 
         return $this->createOrder([
@@ -304,9 +304,9 @@ class PaymentModel extends Model
         ]);
     }
 
-    /**
-     * 按订单号取订单
-     */
+ /**
+ * 按订单号取订单
+ */
     public function findByOrderNo($orderNo)
     {
         $this->ensureSchema();
@@ -317,9 +317,9 @@ class PaymentModel extends Model
         return $this->find('order_no = ?', [$orderNo]);
     }
 
-    /**
-     * 按业务记录取最近一条订单
-     */
+ /**
+ * 按业务记录取最近一条订单
+ */
     public function findByBusiness($businessId)
     {
         $this->ensureSchema();
@@ -327,9 +327,9 @@ class PaymentModel extends Model
         return !empty($rows) ? $rows[0] : null;
     }
 
-    /**
-     * 按退款单号取订单（退款回调定位用）
-     */
+ /**
+ * 按退款单号取订单（退款回调定位用）
+ */
     public function findByRefundNo($refundNo)
     {
         $this->ensureSchema();
@@ -340,11 +340,11 @@ class PaymentModel extends Model
         return $this->find('refund_no = ?', [$refundNo]);
     }
 
-    /**
-     * 回填渠道下单结果（预支付标识 / 二维码链接 / 渠道状态）
-     *
-     * @return bool
-     */
+ /**
+ * 回填渠道下单结果（预支付标识 / 二维码链接 / 渠道状态）
+ *
+ * @return bool
+ */
     public function attachChannel($orderNo, array $info)
     {
         $this->ensureSchema();
@@ -369,9 +369,9 @@ class PaymentModel extends Model
         return (int)$affected > 0;
     }
 
-    /**
-     * 记录一次主动查询/同步结果（不改订单状态，只留痕）
-     */
+ /**
+ * 记录一次主动查询/同步结果（不改订单状态，只留痕）
+ */
     public function touchChannelStatus($orderNo, $channelStatus, $tradeNo = '')
     {
         $this->ensureSchema();
@@ -387,14 +387,14 @@ class PaymentModel extends Model
         return true;
     }
 
-    /**
-     * 确认支付（幂等：只有「待支付」能被确认，重复调用安全返回）
-     *
-     * @param string $orderNo
-     * @param string $method  渠道（空 = 保留原值）
-     * @param array  $channel 渠道信息：trade_no / channel_status / prepay_id / extra
-     * @return array ['ok'=>bool,'reason'=>string,'row'=>array|null]
-     */
+ /**
+ * 确认支付（幂等：只有「待支付」能被确认，重复调用安全返回）
+ *
+ * @param string $orderNo
+ * @param string $method 渠道（空 = 保留原值）
+ * @param array $channel 渠道信息：trade_no / channel_status / prepay_id / extra
+ * @return array ['ok'=>bool,'reason'=>string,'row'=>array|null]
+ */
     public function confirmPaid($orderNo, $method = '', array $channel = [])
     {
         $this->ensureSchema();
@@ -439,9 +439,9 @@ class PaymentModel extends Model
         return ['ok' => true, 'reason' => '', 'row' => $latest ?: $row];
     }
 
-    /**
-     * 取消未支付订单（会员主动放弃或超时）
-     */
+ /**
+ * 取消未支付订单（会员主动放弃或超时）
+ */
     public function cancel($orderNo, $note = '')
     {
         $this->ensureSchema();
@@ -466,12 +466,12 @@ class PaymentModel extends Model
         return ['ok' => true, 'reason' => '', 'row' => $this->findById((int)$row['id'])];
     }
 
-    /**
-     * 会员提交退款申请（不改支付状态，仅置「退款申请待处理」）
-     *
-     * 允许在「未退款」「上次退款失败」「上次申请被驳回」之后重新申请；
-     * 已申请、退款中、已退款时幂等返回相应原因，由调用方给出提示。
-     */
+ /**
+ * 会员提交退款申请（不改支付状态，仅置「退款申请待处理」）
+ *
+ * 允许在「未退款」「上次退款失败」「上次申请被驳回」之后重新申请；
+ * 已申请、退款中、已退款时幂等返回相应原因，由调用方给出提示。
+ */
     public function requestRefund($orderNo, $reason)
     {
         $this->ensureSchema();
@@ -512,12 +512,12 @@ class PaymentModel extends Model
         ];
     }
 
-    /**
-     * 会员撤回退款申请（仅「待处理」可撤回，回到未退款）
-     *
-     * @param string $orderNo
-     * @param int    $memberId 传入时校验订单归属（会员端调用）
-     */
+ /**
+ * 会员撤回退款申请（仅「待处理」可撤回，回到未退款）
+ *
+ * @param string $orderNo
+ * @param int $memberId 传入时校验订单归属（会员端调用）
+ */
     public function cancelRefundRequest($orderNo, $memberId = 0)
     {
         $this->ensureSchema();
@@ -550,11 +550,11 @@ class PaymentModel extends Model
         ];
     }
 
-    /**
-     * 管理员发起在线退款：登记退款单号并置「退款中」（条件更新，避免重复发起）
-     *
-     * 同时记录审批人/审批时间；会员申请理由保留在 refund_reason，管理员填的原因写 note。
-     */
+ /**
+ * 管理员发起在线退款：登记退款单号并置「退款中」（条件更新，避免重复发起）
+ *
+ * 同时记录审批人/审批时间；会员申请理由保留在 refund_reason，管理员填的原因写 note。
+ */
     public function beginRefund($orderNo, $operatorId = 0, $reason = '')
     {
         $this->ensureSchema();
@@ -584,7 +584,7 @@ class PaymentModel extends Model
             'refund_reject_reason' => '',
             'update_time'          => $now,
         ];
-        // 会员没填过理由（管理员直接退款）时才把管理员原因写进 refund_reason
+ // 会员没填过理由（管理员直接退款）时才把管理员原因写进 refund_reason
         if (trim((string)$row['refund_reason']) === '' && $reason !== '') {
             $data['refund_reason'] = mb_substr($reason, 0, 2000);
         } elseif ($reason !== '') {
@@ -604,11 +604,11 @@ class PaymentModel extends Model
         return ['ok' => true, 'reason' => '', 'row' => $fresh ?: $row, 'refund_no' => $refundNo];
     }
 
-    /**
-     * 驳回退款申请：回到「未退款」，记录驳回原因与审批人，会员可重新申请
-     *
-     * 只允许驳回「已申请」或「退款失败」的订单；退款中必须先查渠道结果，不能直接驳回。
-     */
+ /**
+ * 驳回退款申请：回到「未退款」，记录驳回原因与审批人，会员可重新申请
+ *
+ * 只允许驳回「已申请」或「退款失败」的订单；退款中必须先查渠道结果，不能直接驳回。
+ */
     public function rejectRefund($orderNo, $operatorId = 0, $reason = '')
     {
         $this->ensureSchema();
@@ -646,9 +646,9 @@ class PaymentModel extends Model
         ];
     }
 
-    /**
-     * 退款成功落定：订单 → 已退款，退款状态 → 已退款（幂等）
-     */
+ /**
+ * 退款成功落定：订单 → 已退款，退款状态 → 已退款（幂等）
+ */
     public function confirmRefund($orderNo, $refundId = '', $amountFen = null, $note = '')
     {
         $this->ensureSchema();
@@ -662,8 +662,8 @@ class PaymentModel extends Model
         if ((int)$row['status'] !== BusinessSchema::PAYMENT_PAID) {
             return ['ok' => false, 'reason' => 'not_paid', 'row' => $row];
         }
-        // 金额强校验：未传视为全额退款（取订单金额），传了就必须与订单金额严格相等；
-        // 只支持全额退款，避免任意已支付订单被落定为「已退款」。
+ // 金额强校验：未传视为全额退款（取订单金额），传了就必须与订单金额严格相等；
+ // 只支持全额退款，避免任意已支付订单被落定为「已退款」。
         $orderAmount = (int)$row['amount'];
         $refundAmount = $amountFen === null ? $orderAmount : (int)$amountFen;
         if ($refundAmount !== $orderAmount) {
@@ -691,9 +691,9 @@ class PaymentModel extends Model
         return ['ok' => true, 'reason' => '', 'row' => $latest ?: $row];
     }
 
-    /**
-     * 退款失败：保留下次可重试（只改退款状态，不动支付状态）
-     */
+ /**
+ * 退款失败：保留下次可重试（只改退款状态，不动支付状态）
+ */
     public function failRefund($orderNo, $reason)
     {
         $this->ensureSchema();
@@ -704,7 +704,7 @@ class PaymentModel extends Model
         if ((int)$row['status'] !== BusinessSchema::PAYMENT_PAID) {
             return ['ok' => false, 'reason' => 'not_paid', 'row' => $row];
         }
-        // 退款失败原因写 note，不覆盖会员填写的申请理由
+ // 退款失败原因写 note，不覆盖会员填写的申请理由
         $this->update([
             'refund_status' => BusinessSchema::REFUND_FAILED,
             'note'          => mb_substr('退款失败：' . trim((string)$reason), 0, 2000),
@@ -714,11 +714,11 @@ class PaymentModel extends Model
         return ['ok' => true, 'reason' => '', 'row' => $this->findById((int)$row['id'])];
     }
 
-    /**
-     * 线下退款登记（渠道不可用时的兜底）：订单直接置为已退款
-     *
-     * @return array ['ok'=>bool,'reason'=>string,'row'=>array|null]
-     */
+ /**
+ * 线下退款登记（渠道不可用时的兜底）：订单直接置为已退款
+ *
+ * @return array ['ok'=>bool,'reason'=>string,'row'=>array|null]
+ */
     public function refund($id, $operatorId = 0, $note = '')
     {
         $this->ensureSchema();

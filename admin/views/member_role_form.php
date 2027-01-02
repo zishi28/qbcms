@@ -3,15 +3,15 @@
  * 会员角色创建/编辑表单视图
  *
  * 接收变量：
- * @var array|null     $role           角色数据（编辑时有值）
- * @var array          $permMap        权限点映射 [key => name]
- * @var array          $selectedPerms  已选权限
- * @var bool           $isSuper        是否为全部权限
- * @var array          $postableCats   可投稿栏目列表（栏目开关 && 模型开关）
- * @var array          $selectedPostCats 该角色已授权的投稿栏目 ID
- * @var array          $cascadeMap     栏目 ID => 勾选时连带授权的可授权后代 ID
- * @var int            $defaultRoleId  系统设置里的注册默认角色 ID
- * @var array          $admin          管理员信息
+ * @var array|null $role 角色数据（编辑时有值）
+ * @var array $permMap 权限点映射 [key => name]
+ * @var array $selectedPerms 已选权限
+ * @var bool $isSuper 是否为全部权限
+ * @var array $postableCats 可投稿栏目列表（栏目开关 && 模型开关）
+ * @var array $selectedPostCats 该角色已授权的投稿栏目 ID
+ * @var array $cascadeMap 栏目 ID => 勾选时连带授权的可授权后代 ID
+ * @var int $defaultRoleId 系统设置里的注册默认角色 ID
+ * @var array $admin 管理员信息
  */
 
 $isEdit = !empty($role);
@@ -50,7 +50,7 @@ $isRegisterDefault = $isEdit && $roleId > 0 && $roleId === (int)($defaultRoleId 
                 <?php endif; ?>
                 <?php if ($isRegisterDefault): ?>
                 <span class="badge badge-super" style="margin-left:8px;" title="由系统设置指定">注册默认</span>
-                <span style="font-size:12px;color:var(--admin-text-muted);">该角色为新会员注册时的默认角色，如需改选请在系统设置中调整</span>
+                <span class="u-fs-12 u-muted">该角色为新会员注册时的默认角色，如需改选请在系统设置中调整</span>
                 <?php endif; ?>
             </div>
 
@@ -102,7 +102,7 @@ $isRegisterDefault = $isEdit && $roleId > 0 && $roleId === (int)($defaultRoleId 
                 <label>投稿栏目授权</label>
                 <p class="section-desc" style="font-size:12px;color:var(--admin-text-muted);margin:0 0 10px;">勾选父栏目会连带授权其下全部可投稿子栏目；文章类保存时自动补齐投稿权限与栏目开关，无需另设模型与栏目。个别会员额外栏目在「会员管理 → 编辑会员」中追加。</p>
                 <?php if (in_array('contribution', $selectedPerms, true) && empty($selectedPostCats)): ?>
-                <div class="alert" style="background:#fff7e6;border:1px solid #ffd591;color:#ad6800;margin-bottom:10px;padding:8px 12px;">
+                <div class="alert alert-warning">
                     已勾选「允许会员投稿」，但尚未选择投稿栏目，会员端将看不到可投稿栏目。可点下方「一键全选可授权栏目」快速开通。
                 </div>
                 <?php endif; ?>
@@ -237,7 +237,7 @@ function catCascadeChange(cb, id) {
     }
     catChipSync();
 }
-/* 一键全选可授权栏目（条目 28：勾了允许会员投稿却没选栏目时的快速修复） */
+/* 一键全选可授权栏目（勾了允许会员投稿却没选栏目时的快速补齐） */
 function catPickAllArticle() {
     openCatPicker();
     var boxes = document.querySelectorAll('#catPickerList .cat-row:not(.is-disabled) input[type=checkbox]');
@@ -251,7 +251,7 @@ function catChipSync() {
     });
     var map = {};
     checked.forEach(function (v) { map[v] = true; });
-    /* 选中结果：按顶级父栏目分组横向展示，结构由 category_selected_groups_html() 输出，这里只切换显隐 */
+ /* 选中结果：按顶级父栏目分组横向展示，结构由 category_selected_groups_html 输出，这里只切换显隐 */
     var grid = document.getElementById('catResultGrid');
     if (grid) {
         grid.querySelectorAll('.cat-result-item').forEach(function (it) {
@@ -335,7 +335,7 @@ function catChipRemove(id) {
 .perm-checkbox input { margin-right: 8px; }
 .perm-checkbox code { background: var(--admin-surface-alt); padding: 0 4px; border-radius: 2px; }
 
-.form-actions { margin-top: 24px; display: flex; gap: 10px; align-items: center; }
+
 
 .btn { display: inline-block; padding: 8px 18px; border: none; border-radius: 4px; color: var(--admin-surface); font-size: 14px; cursor: pointer; text-decoration: none; }
 </style>

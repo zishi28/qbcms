@@ -3,25 +3,25 @@
  * 统一可见性组件（后台）
  *
  * 目标：栏目 / 文章 / 自定义模型内容三处的访问权限用同一套控件表达——
- *   内容级：公开 → 仅登录会员 → 仅指定角色（角色名单为空 = 任意登录会员）
- *   字段级：模型声明的字段可单独收紧到「会员 / 指定角色」（仅自定义模型内容展示）
- *   预览：按规则算出「游客 / 任意会员 / 各角色」的实际结果，避免设置完还要去前台验证
+ * 内容级：公开 → 仅登录会员 → 仅指定角色（角色名单为空 = 任意登录会员）
+ * 字段级：模型声明的字段可单独收紧到「会员 / 指定角色」（仅自定义模型内容展示）
+ * 预览：按规则算出「游客 / 任意会员 / 各角色」的实际结果，避免设置完还要去前台验证
  *
- * 提交字段统一为 vis[...]（控制器用 Visibility::fromInput() 解析后再编码进 visibility 列）：
- *   vis[audience]  vis[roles][]  vis[lock]  vis[fields_off]  vis[whole]
- *   vis[fields][字段名][audience]  vis[fields][字段名][roles][]
+ * 提交字段统一为 vis[...]（控制器用 Visibility::fromInput 解析后再编码进 visibility 列）：
+ * vis[audience] vis[roles][] vis[lock] vis[fields_off] vis[whole]
+ * vis[fields][字段名][audience] vis[fields][字段名][roles][]
  *
- * @var array $vis      ['policy'=>Visibility 规则, 'roles'=>角色列表, 'fields'=>可设字段,
- *                       'locked_by'=>'category'|'' , 'lockable'=>bool, 'prefix'=>string, 'preview'=>bool]
+ * @var array $vis ['policy'=>Visibility 规则, 'roles'=>角色列表, 'fields'=>可设字段,
+ * 'locked_by'=>'category'|'' , 'lockable'=>bool, 'prefix'=>string, 'preview'=>bool]
  */
 
 if (!function_exists('admin_visibility_box')) {
-    /**
-     * 渲染统一可见性控件
-     *
-     * @param array $ctx 见文件头注释
-     * @return string
-     */
+ /**
+ * 渲染统一可见性控件
+ *
+ * @param array $ctx 见文件头注释
+ * @return string
+ */
     function admin_visibility_box(array $ctx)
     {
         $policy   = isset($ctx['policy']) && is_array($ctx['policy']) ? $ctx['policy'] : \qbcms\Core\Visibility::blank();
@@ -32,7 +32,7 @@ if (!function_exists('admin_visibility_box')) {
         $prefix   = isset($ctx['prefix']) ? (string)$ctx['prefix'] : 'vis';
         $preview  = !isset($ctx['preview']) || $ctx['preview'];
         $readonly = !empty($ctx['readonly']);
-        // 供栏目表单在「生效预览」上方插入高级字段级控件；默认无内容
+ // 供栏目表单在「生效预览」上方插入高级字段级控件；默认无内容
         $beforePreview = isset($ctx['before_preview']) ? (string)$ctx['before_preview'] : '';
 
         $aud     = (string)$policy['audience'];
@@ -208,7 +208,7 @@ $visData = [
     var floors = data.floors || {};
     var prefix = data.prefix || 'vis';
 
-    /*VIS_LIB_START*/
+ /*VIS_LIB_START*/
     function normRoles(list) {
         var out = [];
         (list || []).forEach(function (v) {
@@ -246,7 +246,7 @@ $visData = [
         if (aud === 'member') { return true; }
         return !rs.length || rs.indexOf(roleId) >= 0;
     }
-    /*VIS_LIB_END*/
+ /*VIS_LIB_END*/
 
     function contentPolicy() {
         var picked = box.querySelector('input[data-vis-aud]:checked');
@@ -341,17 +341,17 @@ $visData = [
         return ob_get_clean();
     }
 
-    /**
-     * 字段级生效预览：把「模型下限 + 记录规则」取交集后，按游客/会员/各角色输出结果
-     *
-     * 与前台判定同源（Visibility::tighten + checkAudience），避免预览与实际不一致。
-     *
-     * @param array $policy 记录规则
-     * @param array $roles  角色列表
-     * @param array $fields 可设字段 [key=>label]
-     * @param array $floors 模型下限 [key=>['audience','roles']]
-     * @return string
-     */
+ /**
+ * 字段级生效预览：把「模型下限 + 记录规则」取交集后，按游客/会员/各角色输出结果
+ *
+ * 与前台判定同源（Visibility::tighten + checkAudience），避免预览与实际不一致。
+ *
+ * @param array $policy 记录规则
+ * @param array $roles 角色列表
+ * @param array $fields 可设字段 [key=>label]
+ * @param array $floors 模型下限 [key=>['audience','roles']]
+ * @return string
+ */
     function admin_visibility_field_preview(array $policy, array $roles, array $fields, array $floors)
     {
         $lines = [];
@@ -378,13 +378,13 @@ $visData = [
         return implode('；', $lines);
     }
 
-    /**
-     * 规则的可读预览（游客 / 会员 / 各角色）
-     *
-     * @param array $policy
-     * @param array $roles 角色列表
-     * @return string
-     */
+ /**
+ * 规则的可读预览（游客 / 会员 / 各角色）
+ *
+ * @param array $policy
+ * @param array $roles 角色列表
+ * @return string
+ */
     function admin_visibility_preview(array $policy, array $roles)
     {
         $parts = [];

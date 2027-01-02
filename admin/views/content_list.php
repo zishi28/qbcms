@@ -4,14 +4,14 @@
  *
  * 接收变量：
  * @var string $modelName 模型标识
- * @var array  $modelDef  模型定义
- * @var array  $controls  字段表单描述（field => ['label','type','input',...]）
- * @var array  $rows      当前页内容行（已按字段类型 hydrate）
- * @var array  $pager     ['list','total','page','perPage','totalPages']
- * @var string $keyword   当前搜索关键词
- * @var int    $categoryId   当前栏目作用域（0 表示不限）
+ * @var array $modelDef 模型定义
+ * @var array $controls 字段表单描述（field => ['label','type','input',...]）
+ * @var array $rows 当前页内容行（已按字段类型 hydrate）
+ * @var array $pager ['list','total','page','perPage','totalPages']
+ * @var string $keyword 当前搜索关键词
+ * @var int $categoryId 当前栏目作用域（0 表示不限）
  * @var string $categoryName 当前栏目名称
- * @var array  $admin     管理员信息
+ * @var array $admin 管理员信息
  *
  * 说明：删除走真实 POST 表单（后台 layout 的自动 POST 改写不覆盖 contentDelete）。
  */
@@ -42,7 +42,7 @@ $hasBizCount   = ($bizCountLabel !== '');
 // 批量操作能力：有 status 字段才能批量改显示/隐藏；有 category_id 才能批量移动
 $hasStatus   = isset($hasStatus) ? (bool)$hasStatus : true;
 $moveCats    = isset($moveCats) && is_array($moveCats) ? $moveCats : [];
-// 列表不再支持整行拖拽排序（2026-12-06 用户指示取消；图片顺序改在相册编辑页内拖拽图集卡片）
+// 列表不支持整行拖拽排序（2026-12-06 用户指示取消；图片顺序改在相册编辑页内拖拽图集卡片）
 $sortable = false;
 // 封面图列：模型有图片字段时展示（相册与文章列表看齐：封面图 + 统一按钮到右侧）
 $coverImageField = '';
@@ -54,9 +54,9 @@ foreach ($controls as $cfName => $cfCtrl) {
 }
 $hasCoverCol = ($coverImageField !== '' || $coverGalleryField !== '');
 if ($hasCoverCol && !function_exists('cm_row_cover')) {
-    /**
-     * 取一条记录的封面图：优先图片字段（如 cover），否则取图集字段首图（兼容 JSON / 逗号串 / 数组）
-     */
+ /**
+ * 取一条记录的封面图：优先图片字段（如 cover），否则取图集字段首图（兼容 JSON / 逗号串 / 数组）
+ */
     function cm_row_cover(array $row, $imageField, $galleryField)
     {
         if ($imageField !== '' && !empty($row[$imageField])) { return (string)$row[$imageField]; }
@@ -83,7 +83,7 @@ if ($hasCoverCol && !function_exists('cm_row_cover')) {
         return '';
     }
 }
-// 勾选列 + ID + 封面列 + 字段列 + 关联数 + 访问范围 + 操作（状态与特性按钮统一并入右侧操作列，不再单独成列）
+// 勾选列 + ID + 封面列 + 字段列 + 关联数 + 访问范围 + 操作（状态与特性按钮统一并入右侧操作列，不单独成列）
 $colCount      = count($listFields) + 4 + ($hasCoverCol ? 1 : 0) + ($hasBizCount ? 1 : 0);
 
 if (!function_exists('cm_model_page_url')) {
@@ -101,7 +101,7 @@ if (!function_exists('cm_model_page_url')) {
 }
 
 if (!function_exists('cm_cell_text')) {
-    /** 字段值 → 列表单元格展示文本 */
+ /** 字段值 → 列表单元格展示文本 */
     function cm_cell_text($type, $value)
     {
         if ($type === 'bool') {
@@ -133,7 +133,7 @@ if (!function_exists('cm_cell_text')) {
 <div class="alert alert-success"><strong>删除成功！</strong> 内容已删除。</div>
 <?php endif; ?>
 <?php if ($warnMsg !== ''): ?>
-<div class="alert" style="background:#fff8e6;border:1px solid #f0d59a;color:#7a5b12;">
+<div class="alert alert-warning">
     <strong>提示：</strong><?php echo e($warnMsg); ?>
 </div>
 <?php endif; ?>
@@ -231,8 +231,8 @@ if (!function_exists('cm_cell_text')) {
         <table class="data-table">
             <thead>
 <tr>
-                    <th style="width: 40px;"><input type="checkbox" id="cmCheckAllTop" title="全选本页"></th>
-                    <th style="width: 70px;">ID</th>
+                    <th style="width: 40px;"><input type="checkbox" id="checkAll" title="全选本页"></th>
+                    <th class="w-70">ID</th>
                     <?php if ($hasCoverCol): ?>
                     <th style="width: 78px;">封面</th>
                     <?php endif; ?>
@@ -261,14 +261,14 @@ if (!function_exists('cm_cell_text')) {
                     <?php foreach ($rows as $row): ?>
                     <?php $rid = isset($row['id']) ? (int)$row['id'] : 0; ?>
 <tr>
-                        <td style="text-align: center;">
+                        <td class="u-center">
                             
-                            <input type="checkbox" class="cm-check" value="<?php echo (int)$rid; ?>" title="选择这一条">
+                            <input type="checkbox" class="row-check" value="<?php echo (int)$rid; ?>" title="选择这一条">
                         </td>
 <td><?php echo (int)$rid; ?></td>
                         <?php if ($hasCoverCol): ?>
                         <?php $cv = cm_row_cover($row, $coverImageField, $coverGalleryField); ?>
-                        <td style="text-align: center;">
+                        <td class="u-center">
                             <?php if ($cv !== ''): ?>
                             <img src="<?php echo e($cv); ?>" alt="" style="width:64px;height:48px;object-fit:cover;border-radius:var(--admin-radius);display:block;margin:0 auto;">
                             <?php else: ?>
@@ -305,7 +305,7 @@ if (!function_exists('cm_cell_text')) {
                         </td>
                         <?php endif; ?>
                         <?php
-                        // 访问范围：一眼看出哪些内容收紧了可见性（规则来自 visibility 列，空 = 跟随栏目）
+ // 访问范围：一眼看出哪些内容收紧了可见性（规则来自 visibility 列，空 = 跟随栏目）
                         $visDesc = '';
                         if (array_key_exists('visibility', $row)) {
                             $visPol = \qbcms\Core\Visibility::fromRow($row, 'visibility');
@@ -364,7 +364,7 @@ if (!function_exists('cm_cell_text')) {
                             <form method="post"
                                   action="<?php echo admin_url('ContentModel', 'contentDelete', ['name' => $modelName, 'id' => $rid]); ?>"
                                   class="cm-del-form"
-                                  onsubmit="return confirm('确定删除这条内容吗？\n删除后不可恢复！');">
+                                  onsubmit="return confirm('确定删除这条内容吗？删除后不可恢复。');">
                                 <button type="submit" class="btn-mini btn-danger-mini">删除</button>
                             </form>
                         </td>
@@ -375,22 +375,9 @@ if (!function_exists('cm_cell_text')) {
         </table>
         </div>
 
-        <?php if ($totalPages > 1): ?>
-        <div class="pagination">
-            <a class="page-link" href="<?php echo cm_model_page_url($modelName, 1, $keyword, $categoryId); ?>">首页</a>
-            <a class="page-link" href="<?php echo cm_model_page_url($modelName, max(1, $page - 1), $keyword, $categoryId); ?>">上一页</a>
-            <?php
-            $start = max(1, $page - 3);
-            $end   = min($totalPages, $page + 3);
-            for ($p = $start; $p <= $end; $p++):
-            ?>
-            <a class="page-link<?php echo $p === $page ? ' active' : ''; ?>" href="<?php echo cm_model_page_url($modelName, $p, $keyword, $categoryId); ?>"><?php echo (int)$p; ?></a>
-            <?php endfor; ?>
-            <a class="page-link" href="<?php echo cm_model_page_url($modelName, min($totalPages, $page + 1), $keyword, $categoryId); ?>">下一页</a>
-            <a class="page-link" href="<?php echo cm_model_page_url($modelName, $totalPages, $keyword, $categoryId); ?>">末页</a>
-            <span class="page-info">第 <?php echo (int)$page; ?> / <?php echo (int)$totalPages; ?> 页</span>
-        </div>
-        <?php endif; ?>
+        <?php echo admin_pagination($page, $totalPages, function ($p) use ($modelName, $keyword, $categoryId) {
+            return cm_model_page_url($modelName, $p, $keyword, $categoryId);
+        }, ['guard_boundary' => false]); ?>
     </div>
 </div>
 
@@ -427,7 +414,7 @@ if (!function_exists('cm_cell_text')) {
 /* 空结果提示允许换行，避免窄屏被单行省略裁掉 */
 .data-table td[colspan] { white-space: normal; }
 
-/* 窄屏：列宽不再继续压缩，改为表格内部横向滚动，页面框架始终不被撑破 */
+/* 窄屏：列宽不继续压缩，采用表格内部横向滚动，页面框架始终不被撑破 */
 @media (max-width: 1024px) {
     .data-table { min-width: 760px; }
 }
@@ -469,40 +456,14 @@ if (!function_exists('cm_cell_text')) {
 <script>
 /* 批量操作：勾选后显示批量栏，把勾选 ID 同步到各表单的隐藏 ids；提交走原生 POST（一动作一表单，后端逐条校验与写日志） */
 (function () {
-    var boxes = Array.prototype.slice.call(document.querySelectorAll('.cm-check'));
-    var allTop = document.getElementById('cmCheckAllTop');
-    var allBar = document.getElementById('cmCheckAll');
-    var bar = document.getElementById('cmBatchBar');
-    var countEl = document.getElementById('cmBatchCount');
-
-    function selected() {
-        return boxes.filter(function (b) { return b.checked; }).map(function (b) { return b.value; });
-    }
-    function refresh() {
-        var ids = selected();
-        var idsStr = ids.join(',');
-        Array.prototype.forEach.call(document.querySelectorAll('#cmBatchBar input[name="ids"]'), function (el) { el.value = idsStr; });
-        if (countEl) { countEl.textContent = ids.length; }
-        if (bar) { bar.style.display = ids.length > 0 ? 'flex' : 'none'; }
-        var allOn = (boxes.length > 0 && ids.length === boxes.length);
-        if (allTop) { allTop.checked = allOn; }
-        if (allBar) { allBar.checked = allOn; }
-    }
-    function setAll(on) {
-        boxes.forEach(function (b) { b.checked = on; });
-        refresh();
-    }
-    boxes.forEach(function (b) { b.addEventListener('change', refresh); });
-    if (allTop) { allTop.addEventListener('change', function () { setAll(allTop.checked); }); }
-    if (allBar) { allBar.addEventListener('change', function () { setAll(allBar.checked); }); }
 
     window.cmConfirmBatch = function (form, e) {
         var ids = form.querySelector('input[name="ids"]').value;
         if (!ids) { alert('请先勾选要操作的内容'); return false; }
         var n = ids.split(',').length;
         var btn = (e && e.submitter && e.submitter.textContent) ? e.submitter.textContent.trim() : (form.getAttribute('data-action') || '批量操作');
-        var extra = btn.indexOf('删除') >= 0 ? '\n删除后不可恢复！' : '';
-        return confirm('确定要「' + btn + '」选中的 ' + n + ' 条内容吗？' + extra);
+        var extra = btn.indexOf('删除') >= 0 ? '删除后不可恢复。' : '';
+        return confirm('确定对选中的 ' + n + ' 条内容执行「' + btn + '」吗？' + extra);
     };
     window.cmConfirmBatchMove = function (form) {
         var ids = form.querySelector('input[name="ids"]').value;
@@ -511,8 +472,7 @@ if (!function_exists('cm_cell_text')) {
         if (!sel || !sel.value || sel.value === '0') { alert('请先选择目标栏目'); if (sel) sel.focus(); return false; }
         var opt = sel.options[sel.selectedIndex];
         var targetName = (opt.getAttribute('data-name') || opt.text).trim();
-        return confirm('确定要把选中的 ' + ids.split(',').length + ' 条内容移动到「' + targetName + '」吗？');
+        return confirm('确定把选中的 ' + ids.split(',').length + ' 条内容移动到「' + targetName + '」吗？');
     };
-    refresh();
 })();
 </script>

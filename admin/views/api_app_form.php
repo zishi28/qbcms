@@ -4,18 +4,22 @@
  *
  * 接收变量：
  * @var array|null $editApp 应用数据（编辑时有值）
- * @var string     $error   错误信息
- * @var int        $success 成功标记（1=创建 2=保存 5=密钥重新生成）
- * @var string     $entry   对外接口入口前缀
- * @var array      $scopes  内置接口范围说明
- * @var array      $admin   当前管理员
+ * @var string $error 错误信息
+ * @var int $success 成功标记（1=创建 2=保存 5=密钥重新生成）
+ * @var string $entry 对外接口入口前缀
+ * @var array $scopes 内置接口范围说明
+ * @var array $admin 当前管理员
  */
 
 $isEdit   = !empty($editApp);
 $appId    = $isEdit ? (int)$editApp['id'] : 0;
 $nameVal  = $isEdit ? e($editApp['name']) : '';
-$scopeVal = $isEdit ? trim((string)$editApp['scope']) : '';
+$scopeVal = $isEdit ? array_map('strval', \qbcms\Core\Api\ApiGateway::parseScopes($editApp)) : [];
 $rateVal  = $isEdit ? (int)$editApp['rate_limit'] : 60;
+$appRateVal = $isEdit ? (int)($editApp['app_rate_limit'] ?? 60) : 60;
+$dailyQuotaVal = $isEdit ? (int)($editApp['daily_quota'] ?? 10000) : 10000;
+$corsVal = $isEdit ? e($editApp['cors_origins'] ?? '') : '';
+$allowAnonVal = $isEdit ? (int)($editApp['allow_anonymous_write'] ?? 0) : 0;
 $remarkVal = $isEdit ? e($editApp['remark']) : '';
 $statusVal = $isEdit ? (int)$editApp['status'] : 1;
 ?>
@@ -53,22 +57,42 @@ $statusVal = $isEdit ? (int)$editApp['status'] : 1;
             </div>
 
             <div class="form-group">
-                <label>接口范围</label>
-                <input type="text" name="scope" value="<?php echo e($scopeVal); ?>"
-                       placeholder="留空表示全部范围" style="width:320px;">
-                <div class="hint">
-                    多个范围用逗号分隔，例如 <code>content.read,stats.read</code>；留空或填 <code>*</code> 表示不受限。
-                    当前内置范围：
+                <label>接口范围 <span class="required">*</span></label>
+                <div style="display:flex;flex-direction:column;gap:8px;">
                     <?php foreach ($scopes as $key => $label): ?>
-                    <code><?php echo e($key); ?></code><?php echo $label; ?>&nbsp;
+                    <label style="display:flex;align-items:center;gap:8px;font-weight:400;cursor:pointer;">
+                        <input type="checkbox" name="scope[]" value="<?php echo e($key); ?>"
+                               <?php echo in_array($key, $scopeVal, true) ? 'checked' : ''; ?>>
+                        <code><?php echo e($key); ?></code><span><?php echo e($label); ?></span>
+                    </label>
                     <?php endforeach; ?>
+                </div>
+                <div class="hint">
+                    默认拒绝：必须至少勾选一个范围；未勾选的应用仅能通过 <code>ping</code> 连通性检查。
+                    不再支持 <code>*</code> 全权通配。
                 </div>
             </div>
 
             <div class="form-group">
                 <label>每分钟限流</label>
                 <input type="number" name="rate_limit" value="<?php echo $rateVal; ?>" min="0" max="1000000" style="width:160px;">
-                <div class="hint">按「应用 + 调用方 IP」双维度计数，超出后返回 429 与 <code>Retry-After</code>；填 <code>0</code> 表示不限流。</div>
+                <div class="hint">兼容旧维度的「应用 + 调用方 IP」限流。</div>
+            </div>
+            <div class="form-group">
+                <label>应用级主限流（次/分钟）</label>
+                <input type="number" name="app_rate_limit" value="<?php echo $appRateVal; ?>" min="1" max="1000000" style="width:160px;">
+                <label style="margin-top:14px;">日配额（次/日）</label>
+                <input type="number" name="daily_quota" value="<?php echo $dailyQuotaVal; ?>" min="0" max="100000000" style="width:160px;">
+            </div>
+            <div class="form-group">
+                <label>CORS 允许来源</label>
+                <input type="text" name="cors_origins" value="<?php echo $corsVal; ?>" maxlength="500" style="width:420px;" placeholder="https://a.example.com, https://b.example.com">
+                <div class="hint">逗号分隔；留空表示不允许浏览器跨域。当前版本由公开读接口按此白名单放行，预检对已启用应用开放。</div>
+            </div>
+            <div class="form-group is-checkbox" style="display:flex;gap:10px;align-items:center;">
+                <label class="u-m0">匿名写入</label>
+                <input type="checkbox" name="allow_anonymous_write" value="1" <?php echo $allowAnonVal === 1 ? 'checked' : ''; ?>>
+                <span class="hint u-m0">仅服务端代签场景；默认关闭</span>
             </div>
 
             <div class="form-group">
@@ -106,8 +130,13 @@ $statusVal = $isEdit ? (int)$editApp['status'] : 1;
         </div>
         <div class="form-group">
             <label>App Secret</label>
-            <div class="cred"><?php echo e($editApp['app_secret']); ?></div>
-            <div class="hint">用于计算 <code>HMAC-SHA256</code> 请求签名（<code>X-Sign</code>），请仅提供给你的调用方。</div>
+            <?php if (!empty($plainSecretOnce)): ?>
+            <div class="cred"><?php echo e($plainSecretOnce); ?></div>
+            <div class="hint">仅本次展示，离开本页后不可再查看，请立即保存并交给调用方。密钥已加密落库。</div>
+            <?php else: ?>
+            <div class="cred u-muted">已加密保存（不可查看）</div>
+            <div class="hint">用于计算 <code>HMAC-SHA256</code> 请求签名（<code>X-Sign</code>）。如需更换，请点击下方「重新生成 App Secret」。</div>
+            <?php endif; ?>
         </div>
         <div class="form-group">
             <label>接口入口</label>
@@ -115,7 +144,7 @@ $statusVal = $isEdit ? (int)$editApp['status'] : 1;
             <div class="hint">连通性检查动作不需要接口范围，可用于对接前自测。</div>
         </div>
         <form method="post" action="<?php echo admin_url('ApiApp', 'regenerate'); ?>"
-              onsubmit="return confirm('重新生成后，旧的 App Secret 立即失效，调用方必须同步更新。确定继续吗？');">
+              onsubmit="return confirm('确定重新生成 App Secret 吗？旧的将立即失效，调用方必须同步更新。');">
             <input type="hidden" name="id" value="<?php echo $appId; ?>">
             <button type="submit" class="btn" style="background:#fa8c16;">重新生成 App Secret</button>
         </form>
@@ -143,7 +172,7 @@ $statusVal = $isEdit ? (int)$editApp['status'] : 1;
 
 .cred { font-family: Consolas, Monaco, monospace; font-size: 13px; color: #c7254e; background: #f5f6f8; padding: 8px 12px; border-radius: 4px; word-break: break-all; display: inline-block; min-width: 320px; }
 
-.form-actions { margin-top: 24px; display: flex; gap: 10px; align-items: center; }
+
 
 .btn { display: inline-block; padding: 8px 18px; border: none; border-radius: 4px; color: var(--admin-surface); font-size: 14px; cursor: pointer; text-decoration: none; }
 

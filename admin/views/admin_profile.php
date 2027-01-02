@@ -3,10 +3,10 @@
  * 个人信息视图（管理员自助修改自己的用户名与密码）
  *
  * 接收变量：
- * @var array|null $me       当前登录管理员（含 role_name）
- * @var string     $error    错误信息
- * @var int        $success  成功标记（1=已保存）
- * @var array      $admin    当前管理员
+ * @var array|null $me 当前登录管理员（含 role_name）
+ * @var string $error 错误信息
+ * @var int $success 成功标记（1=已保存）
+ * @var array $admin 当前管理员
  */
 
 $adminId = (int)($me['id'] ?? ($admin['id'] ?? 0));
@@ -111,7 +111,7 @@ if (!empty($me['role_name'])) {
 .admin-form .required { color: #ff4d4f; }
 .admin-form .static-value { font-size: 14px; color: var(--admin-text); padding: 8px 0; }
 
-.form-actions { margin-top: 24px; display: flex; gap: 10px; align-items: center; }
+
 
 .btn { display: inline-block; padding: 8px 18px; border: none; border-radius: 4px; color: var(--admin-surface); font-size: 14px; cursor: pointer; text-decoration: none; }
 </style>

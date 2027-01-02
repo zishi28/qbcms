@@ -2,11 +2,11 @@
 /**
  * 数据库备份管理视图（支持 SQLite / MySQL）
  *
- * @var array  $backups     备份文件列表
- * @var array  $dbInfo      数据库信息（含 type / size / host / port 等）
- * @var string $dbType      当前数据库类型 sqlite / mysql
- * @var string $backupDir   备份目录
- * @var array  $admin       当前管理员信息
+ * @var array $backups 备份文件列表
+ * @var array $dbInfo 数据库信息（含 type / size / host / port 等）
+ * @var string $dbType 当前数据库类型 sqlite / mysql
+ * @var string $backupDir 备份目录
+ * @var array $admin 当前管理员信息
  */
 ?>
 
@@ -28,42 +28,42 @@
     <div class="panel-body">
         <table class="data-table" style="max-width: 600px;">
             <tr>
-                <td style="width: 120px; color: var(--admin-text-secondary);">数据库类型</td>
+                <td class="w-120 u-secondary">数据库类型</td>
                 <td><?php echo e(strtoupper($dbType)); ?></td>
             </tr>
             <?php if ($dbType === 'sqlite'): ?>
                 <tr>
-                    <td style="color: var(--admin-text-secondary);">数据库文件</td>
+                    <td class="u-secondary">数据库文件</td>
                     <td><code><?php echo e($dbInfo['name'] ?? ''); ?></code></td>
                 </tr>
                 <tr>
-                    <td style="color: var(--admin-text-secondary);">当前大小</td>
+                    <td class="u-secondary">当前大小</td>
                     <td><?php echo e($dbInfo['size'] ?? '未知'); ?></td>
                 </tr>
             <?php else: ?>
                 <tr>
-                    <td style="color: var(--admin-text-secondary);">主机:端口</td>
+                    <td class="u-secondary">主机:端口</td>
                     <td><?php echo e(($dbInfo['host'] ?? '') . ':' . ($dbInfo['port'] ?? '3306')); ?></td>
                 </tr>
                 <tr>
-                    <td style="color: var(--admin-text-secondary);">数据库名</td>
+                    <td class="u-secondary">数据库名</td>
                     <td><code><?php echo e($dbInfo['dbname'] ?? ''); ?></code></td>
                 </tr>
                 <tr>
-                    <td style="color: var(--admin-text-secondary);">字符集</td>
+                    <td class="u-secondary">字符集</td>
                     <td><?php echo e($dbInfo['charset'] ?? 'utf8mb4'); ?></td>
                 </tr>
                 <tr>
-                    <td style="color: var(--admin-text-secondary);">用户名</td>
+                    <td class="u-secondary">用户名</td>
                     <td><?php echo e($dbInfo['user'] ?? ''); ?></td>
                 </tr>
             <?php endif; ?>
             <tr>
-                <td style="color: var(--admin-text-secondary);">备份目录</td>
+                <td class="u-secondary">备份目录</td>
                 <td><code><?php echo e($backupDir); ?></code></td>
             </tr>
             <tr>
-                <td style="color: var(--admin-text-secondary);">备份数量</td>
+                <td class="u-secondary">备份数量</td>
                 <td><?php echo count($backups); ?> / 10（最多保留 10 个）</td>
             </tr>
         </table>
@@ -92,9 +92,9 @@
                     <tr>
                         <th style="width: 40px;">#</th>
                         <th>文件名</th>
-                        <th style="width: 100px;">大小</th>
-                        <th style="width: 160px;">备份时间</th>
-                        <th style="width: 200px;">操作</th>
+                        <th class="w-100">大小</th>
+                        <th class="w-160">备份时间</th>
+                        <th class="w-200">操作</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -163,7 +163,7 @@ function doBackup() {
                     msg.innerHTML = '<span style="color:#dc2626;">&#10007; ' + res.message + '</span>';
                 }
             } catch(e) {
-                // 调试信息：显示原始响应以便定位问题
+ // 调试信息：显示原始响应以便定位问题
                 var snippet = xhr.responseText ? xhr.responseText.substring(0, 300) : '(无响应内容)';
                 msg.innerHTML = '<span style="color:#dc2626;">&#10007; 请求失败（HTTP ' + xhr.status + '）：<br><pre style="font-size:11px;margin:4px 0;background:#f8fafc;padding:6px;border-radius:var(--admin-radius);max-height:120px;overflow:auto;">' + snippet.replace(/</g, '&lt;') + '</pre></span>';
             }
@@ -215,7 +215,7 @@ function confirmRestore() {
 }
 
 function doDelete(filename) {
-    if (!confirm('确认删除备份文件「' + filename + '」？\n删除后不可恢复。')) {
+    if (!confirm('确定删除备份文件「' + filename + '」吗？删除后不可恢复。')) {
         return;
     }
     var xhr = new XMLHttpRequest();

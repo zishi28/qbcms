@@ -8,10 +8,10 @@
  * “回调到了但业务没推进”“退款了但名额没释放”这类不一致。
  *
  * 职责边界：
- *   - 只做「订单状态 + 业务状态 + 通知」的联动，不调渠道接口；
- *   - 全部使用条件更新与幂等判断，重复调用安全；
- *   - scene=business 的订单才联动业务记录；scene=shop 等其它场景只落订单状态，
- *     由后续商城模块自行处理履约。
+ * - 只做「订单状态 + 业务状态 + 通知」的联动，不调渠道接口；
+ * - 全部使用条件更新与幂等判断，重复调用安全；
+ * - scene=business 的订单才联动业务记录；scene=shop 等其它场景只落订单状态，
+ * 由后续商城模块自行处理履约。
  *
  * @package qbcms\Core
  */
@@ -22,14 +22,14 @@ use qbcms\Core\Db\BusinessSchema;
 
 class PaymentFlow
 {
-    /**
-     * 支付成功落定
-     *
-     * @param string $orderNo 商户订单号
-     * @param string $method  渠道（wechat/alipay/aggregate，可空）
-     * @param array  $channel ['trade_no','channel_status','prepay_id']
-     * @return array ['ok'=>bool,'first'=>bool,'reason'=>string,'order'=>array|null,'biz'=>array|null]
-     */
+ /**
+ * 支付成功落定
+ *
+ * @param string $orderNo 商户订单号
+ * @param string $method 渠道（wechat/alipay/aggregate，可空）
+ * @param array $channel ['trade_no','channel_status','prepay_id']
+ * @return array ['ok'=>bool,'first'=>bool,'reason'=>string,'order'=>array|null,'biz'=>array|null]
+ */
     public static function settle($orderNo, $method = '', array $channel = [])
     {
         $payModel = new \model\PaymentModel();
@@ -44,7 +44,7 @@ class PaymentFlow
         $alreadyPaid = (string)$res['reason'] === 'already_paid';
 
         $biz = null;
-        // 业务办理场景：付款成功才把「待支付(5)」推进到「待处理(0)」，此时才占名额
+ // 业务办理场景：付款成功才把「待支付(5)」推进到「待处理(0)」，此时才占名额
         if (!$alreadyPaid && (string)$before['scene'] === 'business' && (int)$before['business_id'] > 0) {
             try {
                 $bizModel = new \model\BusinessModel();
@@ -64,12 +64,12 @@ class PaymentFlow
                             $notifier->notifyCreated($biz, null);
                             $notifier->notifyAdminNew($biz);
                         } catch (\Throwable $e) {
-                            // 通知失败不影响支付落定
+ // 通知失败不影响支付落定
                         }
                     }
                 }
             } catch (\Throwable $e) {
-                // 业务推进失败时订单仍记为已支付，避免“钱到了账没记”；由后台人工核对
+ // 业务推进失败时订单仍记为已支付，避免“钱到了账没记”；由后台人工核对
                 try {
                     Log::record('payment', 'settle_biz_failed', (int)$before['business_id'], '支付已确认但业务推进失败：' . $e->getMessage());
                 } catch (\Throwable $e2) {
@@ -78,7 +78,7 @@ class PaymentFlow
         }
 
         if (!$alreadyPaid) {
-            // 在线支付真实结果汇入唯一资金事实（business_trade.pay_status）
+ // 在线支付真实结果汇入唯一资金事实（business_trade.pay_status）
             self::syncTradeFromOnline((array)$before, $method, $channel);
             try {
                 Log::record(
@@ -100,13 +100,13 @@ class PaymentFlow
         ];
     }
 
-    /**
-     * 在线支付结果汇入交易记录（唯一资金事实）
-     *
-     * 两种可信凭证之一：pay_notify.php 验签 + 金额核对后进入 settle()，此处把「订单已支付」
-     * 同步为「交易记录已收款」。金额不一致时拒绝自动确认并记日志，交人工核对，
-     * 避免把先付费（报名费/押金）与办理环节收费（担保费）混成一笔。
-     */
+ /**
+ * 在线支付结果汇入交易记录（唯一资金事实）
+ *
+ * 两种可信凭证之一：pay_notify.php 验签 + 金额核对后进入 settle，此处把「订单已支付」
+ * 同步为「交易记录已收款」。金额不一致时拒绝自动确认并记日志，交人工核对，
+ * 避免把先付费（报名费/押金）与办理环节收费（担保费）混成一笔。
+ */
     private static function syncTradeFromOnline(array $order, $method, array $channel)
     {
         if ((string)($order['scene'] ?? '') !== 'business' || (int)($order['business_id'] ?? 0) <= 0) {
@@ -142,18 +142,18 @@ class PaymentFlow
         }
     }
 
-    /**
-     * 退款成功落定
-     *
-     * 业务收费退款后默认把业务置为「已取消」，释放名额（与后台手动退款口径一致）；
-     * 商城等 scene!=business 的订单只落订单状态。
-     *
-     * @param string $orderNo
-     * @param string $refundId 渠道退款单号
-     * @param int|null $amountFen
-     * @param string $note
-     * @return array ['ok'=>bool,'first'=>bool,'reason'=>string,'order'=>array|null]
-     */
+ /**
+ * 退款成功落定
+ *
+ * 业务收费退款后默认把业务置为「已取消」，释放名额（与后台手动退款口径一致）；
+ * 商城等 scene!=business 的订单只落订单状态。
+ *
+ * @param string $orderNo
+ * @param string $refundId 渠道退款单号
+ * @param int|null $amountFen
+ * @param string $note
+ * @return array ['ok'=>bool,'first'=>bool,'reason'=>string,'order'=>array|null]
+ */
     public static function refundSettled($orderNo, $refundId = '', $amountFen = null, $note = '')
     {
         $payModel = new \model\PaymentModel();
@@ -192,11 +192,11 @@ class PaymentFlow
                             '您的「' . (string)$fresh['title'] . '」费用 ¥' . \model\PaymentModel::yuan((int)$before['amount']) . ' 已退还，业务已取消。'
                         );
                     } catch (\Throwable $e) {
-                        // 站内信失败不影响退款落定
+ // 站内信失败不影响退款落定
                     }
                 }
-                // 收款门槛告警：在线退款不自动回退 business_trade（办理环节费用可能是另一笔钱），
-                // 但留下资金事实变更痕迹，由人工在「交易记录」决定退款登记。
+ // 收款门槛告警：在线退款不自动回退 business_trade（办理环节费用可能是另一笔钱），
+ // 但留下资金事实变更痕迹，由人工在「交易记录」决定退款登记。
                 try {
                     $tr = (new \model\TradeModel())->findByBusiness((int)$before['business_id']);
                     if ($tr && (int)$tr['pay_status'] === BusinessSchema::PAY_PAID) {
@@ -230,13 +230,13 @@ class PaymentFlow
     }
 
 /**
-     * 会员提交退款申请（统一入口：落库 + 日志 + 站内信回执）
-     *
-     * @param string $orderNo
-     * @param string $reason
-     * @param int    $memberId 传入时校验归属
-     * @return array
-     */
+ * 会员提交退款申请（统一入口：落库 + 日志 + 站内信回执）
+ *
+ * @param string $orderNo
+ * @param string $reason
+ * @param int $memberId 传入时校验归属
+ * @return array
+ */
     public static function requestRefund($orderNo, $reason, $memberId = 0)
     {
         $payModel = new \model\PaymentModel();
@@ -248,7 +248,7 @@ class PaymentFlow
             return ['ok' => false, 'reason' => 'forbidden', 'row' => $row];
         }
         $res = $payModel->requestRefund($orderNo, $reason);
-        // 只有首次申请才写日志/发回执，重复申请保持幂等
+ // 只有首次申请才写日志/发回执，重复申请保持幂等
         if (!empty($res['ok']) && (string)$res['reason'] === '') {
             try {
                 Log::record('payment', 'refund_request', (int)$row['id'], '会员提交退款申请：' . mb_substr(trim((string)$reason), 0, 200));
@@ -265,14 +265,14 @@ class PaymentFlow
         return $res;
     }
 
-    /**
-     * 驳回退款申请（统一入口：落库 + 日志 + 站内信告知原因）
-     *
-     * @param string $orderNo
-     * @param int    $operatorId
-     * @param string $reason
-     * @return array
-     */
+ /**
+ * 驳回退款申请（统一入口：落库 + 日志 + 站内信告知原因）
+ *
+ * @param string $orderNo
+ * @param int $operatorId
+ * @param string $reason
+ * @return array
+ */
     public static function rejectRefundRequest($orderNo, $operatorId = 0, $reason = '')
     {
         $payModel = new \model\PaymentModel();
@@ -297,9 +297,9 @@ class PaymentFlow
         return $res;
     }
 
-    /**
-     * 给订单对应会员发站内信（无会员/无业务记录时静默跳过）
-     */
+ /**
+ * 给订单对应会员发站内信（无会员/无业务记录时静默跳过）
+ */
     private static function notifyMember($memberId, $businessId, $bizType, $title, $content)
     {
         if ($memberId <= 0) {
@@ -309,7 +309,7 @@ class PaymentFlow
             $msg = new \model\MessageModel();
             $msg->notify((int)$memberId, (int)$businessId, (string)$bizType, (string)$title, (string)$content);
         } catch (\Throwable $e) {
-            // 站内信失败不影响主流程
+ // 站内信失败不影响主流程
         }
     }
 }

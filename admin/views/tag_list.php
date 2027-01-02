@@ -3,15 +3,15 @@
  * tags列表视图
  *
  * 接收变量：
- * @var array $tags          当前页tags列表（含 id, name, count, create_time）
- * @var int   $total         tags总数
- * @var int   $totalPages    总页数
- * @var int   $page          当前页
- * @var int   $pageSize      每页条数
- * @var array $allTags       全部tags（合并面板使用，不受分页限制）
- * @var array $templates     可选模板列表 [key => name]
+ * @var array $tags 当前页tags列表（含 id, name, count, create_time）
+ * @var int $total tags总数
+ * @var int $totalPages 总页数
+ * @var int $page 当前页
+ * @var int $pageSize 每页条数
+ * @var array $allTags 全部tags（合并面板使用，不受分页限制）
+ * @var array $templates 可选模板列表 [key => name]
  * @var string $globalTemplate 当前全局模板
- * @var array $admin         管理员信息
+ * @var array $admin 管理员信息
  */
 
 $saved   = (int)input('saved', 0, 'get');
@@ -50,17 +50,8 @@ if (!function_exists('tag_page_url')) {
 
 <!-- 批量提示 + 分页条数 -->
 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:12px;">
-    <span style="font-size:13px;color:var(--admin-text-muted);">勾选tags后可使用批量删除，删除仅移除文章关联，不影响文章本身。</span>
-    <div style="display:flex;align-items:center;gap:4px;font-size:13px;color:var(--admin-text-secondary);">
-        <label style="font-size:13px;color:var(--admin-text-secondary);">每页</label>
-        <select class="form-select-inline" onchange="location.href='<?php echo admin_url('Tag','index'); ?>&pageSize='+this.value">
-            <option value="10" <?php echo $pageSize==10?'selected':''; ?>>10</option>
-            <option value="20" <?php echo $pageSize==20?'selected':''; ?>>20</option>
-            <option value="50" <?php echo $pageSize==50?'selected':''; ?>>50</option>
-            <option value="100" <?php echo $pageSize==100?'selected':''; ?>>100</option>
-        </select>
-        <label style="font-size:13px;color:var(--admin-text-secondary);">条</label>
-    </div>
+    <span class="u-fs-13 u-muted">勾选tags后可使用批量删除，删除仅移除文章关联，不影响文章本身。</span>
+    <?php echo admin_page_size($pageSize, admin_url('Tag', 'index'), [], false); ?>
 </div>
 
 <!-- ===== tags列表 ===== -->
@@ -76,34 +67,30 @@ if (!function_exists('tag_page_url')) {
             <button type="submit" class="btn-batch btn-batch-delete">批量删除</button>
         </form>
     </div>
-    <div class="panel-body" style="padding: 0;">
+    <div class="panel-body u-p0">
         <table class="data-table">
             <thead>
                 <tr>
                     <th style="width: 30px;"><input type="checkbox" id="checkAll" title="全选"></th>
-                    <th style="width: 60px;">ID</th>
+                    <th class="w-60">ID</th>
                     <th>tags名称</th>
-                    <th style="width: 120px;">关联文章数</th>
-                    <th style="width: 160px;">创建时间</th>
-                    <th style="width: 180px;">操作</th>
+                    <th class="w-120">关联文章数</th>
+                    <th class="w-160">创建时间</th>
+                    <th class="w-180">操作</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($tags)): ?>
-                <tr>
-                    <td colspan="6" style="text-align: center; padding: 40px; color: var(--admin-text-muted);">
-                        暂无tags，点击右上角"添加tags"创建第一个tags
-                    </td>
-                </tr>
+                <?php echo admin_empty_row(6, '暂无tags，点击右上角"添加tags"创建第一个tags'); ?>
                 <?php else: ?>
                     <?php foreach ($tags as $tag): ?>
                     <tr>
-                        <td style="text-align: center;"><input type="checkbox" name="ids[]" value="<?php echo (int)$tag['id']; ?>" class="row-check"></td>
-                        <td style="text-align: center;"><?php echo (int)$tag['id']; ?></td>
+                        <td class="u-center"><input type="checkbox" name="ids[]" value="<?php echo (int)$tag['id']; ?>" class="row-check"></td>
+                        <td class="u-center"><?php echo (int)$tag['id']; ?></td>
                         <td>
                             <span class="tag-name"><?php echo e($tag['name']); ?></span>
                         </td>
-                        <td style="text-align: center;">
+                        <td class="u-center">
                             <?php $cnt = (int)$tag['count']; ?>
                             <span class="badge <?php echo $cnt > 0 ? 'badge-success' : 'badge-muted'; ?>"><?php echo $cnt; ?></span>
                         </td>
@@ -112,7 +99,7 @@ if (!function_exists('tag_page_url')) {
                             <a href="<?php echo admin_url('Tag', 'edit', ['id' => $tag['id']]); ?>" class="btn-mini">编辑</a>
                             <a href="<?php echo admin_url('Tag', 'delete', ['id' => $tag['id']]); ?>"
                                class="btn-mini btn-danger-mini"
-                               onclick="return confirm('确定删除tags「<?php echo e($tag['name']); ?>」吗？\n删除后该tags与文章的关联将全部移除，文章本身不受影响。');">删除</a>
+                               onclick="return confirm('确定删除tags「<?php echo e($tag['name']); ?>」吗？删除后该tags与文章的关联将全部移除，文章本身不受影响。');">删除</a>
                         </td>
                     </tr>
                     <?php endforeach; ?>
@@ -123,29 +110,8 @@ if (!function_exists('tag_page_url')) {
 </div>
 
 <!-- 分页 -->
-<?php if ($totalPages > 1): ?>
-<div class="pagination">
-    <?php if ($page > 1): ?>
-    <a href="<?php echo tag_page_url(1, $pageSize); ?>" class="page-link">首页</a>
-    <a href="<?php echo tag_page_url($page - 1, $pageSize); ?>" class="page-link">上一页</a>
-    <?php endif; ?>
 
-    <?php
-    $start = max(1, $page - 3);
-    $end = min($totalPages, $page + 3);
-    for ($i = $start; $i <= $end; $i++):
-    ?>
-    <a href="<?php echo tag_page_url($i, $pageSize); ?>"
-       class="page-link <?php echo $i === $page ? 'active' : ''; ?>"><?php echo $i; ?></a>
-    <?php endfor; ?>
-
-    <?php if ($page < $totalPages): ?>
-    <a href="<?php echo tag_page_url($page + 1, $pageSize); ?>" class="page-link">下一页</a>
-    <a href="<?php echo tag_page_url($totalPages, $pageSize); ?>" class="page-link">末页</a>
-    <?php endif; ?>
-    <span class="page-info">第 <?php echo $page; ?> / <?php echo $totalPages; ?> 页</span>
-</div>
-<?php endif; ?>
+<?php echo admin_pagination($page, $totalPages, function ($p) use ($pageSize) { return tag_page_url($p, $pageSize); }); ?>
 
 <!-- ===== 合并tags ===== -->
 <div class="panel" id="merge-panel">
@@ -301,40 +267,11 @@ function validateMerge() {
     }
     var srcText = document.getElementById('source_id').options[document.getElementById('source_id').selectedIndex].text;
     var tgtText = document.getElementById('target_id').options[document.getElementById('target_id').selectedIndex].text;
-    return confirm('确定将「' + srcText + '」合并到「' + tgtText + '」吗？\n合并后源tags将被删除，其关联文章自动转归目标tags。');
+    return confirm('确定将「' + srcText + '」合并到「' + tgtText + '」吗？合并后源tags将被删除，其关联文章自动转归目标tags。');
 }
 
 // 批量操作：全选 / 行选 / 计数
 (function() {
-    var checkAll = document.getElementById('checkAll');
-    var rowChecks = document.querySelectorAll('.row-check');
-    var batchBar = document.getElementById('batchBar');
-    var batchCount = document.getElementById('batchCount');
-    var batchDeleteIds = document.getElementById('batchDeleteIds');
-
-    function updateBatch() {
-        var checked = [];
-        rowChecks.forEach(function(cb) {
-            if (cb.checked) checked.push(cb.value);
-        });
-        var ids = checked.join(',');
-        if (batchDeleteIds) batchDeleteIds.value = ids;
-        if (batchCount) batchCount.textContent = checked.length;
-        if (batchBar) batchBar.style.display = checked.length > 0 ? 'flex' : 'none';
-    }
-
-    if (checkAll) {
-        checkAll.addEventListener('change', function() {
-            rowChecks.forEach(function(cb) {
-                cb.checked = checkAll.checked;
-            });
-            updateBatch();
-        });
-    }
-
-    rowChecks.forEach(function(cb) {
-        cb.addEventListener('change', updateBatch);
-    });
 
     window.confirmBatch = function(form, actionName) {
         var ids = form.querySelector('input[name="ids"]').value;
@@ -342,7 +279,7 @@ function validateMerge() {
             alert('请先选择要操作的条目');
             return false;
         }
-        return confirm('确定要' + actionName + '选中的 ' + ids.split(',').length + ' 项吗？\n删除后tags与文章的关联将全部移除，文章本身不受影响。');
+        return confirm('确定' + actionName + '选中的 ' + ids.split(',').length + ' 项吗？删除后tags与文章的关联将全部移除，文章本身不受影响。');
     };
 })();
 </script>

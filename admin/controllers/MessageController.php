@@ -8,11 +8,11 @@ use model\MessageModel;
 /**
  * 站内消息管理
  *
- * 定位：站内信过去只写不查，会员能看到、管理员看不到。这里补一个统一入口：
- *   - 列表：按会员、类型、已读、时间范围、关键词筛选，分页查看；
- *   - 详情：行内展开查看全文；
- *   - 批量：删除、标记已读/未读；
- *   - 广播：按会员等级群发，或给指定会员单独发一条（见 broadcast 动作）。
+ * 定位：站内信统一入口：
+ * - 列表：按会员、类型、已读、时间范围、关键词筛选，分页查看；
+ * - 详情：行内展开查看全文；
+ * - 批量：删除、标记已读/未读；
+ * - 广播：按会员等级群发，或给指定会员单独发一条（见 broadcast 动作）。
  *
  * 权限键：message
  */
@@ -35,7 +35,7 @@ class MessageController extends Controller
         try {
             BusinessSchema::ensure(new \qbcms\Core\Db\DDL());
         } catch (\Throwable $e) {
-            // 建表/补列失败时列表退化为空，不阻断页面
+ // 建表/补列失败时列表退化为空，不阻断页面
         }
     }
 
@@ -48,9 +48,9 @@ class MessageController extends Controller
         return true;
     }
 
-    /**
-     * 列表
-     */
+ /**
+ * 列表
+ */
     public function index()
     {
         if (!$this->requirePerm()) {
@@ -110,9 +110,9 @@ class MessageController extends Controller
         ]);
     }
 
-    /**
-     * 批量删除
-     */
+ /**
+ * 批量删除
+ */
     public function delete()
     {
         if (!$this->requirePerm()) {
@@ -136,9 +136,9 @@ class MessageController extends Controller
         redirect(admin_url('Message') . '&deleted=' . (int)$done);
     }
 
-    /**
-     * 批量标记已读 / 未读
-     */
+ /**
+ * 批量标记已读 / 未读
+ */
     public function mark()
     {
         if (!$this->requirePerm()) {
@@ -159,11 +159,11 @@ class MessageController extends Controller
     }
 
 /**
-     * 发送站内消息（GET 表单 / POST 发送）
-     *
-     * 支持两种目标：按会员等级群发（role_id=0 表示全部会员）、或指定单个会员。
-     * 广播写 type=broadcast + 统一 batch_id，单人通知写 type=system。
-     */
+ * 发送站内消息（GET 表单 / POST 发送）
+ *
+ * 支持两种目标：按会员等级群发（role_id=0 表示全部会员）、或指定单个会员。
+ * 广播写 type=broadcast + 统一 batch_id，单人通知写 type=system。
+ */
     public function broadcast()
     {
         if (!$this->requirePerm()) {
@@ -234,9 +234,9 @@ class MessageController extends Controller
         redirect(admin_url('Message') . '&sent=' . (int)$res['sent'] . '&batch=' . urlencode((string)$res['batch_id']));
     }
 
-    /**
-     * 预览接收人数（GET JSON）：发送前先让管理员确认影响范围
-     */
+ /**
+ * 预览接收人数（GET JSON）：发送前先让管理员确认影响范围
+ */
     public function broadcastPreview()
     {
         if (!$this->requirePerm()) {
@@ -250,14 +250,14 @@ class MessageController extends Controller
         $this->json(['success' => true, 'count' => count($ids)]);
     }
 
-    /**
-     * 按目标解析会员 ID（仅启用状态）
-     *
-     * @param string $target   role / member
-     * @param int    $roleId   0 表示全部会员
-     * @param int    $memberId 指定会员
-     * @return array
-     */
+ /**
+ * 按目标解析会员 ID（仅启用状态）
+ *
+ * @param string $target role / member
+ * @param int $roleId 0 表示全部会员
+ * @param int $memberId 指定会员
+ * @return array
+ */
     private function resolveTargetMembers($target, $roleId, $memberId)
     {
         $ids = [];
@@ -289,18 +289,18 @@ class MessageController extends Controller
         return $ids;
     }
 
-    /**
-     * 当前管理员 ID
-     */
+ /**
+ * 当前管理员 ID
+ */
     private function adminId()
     {
         $admin = $this->getAdmin();
         return is_array($admin) && isset($admin['id']) ? (int)$admin['id'] : 0;
     }
 
-    /**
-     * 取 POST 里的 id / ids[]
-     */
+ /**
+ * 取 POST 里的 id / ids[]
+ */
     private function postIds()
     {
         $out = [];

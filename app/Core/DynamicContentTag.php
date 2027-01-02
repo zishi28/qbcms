@@ -2,74 +2,74 @@
 /**
  * 动态内容模型 · 前台通用标签实现
  *
- * 供 index.php 通过 View::registerTag() 注册三个块标签：
- *   {qbcms:contentlist name="auto" num="20" page="true" keyword="auto" by="time" order="desc"}
- *       ... 循环体：[field:xxx] / [field:all] ...
- *   {/qbcms:contentlist}
+ * 供 index.php 通过 View::registerTag 注册三个块标签：
+ * {qbcms:contentlist name="auto" num="20" page="true" keyword="auto" by="time" order="desc"}
+ * ... 循环体：[field:xxx] / [field:all] ...
+ * {/qbcms:contentlist}
  *
- *   {qbcms:content name="auto" id="auto"} ... [field:all] ... {/qbcms:content}
+ * {qbcms:content name="auto" id="auto"} ... [field:all] ... {/qbcms:content}
  *
- *   {qbcms:contentlist_pagination name="auto"}   （自闭合，独立使用）
+ * {qbcms:contentlist_pagination name="auto"} （自闭合，独立使用）
  *
  * 设计要点：
- *  - 标签回调签名固定为 ($content, $attrs, $data)，拿不到 View 实例，
- *    因此不使用 View::replaceFields()（其 HTML 白名单写死 article 字段），
- *    改为在本类内做「类型感知」的 [field:] 替换。
- *  - name="auto" 时从 $data['model']['name'] 取当前模型（由 ContentController 注入）。
- *  - 数据查询全部经 DynamicModel，表名/列名强制白名单，禁止拼接原始输入。
+ * - 标签回调签名固定为 ($content, $attrs, $data)，拿不到 View 实例，
+ * 因此不使用 View::replaceFields（其 HTML 白名单写死 article 字段），
+ * 采用在本类内做「类型感知」的 [field:] 替换。
+ * - name="auto" 时从 $data['model']['name'] 取当前模型（由 ContentController 注入）。
+ * - 数据查询全部经 DynamicModel，表名/列名强制白名单，禁止拼接原始输入。
  */
 
 namespace qbcms\Core;
 
 class DynamicContentTag
 {
-    /** 默认每页条数（与 ContentController::PER_PAGE 保持一致） */
+ /** 默认每页条数（与 ContentController::PER_PAGE 保持一致） */
     const DEFAULT_NUM = 20;
 
-    /** 单值最大展示长度上限，防止超长正文撑破列表 */
+ /** 单值最大展示长度上限，防止超长正文撑破列表 */
     const MAX_LENGTH = 2000;
 
-    /** 模板层的 [field:] 白名单（与 View::replaceFields 保持一致的既有字段） */
+ /** 模板层的 [field:] 白名单（与 View::replaceFields 保持一致的既有字段） */
     const NATIVE_RAW_FIELDS = ['content', 'description', 'body', 'reply', 'thumb_img', 'image_img', 'children_html'];
 
-    // ================================================================
-    // 一、标签入口
-    // ================================================================
+ // ================================================================
+ // 一、标签入口
+ // ================================================================
 
-    /**
-     * 幂等注册本类承载的三个前台块标签
-     *
-     *   {qbcms:contentlist}            -> self::list
-     *   {qbcms:content}                -> self::item
-     *   {qbcms:contentlist_pagination} -> self::pagination
-     *
-     * 为什么必须显式提供一个统一注册入口：
-     *  - 这三个标签是「动态内容模型」栏目的唯一渲染标签，注册点原本只写在 index.php；
-     *  - 而 StaticHtml 的静态生成发生在后台进程（admin/index.php）内，
-     *    它通过 controller\ContentController 渲染前台模板，却不会经过 index.php 的注册代码；
-     *  - View::parseBlockTags() 对未注册块标签走 default 分支 `return $content;`
-     *    ——即剥掉包裹标签、把标签体原样输出。于是模型栏目静态页只剩一行 `[field:all]`，
-     *    故障表现隐蔽且无任何报错。
-     * 因此：任何「在非 index.php 进程中渲染前台模板」的入口（后台静态生成等）
-     * 都必须在渲染前调用本方法；重复调用无副作用（同名标签以最后一次注册为准）。
-     *
-     * @return void
-     */
+ /**
+ * 幂等注册本类承载的三个前台块标签
+ *
+ * {qbcms:contentlist} -> self::list
+ * {qbcms:content} -> self::item
+ * {qbcms:contentlist_pagination} -> self::pagination
+ *
+ * 为什么必须显式提供一个统一注册入口：
+ * - 这三个标签是「动态内容模型」栏目的唯一渲染标签，注册点原本只写在 index.php；
+ * - 而 StaticHtml 的静态生成发生在后台进程（admin/index.php）内，
+ * 它通过 controller\ContentController 渲染前台模板，却不会经过 index.php 的注册代码；
+ * - View::parseBlockTags 对未注册块标签走 default 分支 `return $content;`
+ * ——即剥掉包裹标签、把标签体原样输出。于是模型栏目静态页只剩一行 `[field:all]`，
+ * 故障表现隐蔽且无任何报错。
+ * 因此：任何「在非 index.php 进程中渲染前台模板」的入口（后台静态生成等）
+ * 都必须在渲染前调用本方法；重复调用无副作用（同名标签以最后一次注册为准）。
+ *
+ * @return void
+ */
     public static function register()
     {
 View::registerTag('contentlist', [__CLASS__, 'list']);
         View::registerTag('content', [__CLASS__, 'item']);
         View::registerTag('contentlist_pagination', [__CLASS__, 'pagination']);
 
-        // v1.9.1 条目 3 / 4：跨模型聚合 anylist 与栏目分组 catitems。
-        // 挂在本方法内而非各入口单独注册：index.php、admin/index.php、StaticHtml
-        // 三处都调用本方法，新增入口自动继承，避免静态页与后台预览漏注册。
+ // / 4：跨模型聚合 anylist 与栏目分组 catitems。
+ // 挂在本方法内而非各入口单独注册：index.php、admin/index.php、StaticHtml
+ // 三处都调用本方法，新增入口自动继承，避免静态页与后台预览漏注册。
         AggregateTag::register();
     }
 
-    /**
-     * {qbcms:contentlist} 块标签：动态模型列表
-     */
+ /**
+ * {qbcms:contentlist} 块标签：动态模型列表
+ */
     public static function list($content, $attrs = [], $data = [])
     {
         $ctx = self::resolveQuery($attrs, $data);
@@ -85,9 +85,9 @@ View::registerTag('contentlist', [__CLASS__, 'list']);
             ($ctx['page'] - 1) * $ctx['per_page']
         );
 
-        // 列表口径与详情一致：记录级 -> 栏目 -> 模型 逐层判定，受限字段按游客视图清空。
-        // 列表保留条目本身（封面/标题等身份信息仍可见，吸引登录），只在受限字段位置给占位，
-        // 这样「内容级非公开」不会让列表凭空少一条、页码错乱。
+ // 列表口径与详情一致：记录级 -> 栏目 -> 模型 逐层判定，受限字段按游客视图清空。
+ // 列表保留条目本身（封面/标题等身份信息仍可见，吸引登录），只在受限字段位置给占位，
+ // 这样「内容级非公开」不会让列表凭空少一条、页码错乱。
         $options = method_exists($model, 'options') ? $model->options() : [];
         $html = '';
         foreach ($rows as $row) {
@@ -98,7 +98,7 @@ View::registerTag('contentlist', [__CLASS__, 'list']);
             $res  = ContentCapabilities::sanitizeContentRow($row, $category, $options);
             $item = self::formatRow($res['row'], $model, $ctx['name']);
             if ($res['limited'] && $res['whole'] && !isset($item['title'])) {
-                // 连标题都没有可渲染的字段（极端模型）：退化成一条受限提示，避免拼出空壳
+ // 连标题都没有可渲染的字段（极端模型）：退化成一条受限提示，避免拼出空壳
                 $html .= self::restrictedFieldHtml();
                 continue;
             }
@@ -107,9 +107,9 @@ View::registerTag('contentlist', [__CLASS__, 'list']);
         return $html;
     }
 
-    /**
-     * {qbcms:content} 块标签：动态模型单条（详情）
-     */
+ /**
+ * {qbcms:content} 块标签：动态模型单条（详情）
+ */
     public static function item($content, $attrs = [], $data = [])
     {
         $ctx = self::resolveQuery($attrs, $data, false);
@@ -138,12 +138,12 @@ View::registerTag('contentlist', [__CLASS__, 'list']);
 
         $item = self::formatRow($row, $model, $ctx['name']);
 
-        // ===== 会员受限字段（模型层声明 + 栏目层启用策略，逐字段门控）=====
-        // 启用条件：栏目 member_read 开启，或 member_restrict 为 on，或为 inherit 且模型声明了受限字段；
-        // 放行条件：访客为已登录会员且命中栏目人群（角色白名单，空 = 任意登录会员）。
-        // 未放行时仅隐藏受限字段（该字段位置输出提示），非受限字段照常展示；
-        // 栏目强制启用但模型未声明受限字段时，整篇正文按受限处理。
-        // 列表模式不走此处，列表、搜索、标签口径不受影响。
+ // ===== 会员受限字段（模型层声明 + 栏目层启用策略，逐字段门控）=====
+ // 启用条件：栏目 member_read 开启，或 member_restrict 为 on，或为 inherit 且模型声明了受限字段；
+ // 放行条件：访客为已登录会员且命中栏目人群（角色白名单，空 = 任意登录会员）。
+ // 未放行时仅隐藏受限字段（该字段位置输出提示），非受限字段照常展示；
+ // 栏目强制启用但模型未声明受限字段时，整篇正文按受限处理。
+ // 列表模式不走此处，列表、搜索、标签口径不受影响。
         $modelOptions = method_exists($model, 'options') ? $model->options() : [];
         $category     = null;
         if ($model->hasColumn('category_id')) {
@@ -151,8 +151,8 @@ View::registerTag('contentlist', [__CLASS__, 'list']);
         }
         $state        = ContentCapabilities::restrictedFieldsOf($category, $modelOptions, null, $row);
         if ($state['limited']) {
-            // 整篇受限必须由判定层的 whole 决定；不能因为模型声明了字段就把
-            // 「内容级非公开」降级成只隐藏字段，否则正文会从标签里漏出去。
+ // 整篇受限必须由判定层的 whole 决定；不能因为模型声明了字段就把
+ // 「内容级非公开」降级成只隐藏字段，否则正文会从标签里漏出去。
             if (!empty($state['whole'])) {
                 return self::restrictedTipHtml() . self::restrictedWholeBodyHtml();
             }
@@ -161,33 +161,33 @@ View::registerTag('contentlist', [__CLASS__, 'list']);
                 ? []
                 : array_values(array_intersect($restricted, array_keys($item)));
             $body = self::renderBody($content, $item, $model, $restricted);
-            // 详情页保留一条页级提示；列表不再为每条记录重复插入块级提示。
+ // 详情页保留一条页级提示；列表不为每条记录重复插入块级提示。
             return ($restricted !== [] ? self::restrictedTipHtml() : '') . $body;
         }
 
         return self::renderBody($content, $item, $model);
     }
 
-    /**
-     * 当前访客是否为已登录会员
-     *
-     * 核心标签类可能在没有会员模块的场景下被调用，故对辅助函数做存在性守卫。
-     * @return bool
-     */
+ /**
+ * 当前访客是否为已登录会员
+ *
+ * 核心标签类可能在没有会员模块的场景下被调用，故对辅助函数做存在性守卫。
+ * @return bool
+ */
     protected static function isMemberLoggedIn()
     {
         return function_exists('member_is_logged_in') ? (bool)member_is_logged_in() : false;
     }
 
-    /**
-     * 受限字段位置的登录引导（逐字段受限时替换字段值）
-     * @return string
-     */
+ /**
+ * 受限字段位置的登录引导（逐字段受限时替换字段值）
+ * @return string
+ */
     protected static function restrictedFieldHtml()
     {
         if (self::isMemberLoggedIn()) {
-            // 已登录但角色不在栏目人群白名单内：给权限提示，而不是让 TA 反复去登录。
-            // 字段内占位必须短，否则薪资、联系方式等窄栏会被明显撑开。
+ // 已登录但角色不在栏目人群白名单内：给权限提示，而不是让 TA 反复去登录。
+ // 字段内占位必须短，否则薪资、联系方式等窄栏会被明显撑开。
             return '<span class="field-restricted" style="color:#999;font-size:0.9em;white-space:nowrap;"'
                 . ' title="当前会员角色无查看权限">无查看权限</span>';
         }
@@ -195,19 +195,19 @@ View::registerTag('contentlist', [__CLASS__, 'list']);
             . ' title="仅登录会员可见">登录后查看</span>';
     }
 
-    /**
-     * 整篇正文受限时的占位内容（栏目强制启用但模型未声明受限字段）
-     * @return string
-     */
+ /**
+ * 整篇正文受限时的占位内容（栏目强制启用但模型未声明受限字段）
+ * @return string
+ */
     protected static function restrictedWholeBodyHtml()
     {
         return '<div class="body-restricted">' . self::restrictedFieldHtml() . '</div>';
     }
 
-    /**
-     * 受限内容的页面级提示（存在受限字段且访客未登录时，输出在正文之前）
-     * @return string
-     */
+ /**
+ * 受限内容的页面级提示（存在受限字段且访客未登录时，输出在正文之前）
+ * @return string
+ */
     protected static function restrictedTipHtml()
     {
         $head = '<div class="member-restricted-tip" style="margin:0 0 16px;padding:12px 16px;'
@@ -218,12 +218,12 @@ View::registerTag('contentlist', [__CLASS__, 'list']);
         return $head . '部分内容仅登录会员可见，请先 <a href="/member/login">登录</a></div>';
     }
 
-    /**
-     * {qbcms:contentlist_pagination} 自闭合标签：列表分页栏
-     *
-     * 独立产出 HTML，不依赖 View 实例与控制器注入；供无控制器的
-     * 纯标签场景（首页区块等）与自定义模板使用。
-     */
+ /**
+ * {qbcms:contentlist_pagination} 自闭合标签：列表分页栏
+ *
+ * 独立产出 HTML，不依赖 View 实例与控制器注入；供无控制器的
+ * 纯标签场景（首页区块等）与自定义模板使用。
+ */
     public static function pagination($content, $attrs = [], $data = [])
     {
         $ctx = self::resolveQuery($attrs, $data);
@@ -247,18 +247,18 @@ View::registerTag('contentlist', [__CLASS__, 'list']);
         );
     }
 
-    // ================================================================
-    // 二、查询上下文解析
-    // ================================================================
+ // ================================================================
+ // 二、查询上下文解析
+ // ================================================================
 
-    /**
-     * 统一解析标签参数 -> 查询上下文
-     *
-     * @param array $attrs            标签属性
-     * @param array $data             当前 View 渲染数据
-     * @param bool  $withPagination   是否解析 page（单条标签不需要）
-     * @return array|null  null 表示模型不存在/停用，标签静默输出空
-     */
+ /**
+ * 统一解析标签参数 -> 查询上下文
+ *
+ * @param array $attrs 标签属性
+ * @param array $data 当前 View 渲染数据
+ * @param bool $withPagination 是否解析 page（单条标签不需要）
+ * @return array|null null 表示模型不存在/停用，标签静默输出空
+ */
     public static function resolveQuery($attrs, $data, $withPagination = true)
     {
         $name = self::resolveModelName($attrs, $data);
@@ -284,7 +284,7 @@ View::registerTag('contentlist', [__CLASS__, 'list']);
             return null;
         }
 
-        // 每页条数：标签 num 优先，其次控制器注入的 per_page，最后默认值
+ // 每页条数：标签 num 优先，其次控制器注入的 per_page，最后默认值
         $perPage = self::DEFAULT_NUM;
         if (isset($attrs['num']) && (int)$attrs['num'] > 0) {
             $perPage = (int)$attrs['num'];
@@ -298,7 +298,7 @@ View::registerTag('contentlist', [__CLASS__, 'list']);
             $perPage = 100;
         }
 
-        // 关键词
+ // 关键词
         $keyword = '';
         if (isset($attrs['keyword']) && $attrs['keyword'] !== '' && strtolower((string)$attrs['keyword']) !== 'auto') {
             $keyword = trim((string)$attrs['keyword']);
@@ -308,7 +308,7 @@ View::registerTag('contentlist', [__CLASS__, 'list']);
             $keyword = trim((string)self::get('keyword', ''));
         }
 
-        // 页码
+ // 页码
         $page = 1;
         if ($withPagination) {
             if (self::param($data, 'page', 0) > 0) {
@@ -321,9 +321,9 @@ View::registerTag('contentlist', [__CLASS__, 'list']);
             }
         }
 
-        // 栏目作用域有两种来源，显式属性优先：
-        // ① 标签属性 cid（支持 "4"、逗号分隔多栏目，各栏目含子栏目；auto=当前栏目）；
-        // ② 控制器注入的 category_id（栏目列表页只列归属该栏目的内容，保持既有行为）。
+ // 栏目作用域有两种来源，显式属性优先：
+ // ① 标签属性 cid（支持 "4"、逗号分隔多栏目，各栏目含子栏目；auto=当前栏目）；
+ // ② 控制器注入的 category_id（栏目列表页只列归属该栏目的内容，保持既有行为）。
         $categoryId    = 0;
         $categoryAlias = '';
         $catIds        = [];
@@ -370,20 +370,20 @@ if (is_array($scopeRow) && $scopeModelNm === $name
             }
         }
 
-        // where / params
+ // where / params
         $where  = '1=1';
         $params = [];
         if ($model->hasColumn('status')) {
             $where .= ' AND status = 1';
         }
         if (!empty($catIds)) {
-            // 全部为 int，以 ? 占位符入参，不存在字符串插值
+ // 全部为 int，以 ? 占位符入参，不存在字符串插值
             $placeholders = implode(',', array_fill(0, count($catIds), '?'));
 $where .= " AND category_id IN ({$placeholders})";
             foreach ($catIds as $cidOne) {
                 $params[] = (int)$cidOne;
             }
-            // 停用栏目内容不输出；隐藏栏目只影响导航，显式指定 cid 时照常调用
+ // 停用栏目内容不输出；隐藏栏目只影响导航，显式指定 cid 时照常调用
             $where .= ' AND (category_id IS NULL OR category_id = 0 OR category_id IN ('
                 . 'SELECT id FROM ' . Database::getInstance()->table('categories')
                 . ' WHERE status = 1))';
@@ -405,10 +405,10 @@ if ($keyword !== '') {
             }
         }
 
-        // 封面图筛选：thumb="1" 只取有图，thumb="0" 只取无图，不传/留空=不过滤。
-        // 必须在 SQL 层过滤：列表先按 num 截断再渲染，模板层过滤会少于 num 条且分页总数失真。
-        // 图片列取自模型 schema（内置文章 thumb，自定义模型按 type=image 字段推断），
-        // 不做用户输入拼接，无注入面。
+ // 封面图筛选：thumb="1" 只取有图，thumb="0" 只取无图，不传/留空=不过滤。
+ // 必须在 SQL 层过滤：列表先按 num 截断再渲染，模板层过滤会少于 num 条且分页总数失真。
+ // 图片列取自模型 schema（内置文章 thumb，自定义模型按 type=image 字段推断），
+ // 不做用户输入拼接，无注入面。
         $thumbFilter = isset($attrs['thumb']) ? strtolower(trim((string)$attrs['thumb'])) : '';
         if ($thumbFilter === 'yes' || $thumbFilter === 'true') {
             $thumbFilter = '1';
@@ -441,9 +441,9 @@ if ($keyword !== '') {
         ];
     }
 
-    /**
-     * 解析模型名：name="auto" 时取当前页模型
-     */
+ /**
+ * 解析模型名：name="auto" 时取当前页模型
+ */
     protected static function resolveModelName($attrs, $data)
     {
         $name = isset($attrs['name']) ? trim((string)$attrs['name']) : '';
@@ -458,10 +458,10 @@ if ($keyword !== '') {
         return preg_match('/^[a-z][a-z0-9_]{0,63}$/', $name) ? $name : '';
     }
 
-    /**
-     * 排序：by=time|id|order|update，order=desc|asc
-     * 默认 sort_order DESC, id DESC（保持后台手工排序优先）
-     */
+ /**
+ * 排序：by=time|id|order|update，order=desc|asc
+ * 默认 sort_order DESC, id DESC（保持后台手工排序优先）
+ */
     protected static function resolveOrder($attrs, $model)
     {
         $dir = (isset($attrs['order']) && strtolower((string)$attrs['order']) === 'asc') ? 'ASC' : 'DESC';
@@ -476,7 +476,7 @@ if ($keyword !== '') {
             'order'      => 'sort_order',
             'sort'       => 'sort_order',
         ];
-        // 列型能力（置顶 / 推荐）的排序别名由声明式能力表派生，新增列型能力无需改动此处
+ // 列型能力（置顶 / 推荐）的排序别名由声明式能力表派生，新增列型能力无需改动此处
         foreach (ContentCapabilities::sortAliases() as $alias => $col) {
             $map[$alias] = $col;
         }
@@ -487,8 +487,8 @@ if ($keyword !== '') {
         }
 
         $parts = [];
-        // 默认排序：置顶优先。模型启用「置顶」且表里有 is_top 列时，先按置顶倒序，
-        // 再按 sort_order / id；未启用置顶的模型顺序完全不变。
+ // 默认排序：置顶优先。模型启用「置顶」且表里有 is_top 列时，先按置顶倒序，
+ // 再按 sort_order / id；未启用置顶的模型顺序完全不变。
         $modelOptions = method_exists($model, 'options') ? $model->options() : [];
         if (!empty($modelOptions['feature_top']) && in_array('is_top', $cols, true)) {
             $parts[] = 'is_top DESC';
@@ -502,13 +502,13 @@ if ($keyword !== '') {
         return implode(', ', $parts);
     }
 
-    // ================================================================
-    // 三、行数据格式化
-    // ================================================================
+ // ================================================================
+ // 三、行数据格式化
+ // ================================================================
 
-    /**
-     * 补全派生字段：url / time / date / datetime / {imageField}_img
-     */
+ /**
+ * 补全派生字段：url / time / date / datetime / {imageField}_img
+ */
     public static function formatRow($row, $model, $name = '')
     {
         if (!is_array($row)) {
@@ -548,7 +548,7 @@ if ($keyword !== '') {
                     ? '<img src="' . e($val) . '" alt="' . e($alt) . '">'
                     : '';
             }
-            // 图集：统一派生「图项数组 JSON」供模板/脚本按图取说明；原字段值仍输出为逗号串保持兼容
+ // 图集：统一派生「图项数组 JSON」供模板/脚本按图取说明；原字段值仍输出为逗号串保持兼容
             if ($type === 'images') {
                 $raw = (string)$row[$fname];
                 $items = [];
@@ -574,7 +574,7 @@ if ($keyword !== '') {
             }
         }
 
-        // 数组值（checkbox/json）扁平化为可读文本，便于模板直接输出
+ // 数组值（checkbox/json）扁平化为可读文本，便于模板直接输出
         foreach ($out as $k => $v) {
             if (is_array($v)) {
                 $out[$k] = implode(', ', array_map(function ($x) {
@@ -586,13 +586,13 @@ if ($keyword !== '') {
         return $out;
     }
 
-    // ================================================================
-    // 四、标签体渲染（类型感知的 [field:] 替换）
-    // ================================================================
+ // ================================================================
+ // 四、标签体渲染（类型感知的 [field:] 替换）
+ // ================================================================
 
-    /**
-     * 渲染标签体：替换 [field:xxx] 与 [field:all]
-     */
+ /**
+ * 渲染标签体：替换 [field:xxx] 与 [field:all]
+ */
     protected static function renderBody($tpl, $row, $model, array $restricted = [])
     {
         if (!is_string($tpl) || $tpl === '') {
@@ -601,17 +601,17 @@ if ($keyword !== '') {
 
         $rawFields = self::rawFields($model);
 
-        // [field:all] 通用条目渲染（任意模型零模板可用）
+ // [field:all] 通用条目渲染（任意模型零模板可用）
         $tpl = preg_replace_callback('/\[field:all(?:\s+mode="(list|detail)")?\]/', function ($m) use ($row, $model, $restricted) {
             $mode = isset($m[1]) && $m[1] !== '' ? $m[1] : 'list';
             return self::genericItem($row, $model, $mode, $restricted);
         }, $tpl);
 
-        // [field:name] / [field:name length=N]
-        // 取得偏移量以判断标签是否位于 HTML 开始标签内：受限字段在属性里必须输出空串，
-        // 否则带引号的登录占位会截断属性并泄漏成可见文本（如图集 data-gallery）。
-        // 用 preg_match_all + 反向替换而不是 preg_replace_callback 的 flags 参数，
-        // 保持项目最低 PHP 7.3 兼容。
+ // [field:name] / [field:name length=N]
+ // 取得偏移量以判断标签是否位于 HTML 开始标签内：受限字段在属性里必须输出空串，
+ // 否则带引号的登录占位会截断属性并泄漏成可见文本（如图集 data-gallery）。
+ // 用 preg_match_all + 反向替换而不是 preg_replace_callback 的 flags 参数，
+ // 保持项目最低 PHP 7.3 兼容。
         $fieldMatches = [];
         preg_match_all('/\[field:(\w+)(?:\s+length=(\d+))?\]/', $tpl, $fieldMatches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
         for ($i = count($fieldMatches) - 1; $i >= 0; $i--) {
@@ -621,7 +621,7 @@ if ($keyword !== '') {
             $offset  = (int)$m[0][1];
             $tagText = (string)$m[0][0];
 
-            // 逐字段受限：字段位置只输出紧凑占位；HTML 标签内保持空值，避免截断标签。
+ // 逐字段受限：字段位置只输出紧凑占位；HTML 标签内保持空值，避免截断标签。
             if ($restricted !== [] && in_array($field, $restricted, true)) {
                 $replacement = self::fieldTagInHtmlAttribute($tpl, $offset) ? '' : self::restrictedFieldHtml();
             } else {
@@ -636,42 +636,42 @@ if ($keyword !== '') {
 
                 if ($length > 0 && $val !== '') {
                     if ($isRaw) {
-                        // 含 HTML 的字段按纯文本截断，避免截断破坏标签结构
+ // 含 HTML 的字段按纯文本截断，避免截断破坏标签结构
                         $val = truncate(strip_tags($val), $length, '...');
                     } else {
                         $val = truncate($val, $length, '...');
                     }
                 }
 
-                // 封面图占位兜底：未上传封面图时输出预置占位图（与 View 的 [field:thumb] 行为一致）
-                // （放在截取之后，避免占位图 URL 被 length 截断成无效地址）
+ // 封面图占位兜底：未上传封面图时输出预置占位图（与 View 的 [field:thumb] 行为一致）
+ // （放在截取之后，避免占位图 URL 被 length 截断成无效地址）
                 if ($field === 'thumb' && trim($val) === '') {
                     $val = function_exists('default_image_url') ? default_image_url() : '/static/images/no-image.png';
                 }
 
                 $val = strip_template_tags($val);
-                // textarea 等纯文本字段转义输出并保留换行；editor 字段按白名单原样输出（入库已净化）
+ // textarea 等纯文本字段转义输出并保留换行；editor 字段按白名单原样输出（入库已净化）
                 $replacement = $isRaw ? $val : nl2br(e($val));
             }
 
             $tpl = substr_replace($tpl, $replacement, $offset, strlen($tagText));
         }
 
-        // 字段受限只替换字段位置；页级提示由详情入口输出一次，列表不逐条插入块级提示。
+ // 字段受限只替换字段位置；页级提示由详情入口输出一次，列表不逐条插入块级提示。
         return $tpl;
     }
 
-    /**
-     * 判断某个 [field:] 标签是否位于 HTML 开始标签内（含引号或裸属性值）。
-     *
-     * 只跟踪标签外的 < 与标签内的引号，能正确处理 data-x='...'、
-     * 属性值中带 > 以及相邻闭合标签等情况。受限占位是 HTML 片段，
-     * 任何标签内上下文都不应输出，以免截断标签或形成非法属性值。
-     *
-     * @param string $template 原始标签体
-     * @param int    $offset   当前字段标签的字节偏移
-     * @return bool
-     */
+ /**
+ * 判断某个 [field:] 标签是否位于 HTML 开始标签内（含引号或裸属性值）。
+ *
+ * 只跟踪标签外的 < 与标签内的引号，能正确处理 data-x='...'、
+ * 属性值中带 > 以及相邻闭合标签等情况。受限占位是 HTML 片段，
+ * 任何标签内上下文都不应输出，以免截断标签或形成非法属性值。
+ *
+ * @param string $template 原始标签体
+ * @param int $offset 当前字段标签的字节偏移
+ * @return bool
+ */
     protected static function fieldTagInHtmlAttribute($template, $offset)
     {
         $prefix = substr((string)$template, 0, max(0, (int)$offset));
@@ -702,9 +702,9 @@ if ($keyword !== '') {
         return $inTag;
     }
 
-    /**
-     * 需要原样（不转义）输出的字段集合
-     */
+ /**
+ * 需要原样（不转义）输出的字段集合
+ */
     protected static function rawFields($model)
     {
         $raw = self::NATIVE_RAW_FIELDS;
@@ -723,16 +723,16 @@ if ($type === 'editor') {
         return array_values(array_unique($raw));
     }
 
-    // ================================================================
-    // 五、通用条目渲染（[field:all] / 自定义模板兜底）
-    // ================================================================
+ // ================================================================
+ // 五、通用条目渲染（[field:all] / 自定义模板兜底）
+ // ================================================================
 
-    /**
-     * 零模板通用条目渲染：适配任意模型的字段集合
-     *
-     * list   模式：缩略图 + 标题 + 摘要 + 元信息
-     * detail 模式：标题 + 全部字段的标签/值清单（富文本字段原样输出）
-     */
+ /**
+ * 零模板通用条目渲染：适配任意模型的字段集合
+ *
+ * list 模式：缩略图 + 标题 + 摘要 + 元信息
+ * detail 模式：标题 + 全部字段的标签/值清单（富文本字段原样输出）
+ */
     public static function genericItem($row, $model, $mode = 'list', array $restricted = [])
     {
         $titleField = self::titleField($model);
@@ -755,7 +755,7 @@ if ($type === 'editor') {
                 $type  = isset($fdef['type']) ? $fdef['type'] : 'text';
                 $label = isset($fdef['label']) ? $fdef['label'] : $fname;
 
-                // 逐字段受限：该字段只输出登录引导，不输出值
+ // 逐字段受限：该字段只输出登录引导，不输出值
                 if ($restricted !== [] && in_array($fname, $restricted, true)) {
                     $html .= '<div class="field-row field-row-restricted"><span class="field-label">' . e($label)
                         . '</span><div class="field-value">' . self::restrictedFieldHtml() . '</div></div>';
@@ -801,7 +801,7 @@ if ($type === 'editor') {
             return $html;
         }
 
-        // list 模式
+ // list 模式
         $html  = '<div class="content-item">';
         if ($imageField !== '' && !empty($row[$imageField])) {
             $html .= '<div class="content-thumb"><a href="' . e($url) . '"><img src="'
@@ -809,7 +809,7 @@ if ($type === 'editor') {
         }
         $html .= '<h3 class="content-title"><a href="' . e($url) . '">' . e($title) . '</a></h3>';
 
-        // 摘要：优先 description/textarea 字段，其次 editor 字段
+ // 摘要：优先 description/textarea 字段，其次 editor 字段
         $summary = '';
         foreach ($fields as $fname => $fdef) {
             if ($fname === $titleField || $fname === $imageField) {
@@ -836,9 +836,9 @@ if ($type === 'editor') {
         return $html;
     }
 
-    /**
-     * 标题字段：title -> name -> subject
-     */
+ /**
+ * 标题字段：title -> name -> subject
+ */
     protected static function titleField($model)
     {
         $fields = $model->fields();
@@ -850,9 +850,9 @@ if ($type === 'editor') {
         return '';
     }
 
-    /**
-     * 首个图片字段
-     */
+ /**
+ * 首个图片字段
+ */
     protected static function imageField($model)
     {
         foreach ($model->fields() as $fname => $fdef) {
@@ -863,15 +863,15 @@ if ($type === 'editor') {
         return '';
     }
 
-    // ================================================================
-    // 六、分页
-    // ================================================================
+ // ================================================================
+ // 六、分页
+ // ================================================================
 
-    /**
-     * 生成分页 HTML（与前台既有分页风格一致）
-     *
-     * @param string $alias 栏目别名（非空时按 /{别名}/、/{别名}/page-N/ 生成，保持栏目作用域）
-     */
+ /**
+ * 生成分页 HTML（与前台既有分页风格一致）
+ *
+ * @param string $alias 栏目别名（非空时按 /{别名}/、/{别名}/page-N/ 生成，保持栏目作用域）
+ */
     public static function buildPagination($current, $totalPages, $name, $keyword = '', $alias = '')
     {
         $current    = max(1, (int)$current);
@@ -879,10 +879,10 @@ if ($type === 'editor') {
         $alias      = preg_replace('/[^A-Za-z0-9-]/', '', (string)$alias);
 
         $url = function ($page) use ($name, $keyword, $alias) {
-            // 栏目作用域：分页链接回到栏目别名路径，作用域不丢失
+ // 栏目作用域：分页链接回到栏目别名路径，作用域不丢失
 if ($alias !== '') {
                 $base = defined('SITE_URL') && SITE_URL ? SITE_URL : '';
-                // 完全动态模式：栏目作用域分页回落查询串，避免残留伪静态地址
+ // 完全动态模式：栏目作用域分页回落查询串，避免残留伪静态地址
                 if (function_exists('url_rewrite_enabled') && !url_rewrite_enabled()) {
                     $q = ['c' => 'Content', 'a' => 'index', 'name' => $name];
                     if ((int)$page > 1) {
@@ -949,13 +949,13 @@ if ($alias !== '') {
         return $html;
     }
 
-    // ================================================================
-    // 七、小工具
-    // ================================================================
+ // ================================================================
+ // 七、小工具
+ // ================================================================
 
-    /**
-     * 从 $data 取参数（标签回调拿不到 Controller 的 input()）
-     */
+ /**
+ * 从 $data 取参数（标签回调拿不到 Controller 的 input）
+ */
     protected static function param($data, $key, $default = null)
     {
         if (is_array($data) && array_key_exists($key, $data) && $data[$key] !== null && $data[$key] !== '') {
@@ -964,9 +964,9 @@ if ($alias !== '') {
         return $default;
     }
 
-    /**
-     * 从 GET 取参数（标签被直接写在任意模板中时的兜底）
-     */
+ /**
+ * 从 GET 取参数（标签被直接写在任意模板中时的兜底）
+ */
     protected static function get($key, $default = null)
     {
         if (function_exists('input')) {

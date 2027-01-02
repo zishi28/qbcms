@@ -9,15 +9,15 @@ use qbcms\Core\Log;
 /**
  * 办理环节配置（stage_def 的后台管理入口）
  *
- * 定位：办理环节是按业务类型各配一套的数据，但此前只靠数据库与脚本维护，
- *       后台没有入口。本控制器提供：列表（按业务类型）、新增/编辑、上下调序、
- *       启停、删除、跨类型复制。
+ * 定位：办理环节是按业务类型各配一套的数据，但只靠数据库与脚本维护，
+ * 后台没有入口。本控制器提供：列表（按业务类型）、新增/编辑、上下调序、
+ * 启停、删除、跨类型复制。
  *
  * 生效边界：环节定义只在业务首次受理（初始化阶段快照）时读取，之后的
- *       改名 / 调序 / 启停都不改变已受理业务的进度表。
+ * 改名 / 调序 / 启停都不改变已受理业务的进度表。
  *
  * 历史保护：已被业务使用过的环节只允许改名 / 调序 / 停用，不允许改环节键
- *       与业务类型，更不允许删除（business_stage 以 biz_type + stage_key 关联）。
+ * 与业务类型，更不允许删除（business_stage 以 biz_type + stage_key 关联）。
  *
  * 权限键：stage_def（独立键，刻意不与 business_* 前缀重叠，避免权限放大）
  */
@@ -30,9 +30,9 @@ class StageDefController extends Controller
         $this->ensureSchema();
     }
 
-    /**
-     * 幂等补齐环节定义表（存量站点首次进入本页时建表，并按类型播初始环节）
-     */
+ /**
+ * 幂等补齐环节定义表（存量站点首次进入本页时建表，并按类型播初始环节）
+ */
     private function ensureSchema()
     {
         static $done = false;
@@ -43,7 +43,7 @@ class StageDefController extends Controller
         try {
             StageSchema::ensure(new DDL($this->db));
         } catch (\Throwable $e) {
-            // 建表失败不阻断页面：列表为空并给出提示
+ // 建表失败不阻断页面：列表为空并给出提示
         }
     }
 
@@ -56,15 +56,15 @@ class StageDefController extends Controller
         return true;
     }
 
-    /** @return \model\StageDefModel */
+ /** @return \model\StageDefModel */
     private function stageModel()
     {
         return $this->model('StageDef');
     }
 
-    /**
-     * 回到列表页（带上业务类型）
-     */
+ /**
+ * 回到列表页（带上业务类型）
+ */
     private function backTo($bizType)
     {
         $params = [];
@@ -80,9 +80,9 @@ class StageDefController extends Controller
         exit;
     }
 
-    /**
-     * 写操作日志（模块未启用时静默跳过）
-     */
+ /**
+ * 写操作日志（模块未启用时静默跳过）
+ */
     private function audit($action, $objectId, $objectName, $data = null)
     {
         try {
@@ -91,9 +91,9 @@ class StageDefController extends Controller
         }
     }
 
-    /**
-     * 列表：按业务类型列出环节（含停用）
-     */
+ /**
+ * 列表：按业务类型列出环节（含停用）
+ */
     public function index()
     {
         if (!$this->requirePerm()) {
@@ -109,7 +109,7 @@ class StageDefController extends Controller
 
         $rows = $bizType !== '' ? $m->listByType($bizType, false) : [];
 
-        // 每个环节被多少条业务使用过（历史保护判据）
+ // 每个环节被多少条业务使用过（历史保护判据）
         $usedMap   = [];
         $usedTotal = 0;
         foreach ($rows as $r) {
@@ -118,7 +118,7 @@ class StageDefController extends Controller
             $usedTotal += $c;
         }
 
-        // 各类型启用环节数（下拉提示 + 是否已配置）
+ // 各类型启用环节数（下拉提示 + 是否已配置）
         $typeEnabled = [];
         try {
             foreach ($this->db->fetchAll(
@@ -131,7 +131,7 @@ class StageDefController extends Controller
             $typeEnabled = [];
         }
 
-        // 各类型业务量（用于说明「只影响之后新受理」）
+ // 各类型业务量（用于说明「只影响之后新受理」）
         $bizCounts = [];
         try {
             foreach ($this->db->fetchAll(
@@ -143,7 +143,7 @@ class StageDefController extends Controller
             $bizCounts = [];
         }
 
-        // 当前业务类型在业务类型表里的状态（停用的类型不会出现前台入口）
+ // 当前业务类型在业务类型表里的状态（停用的类型不会出现前台入口）
         $typeRow = null;
         try {
             $typeRow = $this->db->fetch(
@@ -154,7 +154,7 @@ class StageDefController extends Controller
             $typeRow = null;
         }
 
-        // 复制源：其它已配置环节的业务类型
+ // 复制源：其它已配置环节的业务类型
         $copySources = [];
         foreach ($types as $k => $v) {
             if ($k !== $bizType && !empty($typeEnabled[$k])) {
@@ -177,9 +177,9 @@ class StageDefController extends Controller
         ]);
     }
 
-    /**
-     * 新增 / 编辑环节
-     */
+ /**
+ * 新增 / 编辑环节
+ */
     public function form()
     {
         if (!$this->requirePerm()) {
@@ -224,9 +224,9 @@ class StageDefController extends Controller
         ]);
     }
 
-    /**
-     * 保存环节
-     */
+ /**
+ * 保存环节
+ */
     public function save()
     {
         if (!$this->requirePerm()) {
@@ -247,7 +247,7 @@ class StageDefController extends Controller
         if ($row) {
             $used = $m->usedCount((string)$row['biz_type'], (string)$row['stage_key']);
             if ($used > 0) {
-                // 已有业务按 biz_type + stage_key 关联历史进度，两者必须锁定
+ // 已有业务按 biz_type + stage_key 关联历史进度，两者必须锁定
                 if (strtolower($stageKey) !== strtolower((string)$row['stage_key']) || $bizType !== (string)$row['biz_type']) {
                     $this->fail(
                         (string)$row['biz_type'],
@@ -291,9 +291,9 @@ class StageDefController extends Controller
         redirect($this->backTo((string)$v['data']['biz_type']) . '&saved=1');
     }
 
-    /**
-     * 启停开关
-     */
+ /**
+ * 启停开关
+ */
     public function toggle()
     {
         if (!$this->requirePerm()) {
@@ -320,9 +320,9 @@ class StageDefController extends Controller
         redirect($this->backTo($bizType) . '&saved=1');
     }
 
-    /**
-     * 上移 / 下移（相邻两条交换顺序）
-     */
+ /**
+ * 上移 / 下移（相邻两条交换顺序）
+ */
     public function move()
     {
         if (!$this->requirePerm()) {
@@ -364,7 +364,7 @@ class StageDefController extends Controller
         $a = $list[$idx];
         $b = $list[$swapIdx];
         if ((int)$a['seq'] === (int)$b['seq']) {
-            // 历史脏数据（顺序相同）：按当前展示顺序重排后再交换一次
+ // 历史脏数据（顺序相同）：按当前展示顺序重排后再交换一次
             $this->renumber($bizType);
             $list = $m->listByType($bizType, false);
             $idx = -1;
@@ -390,11 +390,11 @@ class StageDefController extends Controller
         redirect($this->backTo($bizType) . '&saved=1');
     }
 
-    /**
-     * 删除环节
-     *
-     * 历史保护：已被业务使用过的环节不物理删除（只能停用）。
-     */
+ /**
+ * 删除环节
+ *
+ * 历史保护：已被业务使用过的环节不物理删除（只能停用）。
+ */
     public function delete()
     {
         if (!$this->requirePerm()) {
@@ -420,7 +420,7 @@ class StageDefController extends Controller
         }
 
         $m->deleteById($id);
-        // 删除后把后面的序号前移，保持 1..N 连续
+ // 删除后把后面的序号前移，保持 1..N 连续
         $deletedSeq = (int)$row['seq'];
         foreach ($m->listByType($bizType, false) as $r) {
             if ((int)$r['seq'] > $deletedSeq) {
@@ -432,9 +432,9 @@ class StageDefController extends Controller
         redirect($this->backTo($bizType) . '&deleted=1');
     }
 
-    /**
-     * 从其它业务类型复制环节（解决新业务类型无环节、无进度）
-     */
+ /**
+ * 从其它业务类型复制环节（解决新业务类型无环节、无进度）
+ */
     public function copy()
     {
         if (!$this->requirePerm()) {
@@ -459,9 +459,9 @@ class StageDefController extends Controller
         );
     }
 
-    /**
-     * 按当前展示顺序把某类型的序号重排为 1..N
-     */
+ /**
+ * 按当前展示顺序把某类型的序号重排为 1..N
+ */
     private function renumber($bizType)
     {
         $m   = $this->stageModel();

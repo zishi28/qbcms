@@ -3,12 +3,12 @@
  * 栏目表单视图（创建/编辑共用）
  * 
  * 接收变量：
- * @var string $action     create 或 edit
- * @var array  $category   编辑时为栏目数据，创建时为空数组
- * @var array  $tree       栏目树（用于父级选择）
- * @var array  $templates  可用模板列表
- * @var array  $models     可绑定的内容模型列表（name/title/is_system/list_template/detail_template）
- * @var array  $admin      管理员信息
+ * @var string $action create 或 edit
+ * @var array $category 编辑时为栏目数据，创建时为空数组
+ * @var array $tree 栏目树（用于父级选择）
+ * @var array $templates 可用模板列表
+ * @var array $models 可绑定的内容模型列表（name/title/is_system/list_template/detail_template）
+ * @var array $admin 管理员信息
  */
 
 // 便捷取值
@@ -33,7 +33,7 @@ $models = isset($models) && is_array($models) ? $models : [];
 $currentModel = !empty($category['model']) ? (string)$category['model'] : 'article';
 $modelNames = array_column($models, 'name');
 if (!in_array($currentModel, $modelNames, true)) {
-    // 已绑定的模型不可用时回退文章模型，避免表单选中项与提交值不一致
+ // 已绑定的模型不可用时回退文章模型，避免表单选中项与提交值不一致
     $currentModel = in_array('article', $modelNames, true)
         ? 'article'
         : ($modelNames ? (string)$modelNames[0] : 'article');
@@ -76,16 +76,16 @@ $currentTopicId = isset($currentTopicId) ? (int)$currentTopicId : 0;
 $pages = (isset($pages) && is_array($pages)) ? $pages : [];
 $currentPageId = isset($currentPageId) ? (int)$currentPageId : 0;
 $isPageBound = ($isPageModel && $currentPageId > 0);
-// 通用转向：入口型模型（专题/留言/已绑定单页）自身已有目标，不再提供链接设置
+// 通用转向：入口型模型（专题/留言/已绑定单页）自身已有目标，不提供链接设置
 $linkTypes = ['default' => '默认（使用栏目自身的页面）', 'category' => '站内栏目', 'content' => '站内内容', 'external' => '外部链接', 'file' => '文件', 'mail' => '邮件'];
 $linkType = (string)($category['link_type'] ?? 'default');
 if (!isset($linkTypes[$linkType])) { $linkType = 'default'; }
 $linkUrl = (string)($category['link_url'] ?? '');
 $linkTarget = (int)($category['link_target'] ?? 0) === 1;
 $showLinkSetting = !($isEntryOnly || $isPageBound);
-// 转向生效：栏目只作为入口，内容模型相关字段不再参与渲染
+// 转向生效：栏目只作为入口，内容模型相关字段不参与渲染
 $linkActive = ($linkType !== 'default');
-// v1.14.0 承载类型：list=列表型（默认可承载内容）/ channel=频道型（仅聚合子栏目，不可直接发文/投稿）
+// 承载类型：list=列表型（默认可承载内容）/ channel=频道型（仅聚合子栏目，不可直接发文/投稿）
 $carryType = category_carry_type($category);
 $showCarryType = !($isEntryOnly || $isPageBound || $linkActive);
 
@@ -128,7 +128,7 @@ $formAction = ($action === 'edit')
                 <label>内容模型 <span class="required">*</span></label>
                 <select name="model" id="cat-model" class="form-select">
                     <?php
-                    // 分组呈现：内容模型（装内容）与功能页面（一个固定页面）分开，避免选错
+ // 分组呈现：内容模型（装内容）与功能页面（一个固定页面）分开，避免选错
                     $modelGroups = ['content' => '内容模型', 'page' => '功能页面'];
                     foreach ($modelGroups as $gKey => $gLabel):
                         $groupItems = array_values(array_filter($models, function ($m) use ($gKey) {
@@ -204,7 +204,7 @@ $formAction = ($action === 'edit')
                     <option value="0">-- 顶级栏目 --</option>
                     <?php foreach ($tree as $cat): ?>
                     <?php 
-                    // 编辑时排除自身及其子栏目
+ // 编辑时排除自身及其子栏目
                     $catId = (int)$cat['id'];
                     $isDisabled = '';
                     if ($action === 'edit' && $catId === (int)($category['id'] ?? 0)) {
@@ -232,7 +232,7 @@ $formAction = ($action === 'edit')
                            placeholder="如：news（用于 URL 友好显示）">
                     <div class="hint">英文或拼音，留空则使用栏目 ID</div>
                 </div>
-                <div class="form-group" style="flex: 1;">
+                <div class="form-group u-grow">
                     <label>排序值</label>
                     <input type="number" name="sort_order" value="<?php echo cat_val($category, 'sort_order', '0'); ?>" 
                            min="0">
@@ -244,7 +244,7 @@ $formAction = ($action === 'edit')
             <div class="form-group" id="cat-link-group"<?php echo $showLinkSetting ? '' : ' style="display:none;"'; ?>>
                 <label>链接设置</label>
                 <div class="form-row" style="gap:12px;align-items:flex-start;">
-                    <div class="form-group" style="flex:1;">
+                    <div class="form-group u-grow">
                         <label style="font-weight:400;">转向类型</label>
                         <select name="link_type" id="cat-link-type" class="form-select">
                             <?php foreach ($linkTypes as $ltKey => $ltLabel): ?>
@@ -363,7 +363,7 @@ $formAction = ($action === 'edit')
                 if (!in_array($catRestrict, ['inherit', 'on', 'off'], true)) {
                     $catRestrict = 'inherit';
                 }
-                // 字段级可见性只对自定义模型内容生效；绑定系统内置模型的栏目隐藏该高级项（控件保留，避免保存丢值）
+ // 字段级可见性只对自定义模型内容生效；绑定系统内置模型的栏目隐藏该高级项（控件保留，避免保存丢值）
                 $catModelIsSystem = true;
                 foreach ($models as $mdlItem) {
                     if ((string)$mdlItem['name'] === $currentModel) {
@@ -387,7 +387,7 @@ $formAction = ($action === 'edit')
                         在栏目导航中显示（取消勾选后仍可通过直链访问，内容、搜索与标签调用不受影响）
                     </label>
                     <?php
-                    // P2：栏目访问范围改用统一可见性控件（audience / 角色 / 统一管控）
+ // 栏目访问范围改用统一可见性控件（audience / 角色 / 统一管控）
                     require_once __DIR__ . '/partial/visibility_box.php';
                     $catVisPolicy = \qbcms\Core\Visibility::fromRow($category, \qbcms\Core\Db\ModelSchema::CATEGORY_VISIBILITY_COLUMN);
                     if ($catVisPolicy === null) {
@@ -396,7 +396,7 @@ $formAction = ($action === 'edit')
                     ?>
                     <div id="cat-access-vis"<?php echo ($isEntryOnly || $linkActive || $carryType === 'channel') ? ' style="display:none;"' : ''; ?>>
                     <?php
-                    // 字段级高级项属于阅读范围，先收集为 HTML，再交给 visibility_box 插到生效预览上方
+ // 字段级高级项属于阅读范围，先收集为 HTML，再交给 visibility_box 插到生效预览上方
                     ob_start();
                     ?>
                     <details class="cat-adv" id="catAdv"<?php echo ($catModelIsSystem || $isEntryOnly || $linkActive) ? ' style="display:none;"' : ''; ?>>
@@ -424,7 +424,7 @@ $formAction = ($action === 'edit')
                     </div>
                 </div>
                 <?php
-                // 允许会员投稿属于操作权限，不是阅读范围；单独分组，避免被误读为访问控制。
+ // 允许会员投稿属于操作权限，不是阅读范围；单独分组，避免被误读为访问控制。
                 if (array_key_exists('member_post', $category)) {
                     $catMemberPost = (int)$category['member_post'] === 1;
                 } else {
@@ -476,7 +476,7 @@ $formAction = ($action === 'edit')
                 $currentDetail = (string)($category['article_template'] ?? '');
                 $listOptions   = isset($tplGroups['list']) ? $tplGroups['list'] : $allTemplates;
                 $detailOptions = isset($tplGroups['detail']) ? $tplGroups['detail'] : $allTemplates;
-                // 已失效的历史值仍然保留在下拉里并标注，避免保存时被静默清空
+ // 已失效的历史值仍然保留在下拉里并标注，避免保存时被静默清空
                 if ($currentList !== '' && !in_array($currentList, $listOptions, true)) {
                     $listOptions[] = $currentList;
                 }
@@ -512,7 +512,7 @@ $formAction = ($action === 'edit')
                 </div>
             </div>
             <div class="form-row" id="cat-tpl-page" style="<?php echo ($isPageModel && !$isPageBound && !$linkActive) ? '' : 'display:none;'; ?>">
-                <div class="form-group" style="flex: 1;">
+                <div class="form-group u-grow">
                     <label>单页模板</label>
                     <select name="page_template" class="form-select">
                         <option value="">-- 使用默认单页模板(about.html) --</option>
@@ -580,7 +580,7 @@ $formAction = ($action === 'edit')
                     </label>
                 </div>
             </div>
-            <div class="form-actions" style="text-align:left;padding:8px 0;">
+            <div class="form-actions">
                 <button type="submit" class="btn">迁移内容</button>
             </div>
         </form>
@@ -626,7 +626,7 @@ $formAction = ($action === 'edit')
 .info-box { background: #f0f7ff; border: 1px solid #d0e3ff; padding: 12px 16px; border-radius: 4px; font-size: 13px; color: var(--admin-text-secondary); margin-top: 12px; }
 .info-box code { background: #e8f0fe; padding: 1px 6px; border-radius: 3px; font-family: Consolas, monospace; color: var(--admin-primary); }
 
-.form-actions { text-align: center; padding: 20px 0; }
+
 .form-actions .btn { margin: 0 6px; }
 
 @media (max-width: 768px) { .form-row { flex-direction: column; gap: 0; } }
@@ -646,7 +646,7 @@ $formAction = ($action === 'edit')
     .thumb-preview { width: 100%; } 
 }
 
-/* ===== L1/L3：访问范围区块、预设与当前生效摘要 ===== */
+/* ===== /访问范围区块、预设与当前生效摘要 ===== */
 .cat-presets { margin-bottom: 14px; padding: 10px 12px; background: #f7f8fa; border: 1px dashed #dcdfe6; border-radius: 4px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .cat-presets-label { font-size: 13px; color: var(--admin-text-secondary); }
 .cat-presets-tip { font-size: 12px; color: var(--admin-text-muted); }
@@ -735,7 +735,7 @@ $formAction = ($action === 'edit')
 </script>
 
 <script>
-// ===== L1/L3：访问范围联动与新建预设 =====
+// ===== /访问范围联动与新建预设 =====
 (function () {
     var accessBox = document.getElementById('cat-access-vis');
     var advBox = document.getElementById('catAdv');
@@ -760,13 +760,13 @@ $formAction = ($action === 'edit')
         if (el) { el.value = value; }
     }
 
-    // 统一可见性控件使用 vis[roles][]；旧 member_roles[] 已不再渲染
+ // 统一可见性控件使用 vis[roles][]；旧 member_roles[] 已不渲染
     function clearVisRoles() {
         var els = document.querySelectorAll('input[name="vis[roles][]"]');
         for (var i = 0; i < els.length; i++) { els[i].checked = false; }
     }
 
-    // 允许会员投稿：非文章模型勾选时给出提醒（是否真正可用还取决于模型开关）
+ // 允许会员投稿：非文章模型勾选时给出提醒（是否真正可用还取决于模型开关）
     var postBox  = document.getElementById('cat-member-post');
     var postWarn = document.getElementById('catMemberPostWarn');
     function syncPost() {
@@ -777,15 +777,15 @@ $formAction = ($action === 'edit')
     if (postBox) { postBox.addEventListener('change', syncPost); }
     if (modelSel) { modelSel.addEventListener('change', syncPost); }
 
-    // 入口型模型（专题/留言/友链）：只承载一个固定页面，
-    // 链接设置（转向）、图片、SEO、关键词、描述、快速预设、访问范围与模板设置一律收起。
-    // 单页模型不在此列：单页需要「单页模板」与页面正文，且允许挂在父栏目下。
-    // 服务端已按「当前模型」渲染初始可见性；此处补前端联动，避免新建页先选文章、再切入口型时残留一堆无意义字段。
-    // 该集合是「入口型」的唯一判定源，供下方 syncPanel() 复用，避免两处各写一份导致漂移。
+ // 入口型模型（专题/留言/友链）：只承载一个固定页面，
+ // 链接设置（转向）、图片、SEO、关键词、描述、快速预设、访问范围与模板设置一律收起。
+ // 单页模型不在此列：单页需要「单页模板」与页面正文，且允许挂在父栏目下。
+ // 服务端已按「当前模型」渲染初始可见性；此处补前端联动，避免新建页先选文章、再切入口型时残留一堆无意义字段。
+ // 该集合是「入口型」的唯一判定源，供下方 syncPanel 复用，避免两处各写一份导致漂移。
     var ENTRY_MODELS = ['topic', 'guestbook', 'link'];
     window.CAT_ENTRY_MODELS = ENTRY_MODELS;
-    // 图片/SEO/关键词/描述不在此列：留言、友链这类「有自己的页面」的入口型栏目要保留，
-    // 由下方 syncPanel() 里的 hideContent 按「是否为跳转型」决定。
+ // 图片/SEO/关键词/描述不在此列：留言、友链这类「有自己的页面」的入口型栏目要保留，
+ // 由下方 syncPanel 里的 hideContent 按「是否为跳转型」决定。
     var ENTRY_BLOCKS = [
         'cat-link-group', 'cat-presets', 'cat-tpl-panel',
         'cat-access-vis', 'cat-member-post-group'
@@ -830,7 +830,7 @@ $formAction = ($action === 'edit')
         for (var k = 0; k < radios.length; k++) {
             if (radios[k].value === aud) { radios[k].checked = true; }
         }
-        // 新控件使用 vis[...]；预设先清掉旧角色勾选，避免切换后残留
+ // 新控件使用 vis[...]；预设先清掉旧角色勾选，避免切换后残留
         clearVisRoles();
         var lockBox = document.querySelector('input[name="vis[lock]"]');
         if (lockBox) { lockBox.checked = false; }
@@ -873,14 +873,14 @@ window.catInitPageEditor = function () {
 window.catInitPageEditor = function () {
     if (!window.KindEditor || typeof window.KindEditor.create !== 'function') { return; }
     if (window.__catPageEditor) { return; }
-    // 直接 create：本脚本位于编辑器脚本之后，KindEditor 已就绪；
-    // 不使用 KindEditor.ready（页面进入时其 ready 队列已触发完，回调不会再次执行）
+ // 直接 create：本脚本位于编辑器脚本之后，KindEditor 已就绪；
+ // 不使用 KindEditor.ready（页面进入时其 ready 队列已触发完，回调不会再次执行）
     window.__catPageEditor = window.KindEditor.create('#cat-page-content', {
         uploadJson: '<?php echo media_upload_url(); ?>',
         imageSizeLimit: '<?php echo \qbcms\Core\MediaPicker::clientImageSizeLimit(); ?>',
         fileManagerJson: '<?php echo media_browse_url(); ?>',
         allowFileManager: true,
-        // v1.11.0：正文区字号与 TinyMCE 对齐（原为浏览器默认，观感偏小）
+ // 正文区字号与 TinyMCE 对齐（原为浏览器默认，观感偏小）
         cssData: 'body{font-size:14px;line-height:1.7;}',
         width: '100%',
         height: '420px'
@@ -900,7 +900,7 @@ window.catInitPageEditor = function () {
     var infoTag = document.getElementById('cat-page-info-tag');
     var nameTag = document.getElementById('cat-page-name-tag');
 
-    // 别名自动生成：仅当别名为空或仍由系统自动生成时跟随栏目名称
+ // 别名自动生成：仅当别名为空或仍由系统自动生成时跟随栏目名称
     var aliasAuto = !!aliasInput && aliasInput.value.trim() === '';
     var aliasTimer = null;
     var lastNameAuto = '';
@@ -927,10 +927,10 @@ window.catInitPageEditor = function () {
     var postGroup = document.getElementById('cat-member-post-group');
     var postWarnBox = document.getElementById('catMemberPostWarn');
     var advBox = document.getElementById('catAdv');
-    // 记录初始显隐，切回非留言模型时原样恢复
+ // 记录初始显隐，切回非留言模型时原样恢复
     var presetDefault = presetBox ? presetBox.style.display : '';
-    // 使用空字符串作为非入口型默认值：不能从入口型初始隐藏状态继承 'none'，
-    // 否则切回文章/自定义模型后「会员功能」会一直不显示。
+ // 使用空字符串作为非入口型默认值：不能从入口型初始隐藏状态继承 'none'，
+ // 否则切回文章/自定义模型后「会员功能」会一直不显示。
     var postDefault = '';
     var advDefault = advBox ? advBox.style.display : '';
     var imageGroup = document.getElementById('cat-image-group');
@@ -987,27 +987,27 @@ window.catInitPageEditor = function () {
         if (bodyGroup) { bodyGroup.style.display = (isPage && !isPageBound && !isLinkActive) ? '' : 'none'; }
         if (infoTag) { infoTag.style.display = isPage ? '' : 'none'; }
         if (nameTag) { nameTag.style.display = isPage ? '' : 'none'; }
-        // 专题模型才显示「关联专题」
+ // 专题模型才显示「关联专题」
         if (topicGroup) { topicGroup.style.display = (modelSel.value === 'topic') ? '' : 'none'; }
 
-        // 留言/专题/友链：只留栏目名称等入口信息，隐藏重复的图片/SEO/描述/模板
+ // 留言/专题/友链：只留栏目名称等入口信息，隐藏重复的图片/SEO/描述/模板
         var isGuestbook = (modelSel.value === 'guestbook');
-        // 与上方 ENTRY_MODELS 同源判定（友链此前漏判，导致入口型栏目的链接设置/快速预设/访问范围/模板设置又被打回可见）
+ // 与上方 ENTRY_MODELS 同源判定（友链漏判，导致入口型栏目的链接设置/快速预设/访问范围/模板设置又被打回可见）
         var entryModels = window.CAT_ENTRY_MODELS || ['topic', 'guestbook', 'link'];
         var isEntryOnly = entryModels.indexOf(modelSel.value) !== -1;
-        // 入口型栏目自身已有目标，隐藏通用转向；切回内容型恢复
+ // 入口型栏目自身已有目标，隐藏通用转向；切回内容型恢复
         if (linkGroup) { linkGroup.style.display = (isEntryOnly || isPageBound) ? 'none' : ''; }
-        // 图片/SEO/描述：专题、留言、友链的页面外观统一在各自设置页维护，栏目里不再承担；
-        // 绑定已有单页、转向生效时同样隐藏。
+ // 图片/SEO/描述：专题、留言、友链的页面外观统一在各自设置页维护，栏目里不承担；
+ // 绑定已有单页、转向生效时同样隐藏。
         var hideContent = (isEntryOnly || isPageBound || isLinkActive);
         if (imageGroup) { imageGroup.style.display = hideContent ? 'none' : ''; }
         if (seoGroup) { seoGroup.style.display = hideContent ? 'none' : ''; }
         if (kwGroup) { kwGroup.style.display = hideContent ? 'none' : ''; }
         if (descGroup) { descGroup.style.display = hideContent ? 'none' : ''; }
-        // 模板设置：入口型一律收起（留言本、友链页的模板由内核固定）
+ // 模板设置：入口型一律收起（留言本、友链页的模板由内核固定）
         var hideTpl = (isEntryOnly || isPageBound || isLinkActive);
         if (tplPanel) { tplPanel.style.display = hideTpl ? 'none' : ''; }
-        // 专题/留言/友链：只显示当前模型对应的「当前生效模板 + 去设置」指引
+ // 专题/留言/友链：只显示当前模型对应的「当前生效模板 + 去设置」指引
         var entryTplWrap = document.getElementById('cat-entry-tpl-wrap');
         if (entryTplWrap) {
             entryTplWrap.style.display = isEntryOnly ? '' : 'none';
@@ -1016,7 +1016,7 @@ window.catInitPageEditor = function () {
                 entryTplItems[ti].style.display = entryTplItems[ti].getAttribute('data-model') === modelSel.value ? '' : 'none';
             }
         }
-        // 留言模型：这些访问控制项对留言本不生效，整组隐藏
+ // 留言模型：这些访问控制项对留言本不生效，整组隐藏
         if (presetBox) { presetBox.style.display = (isEntryOnly || isLinkActive) ? 'none' : presetDefault; }
         if (accessBox) { accessBox.style.display = (isEntryOnly || isLinkActive) ? 'none' : ''; }
         if (postGroup) { postGroup.style.display = (isEntryOnly || isLinkActive) ? 'none' : postDefault; }
@@ -1024,7 +1024,7 @@ window.catInitPageEditor = function () {
         var modelOpt = modelSel.options[modelSel.selectedIndex];
         var isSystemModel = !!(modelOpt && modelOpt.getAttribute('data-is-system') === '1');
         if (advBox) { advBox.style.display = (isEntryOnly || isLinkActive || isSystemModel) ? 'none' : advDefault; }
-        // 承载类型：入口型/转向/绑定单页不展示；频道型下栏目自身不承载内容，隐藏阅读/投稿开关与角色白名单
+ // 承载类型：入口型/转向/绑定单页不展示；频道型下栏目自身不承载内容，隐藏阅读/投稿开关与角色白名单
         var carryGroup = document.getElementById('cat-carry-type-group');
         if (carryGroup) { carryGroup.style.display = hideContent ? 'none' : ''; }
         var isChannel = false;
@@ -1037,12 +1037,12 @@ window.catInitPageEditor = function () {
         for (var ri = 0; ri < carryRadios.length; ri++) {
             carryRadios[ri].onchange = syncPanel;
         }
-        // 单页模型下模板设置只保留「单页模板」
+ // 单页模型下模板设置只保留「单页模板」
         if (tplNormal) { tplNormal.style.display = isPage ? 'none' : ''; }
         if (tplPage) { tplPage.style.display = (isPage && !isPageBound && !isLinkActive) ? '' : 'none'; }
         if (tplTipNormal) { tplTipNormal.style.display = isPage ? 'none' : ''; }
         if (tplTipPage) { tplTipPage.style.display = (isPage && !isPageBound && !isLinkActive) ? '' : 'none'; }
-        // 非文章模型去掉「如：新闻动态」的示例提示（与所选模型不符）
+ // 非文章模型去掉「如：新闻动态」的示例提示（与所选模型不符）
         if (nameInput) { nameInput.placeholder = (modelSel.value === 'article') ? '如：新闻动态' : ''; }
         if (!isPage || isPageBound || isLinkActive) { return; }
         if (!editorReady && typeof window.catInitPageEditor === 'function') {
@@ -1066,7 +1066,7 @@ window.catInitPageEditor = function () {
         });
     }
     if (aliasInput) {
-        // 用户手改别名后不再自动覆盖；清空则恢复自动生成
+ // 用户手改别名后不自动覆盖；清空则恢复自动生成
         aliasInput.addEventListener('input', function () {
             aliasAuto = aliasInput.value.trim() === '';
         });

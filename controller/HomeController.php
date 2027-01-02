@@ -9,7 +9,7 @@ use qbcms\Core\Controller;
 class HomeController extends Controller
 {
     public function index() {
-        // 获取导航栏目
+ // 获取导航栏目
         $catModel = $this->model('Category');
         $navCats = $catModel->getChildren(0);
 

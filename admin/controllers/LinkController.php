@@ -14,9 +14,9 @@ class LinkController extends Controller
         $this->checkAdminLogin();
     }
 
-    /**
-     * 链接列表（分页 + 分组筛选 + 关键词搜索）
-     */
+ /**
+ * 链接列表（分页 + 分组筛选 + 关键词搜索）
+ */
     public function index() {
         $linkModel = $this->model('Link');
         $groupModel = $this->model('LinkGroup');
@@ -50,9 +50,9 @@ class LinkController extends Controller
         ]);
     }
 
-    /**
-     * 添加/编辑链接表单
-     */
+ /**
+ * 添加/编辑链接表单
+ */
     public function create() {
         $this->form(0);
     }
@@ -77,9 +77,9 @@ class LinkController extends Controller
         ]);
     }
 
-    /**
-     * 保存链接（新增/编辑）
-     */
+ /**
+ * 保存链接（新增/编辑）
+ */
     public function save() {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(admin_url('Link'));
@@ -101,17 +101,17 @@ class LinkController extends Controller
 $linkModel = $this->model('Link');
         $linkModel->save($data, $id);
 
-        // 链接页（栏目别名 link）静态化开启时同步刷新，避免静态页停在旧内容
+ // 链接页（栏目别名 link）静态化开启时同步刷新，避免静态页停在旧内容
         $this->refreshLinkPage();
 
         redirect(admin_url('Link', 'index', ['saved' => 1]));
     }
 
-    /**
-     * 删除链接
-     */
+ /**
+ * 删除链接
+ */
     public function delete() {
-        // M1 修复：删除操作强制 POST，防止 CSRF 诱导
+ // 删除操作强制 POST，防止 CSRF 诱导
         if (PHP_SAPI !== 'cli' && $_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(admin_url('Link'));
         }
@@ -124,9 +124,9 @@ $linkModel->deleteById($id);
         redirect(admin_url('Link', 'index', ['deleted' => 1]));
     }
 
-    /**
-     * 批量操作（审核/禁用/删除）
-     */
+ /**
+ * 批量操作（审核/禁用/删除）
+ */
     public function batch() {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(admin_url('Link'));
@@ -159,18 +159,18 @@ case 'delete':
         redirect(admin_url('Link', 'index', ['saved' => 1]));
     }
 
-    /**
-     * 友情链接展示页静态刷新
-     *
-     * 展示页由「栏目别名 link」承载（模板 link/list.html）。链接新增/审核/删除/排序后，
-     * 若静态化开启，需要刷新该栏目，否则静态页会停在旧内容。
-     */
+ /**
+ * 友情链接展示页静态刷新
+ *
+ * 展示页由「栏目别名 link」承载（模板 link/list.html）。链接新增/审核/删除/排序后，
+ * 若静态化开启，需要刷新该栏目，否则静态页会停在旧内容。
+ */
     private function refreshLinkPage()
     {
         try {
             $cat = $this->model('Category')->find("model = 'link' AND status = 1");
             if (!$cat) {
-                // 兼容：v1.9.0 之前用户可能用文章模型建过别名 link 的栏目
+ // 兼容：之前用户可能用文章模型建过别名 link 的栏目
                 $cat = $this->model('Category')->find("alias = 'link' AND status = 1");
             }
             if ($cat && class_exists('\\qbcms\\Core\\StaticHtml')) {
@@ -180,21 +180,21 @@ case 'delete':
                 ], 'edit');
             }
         } catch (\Throwable $e) {
-            // 静态刷新失败不影响链接保存主流程
+ // 静态刷新失败不影响链接保存主流程
         }
     }
 
 /**
-     * 友情链接页模板候选（只列列表类，避免把详情模板选进展示页）
-     */
+ * 友情链接页模板候选（只列列表类，避免把详情模板选进展示页）
+ */
     private function getLinkTemplates() {
         $dir = TEMPLATE_PATH . '/' . site_config('template', DEFAULT_TEMPLATE);
         return \scan_list_templates($dir, ['link/list']);
     }
 
-    /**
-     * 友情链接页设置（/link/ 的封面图、SEO 与模板）
-     */
+ /**
+ * 友情链接页设置（/link/ 的封面图、SEO 与模板）
+ */
     public function settings() {
         if (!$this->hasPermission('link')) {
             $this->adminDisplay('no_permission', ['admin' => $this->getAdmin()]);
@@ -212,9 +212,9 @@ case 'delete':
         ]);
     }
 
-    /**
-     * 保存友情链接页设置
-     */
+ /**
+ * 保存友情链接页设置
+ */
     public function saveSettings() {
         if (!$this->hasPermission('link')) {
             $this->adminDisplay('no_permission', ['admin' => $this->getAdmin()]);
@@ -235,9 +235,9 @@ case 'delete':
         redirect(admin_url('Link', 'settings') . '&saved=1');
     }
 
-    /**
-     * 拖拽排序保存（AJAX）
-     */
+ /**
+ * 拖拽排序保存（AJAX）
+ */
     public function sort() {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             json_output(['success' => false, 'message' => '非法请求']);

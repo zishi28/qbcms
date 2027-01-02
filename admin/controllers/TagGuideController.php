@@ -6,9 +6,9 @@ use qbcms\Core\ModelRegistry;
 use qbcms\Core\View;
 
 /**
- * 模板标签手册控制器（L1）
+ * 模板标签手册控制器
  *
- * 元数据统一来自 View::getTagRegistry()：
+ * 元数据统一来自 View::getTagRegistry：
  * 内置标签在模板引擎注册后，手册自动同步，无需手工维护文档。
  */
 class TagGuideController extends Controller
@@ -18,9 +18,9 @@ class TagGuideController extends Controller
         $this->checkAdminLogin();
     }
 
-    /**
-     * 标签手册首页：搜索 + 分类展示
-     */
+ /**
+ * 标签手册首页：搜索 + 分类展示
+ */
     public function index() {
         $keyword = trim(input('keyword', '', 'get'));
         $category = trim(input('category', '', 'get'));
@@ -28,14 +28,14 @@ class TagGuideController extends Controller
 
         $rawRegistry = View::getTagRegistry();
 
-        // 将关联数组转为索引数组，并注入 'name' 键
+ // 将关联数组转为索引数组，并注入 'name' 键
         $registry = [];
         foreach ($rawRegistry as $tagName => $tag) {
             $tag['name'] = $tagName;
             $registry[] = $tag;
         }
 
-        // 分类列表（按注册顺序去重）
+ // 分类列表（按注册顺序去重）
         $categories = [];
         foreach ($registry as $tag) {
             $c = $tag['category'] ?? '其他';
@@ -44,7 +44,7 @@ class TagGuideController extends Controller
             }
         }
 
-        // model 维度列表（去重）
+ // model 维度列表（去重）
         $modelList = [];
         foreach ($registry as $tag) {
             $m = $tag['model'] ?? ($tag['category'] ?? '其他');
@@ -53,7 +53,7 @@ class TagGuideController extends Controller
             }
         }
 
-        // 搜索过滤
+ // 搜索过滤
         if ($keyword !== '' || $category !== '' || $model !== '') {
             $registry = array_filter($registry, function ($tag) use ($keyword, $category, $model) {
                 $tagCat = $tag['category'] ?? '其他';
@@ -68,7 +68,7 @@ class TagGuideController extends Controller
                     return true;
                 }
                 $haystack = $tag['name'] . ' ' . $tag['description'] . ' ' . $tagCat;
-                // 拼接参数名与示例，便于按参数名搜索
+ // 拼接参数名与示例，便于按参数名搜索
                 if (!empty($tag['params'])) {
                     foreach ($tag['params'] as $p) {
                         $haystack .= ' ' . $p['name'];
@@ -78,8 +78,8 @@ class TagGuideController extends Controller
             });
         }
 
-        // 自定义模型栏目的调用代码：按栏目给出可直接复制的 contentlist 代码
-        // （栏目为自定义模型时才有意义；内置模型走 arclist / catlist 等既有标签）
+ // 自定义模型栏目的调用代码：按栏目给出可直接复制的 contentlist 代码
+ // （栏目为自定义模型时才有意义；内置模型走 arclist / catlist 等既有标签）
         $columnTags = [];
         try {
             $modelRegistry = ModelRegistry::instance();
@@ -93,7 +93,7 @@ class TagGuideController extends Controller
                 if (!is_array($mDef) || !empty($mDef['is_system'])) {
                     continue;
                 }
-                // 模型已停用：前台 contentlist 输出为空，手册不给出用不了的代码
+ // 模型已停用：前台 contentlist 输出为空，手册不给出用不了的代码
                 if (isset($mDef['status']) && (int)$mDef['status'] !== 1) {
                     continue;
                 }
@@ -106,8 +106,8 @@ class TagGuideController extends Controller
                         break;
                     }
                 }
-                // 该栏目下已归属的内容条数：内容是否归属栏目由内容自身的「栏目」字段决定，
-                // 手册里同时给出条数，便于判断「按栏目取」会不会取到内容。
+ // 该栏目下已归属的内容条数：内容是否归属栏目由内容自身的「栏目」字段决定，
+ // 手册里同时给出条数，便于判断「按栏目取」会不会取到内容。
                 $contentCount = 0;
                 try {
                     $dynModel = \qbcms\Core\DynamicModel::of($mName, $modelRegistry);
@@ -134,9 +134,9 @@ class TagGuideController extends Controller
                     'model_title'   => $mTitle,
                     'visible'       => ((int)($col['is_visible'] ?? 1)) === 1,
                     'content_count' => $contentCount,
-                    // 只输出归属本栏目的内容
+ // 只输出归属本栏目的内容
                     'code_column'   => '{qbcms:contentlist name="' . $mName . '" cid="' . (int)$col['id'] . '" num="10"}' . $body,
-                    // 输出该模型全部已发布内容
+ // 输出该模型全部已发布内容
                     'code_model'    => '{qbcms:contentlist name="' . $mName . '" num="10"}' . $body,
                 ];
             }

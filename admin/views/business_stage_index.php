@@ -3,17 +3,17 @@
  * 办理环节列表视图
  *
  * 接收变量：
- * @var string $bizType     当前业务类型键
- * @var string $bizName     当前业务类型名称
- * @var array  $types       业务类型 biz_key => name
- * @var array  $typeEnabled biz_key => 启用环节数
+ * @var string $bizType 当前业务类型键
+ * @var string $bizName 当前业务类型名称
+ * @var array $types 业务类型 biz_key => name
+ * @var array $typeEnabled biz_key => 启用环节数
  * @var array|null $typeRow 当前业务类型记录（enabled 等）
- * @var array  $rows       当前类型的环节（含停用，按 seq）
- * @var array  $usedMap    环节 ID => 被业务使用条数
- * @var int    $usedTotal  当前类型被使用的环节记录总数
- * @var int    $bizCount   当前类型的业务条数
- * @var array  $copySources 可复制的源类型 biz_key => name
- * @var array  $admin
+ * @var array $rows 当前类型的环节（含停用，按 seq）
+ * @var array $usedMap 环节 ID => 被业务使用条数
+ * @var int $usedTotal 当前类型被使用的环节记录总数
+ * @var int $bizCount 当前类型的业务条数
+ * @var array $copySources 可复制的源类型 biz_key => name
+ * @var array $admin
  */
 $saved    = (int)input('saved', 0, 'get');
 $deleted  = (int)input('deleted', 0, 'get');
@@ -80,7 +80,7 @@ $typeOn = $typeRow && !empty($typeRow['enabled']);
         <?php if (!$typeOn): ?>
         <span class="badge badge-muted">该业务类型已停用，前台无入口</span>
         <?php endif; ?>
-        <span style="font-size:12px;color:var(--admin-text-muted);">共 <?php echo $total; ?> 个环节，其中启用 <?php echo $enabled; ?> 个</span>
+        <span class="u-fs-12 u-muted">共 <?php echo $total; ?> 个环节，其中启用 <?php echo $enabled; ?> 个</span>
     </form>
 </div>
 
@@ -124,15 +124,15 @@ $typeOn = $typeRow && !empty($typeRow['enabled']);
                 <tr>
                     <th style="width:56px;">顺序</th>
                     <th style="width:190px;">环节名称</th>
-                    <th style="width:140px;">环节键</th>
-                    <th style="width:80px;" title="该环节办理时是否要求上传材料">需材料</th>
-                    <th style="width:80px;" title="是否允许退回到上一环节">可退回</th>
-                    <th style="width:80px;" title="是否允许跳过本环节">可跳过</th>
+                    <th class="w-140">环节键</th>
+                    <th class="w-80" title="该环节办理时是否要求上传材料">需材料</th>
+                    <th class="w-80" title="是否允许退回到上一环节">可退回</th>
+                    <th class="w-80" title="是否允许跳过本环节">可跳过</th>
                     <th style="width:88px;" title="涉及收款的环节须先确认收款才能完成或跳过">收款门槛</th>
-                    <th style="width:80px;" title="进入本环节时给会员发站内信">进入通知</th>
-                    <th style="width:80px;" title="完成本环节时给会员发站内信">完成通知</th>
-                    <th style="width:110px;">使用情况</th>
-                    <th style="width:80px;">状态</th>
+                    <th class="w-80" title="进入本环节时给会员发站内信">进入通知</th>
+                    <th class="w-80" title="完成本环节时给会员发站内信">完成通知</th>
+                    <th class="w-110">使用情况</th>
+                    <th class="w-80">状态</th>
                     <th style="width:230px;">操作</th>
                 </tr>
             </thead>
@@ -159,7 +159,7 @@ $typeOn = $typeRow && !empty($typeRow['enabled']);
                         <?php if ($usedN > 0): ?>
                         <span class="badge badge-warn"><?php echo $usedN; ?> 条业务</span>
                         <?php else: ?>
-                        <span style="color:var(--admin-text-muted);font-size:12px;">未使用</span>
+                        <span class="u-muted u-fs-12">未使用</span>
                         <?php endif; ?>
                     </td>
                     <td>

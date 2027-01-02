@@ -6,14 +6,14 @@
  * 封面图 → SEO（标题/关键词/描述） → 页面模板
  *
  * 接收变量：
- * @var string $psTitle      页面标题，如「专题列表页设置」
- * @var string $psDesc       副标题说明
- * @var string $psAction     保存地址，如 admin_url('Topic', 'saveSettings')
- * @var string $psPrefix     settings 键前缀，如 topic_list（键为 topic_list_image / topic_list_seo_title ...）
- * @var array  $psValues     现有值 [image, seo_title, seo_keywords, seo_description, template]
- * @var array  $psTemplates  模板候选 [存值 => 显示名]（只含列表类模板）
- * @var string $psDefault    默认模板说明，如「topic_list.html」
- * @var string $psFrontUrl   前台展示页地址，如 topic_list_url()
+ * @var string $psTitle 页面标题，如「专题列表页设置」
+ * @var string $psDesc 副标题说明
+ * @var string $psAction 保存地址，如 admin_url('Topic', 'saveSettings')
+ * @var string $psPrefix settings 键前缀，如 topic_list（键为 topic_list_image / topic_list_seo_title ...）
+ * @var array $psValues 现有值 [image, seo_title, seo_keywords, seo_description, template]
+ * @var array $psTemplates 模板候选 [存值 => 显示名]（只含列表类模板）
+ * @var string $psDefault 默认模板说明，如「topic_list.html」
+ * @var string $psFrontUrl 前台展示页地址，如 topic_list_url
  */
 
 require_once __DIR__ . '/media.php';
@@ -143,8 +143,8 @@ $psPreviewId = $psPrefix . '-thumb-preview';
         </div>
     </div>
 
-    <div class="form-group" style="text-align:center; margin-top:20px;">
-        <button type="submit" class="btn btn-primary" style="padding:10px 40px; font-size:15px;">保存设置</button>
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">保存设置</button>
     </div>
 </form>
 

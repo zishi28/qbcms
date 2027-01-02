@@ -24,7 +24,7 @@ function e($string) {
 
 /**
  * 管理员显示名统一由 app/Core/Helper/Admin.php 定义（全站唯一口径）。
- * 此处不再重复定义，避免与 v1.7.2 起的 Admin.php 出现函数重复声明。
+ * 此处不重复定义，避免与 Admin.php 出现函数重复声明。
  */
 
 function strip_template_tags($string) {
@@ -32,10 +32,6 @@ function strip_template_tags($string) {
     $string = preg_replace('/\{\/(qbcms:\w+|if|foreach)\}/', '', $string);
     $string = preg_replace('/\[field:\w+\]/', '', $string);
     return $string;
-}
-
-function snake_case($string) {
-    return strtolower(preg_replace('/(?<!^)[A-Z]/', '_$0', $string));
 }
 
 function scan_template_files($dir) {
@@ -68,8 +64,8 @@ function scan_template_files($dir) {
  * 功能页面（专题列表 / 标签云 / 友链 / 留言本）只需要列表类模板，
  * 若把详情模板也列进下拉，用户可能选到 tab_list 之类不匹配的文件导致版式错乱。
  *
- * @param string $dir         主题目录
- * @param array  $allowBases  额外允许的模板基名（如 guestbook、link/list），不含 list 字样的特例在此声明
+ * @param string $dir 主题目录
+ * @param array $allowBases 额外允许的模板基名（如 guestbook、link/list），不含 list 字样的特例在此声明
  * @return array [存值 => 显示名]
  */
 function scan_list_templates($dir, array $allowBases = []) {
@@ -105,7 +101,7 @@ if (!function_exists('pinyin_initials')) {
         if (!is_string($gb) || $gb === '') {
             return '';
         }
-        // 各声母在 GB2312 中的起始编码（按编码升序排列）
+ // 各声母在 GB2312 中的起始编码（按编码升序排列）
         $bounds = [
             'a' => 0xB0A1, 'b' => 0xB0C5, 'c' => 0xB2C1, 'd' => 0xB4EE, 'e' => 0xB6EA,
             'f' => 0xB7A2, 'g' => 0xB8C1, 'h' => 0xB9FE, 'j' => 0xBBF7, 'k' => 0xBFA6,

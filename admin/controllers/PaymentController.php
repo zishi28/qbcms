@@ -13,11 +13,11 @@ use model\BusinessModel;
  * 支付订单（真实网关版后台）
  *
  * 定位：集中查看所有「先付费」订单，并对已支付订单发起真实退款、主动查询支付/退款结果。
- *   - 列表：订单号、业务、会员、金额、渠道、支付状态、退款状态、渠道单号；
- *   - 在线退款：先置「退款中」再调渠道退款接口，成功即落「已退款」并取消业务、释放名额；
- *   - 手动登记：渠道不可用或线下退款时使用，直接置已退款（留说明）；
- *   - 查询：调渠道查询订单状态，成功则补记账（回调丢失时的兜底）；
- *   - 关闭：关闭渠道订单并把本地订单置为已取消，业务取消。
+ * - 列表：订单号、业务、会员、金额、渠道、支付状态、退款状态、渠道单号；
+ * - 在线退款：先置「退款中」再调渠道退款接口，成功即落「已退款」并取消业务、释放名额；
+ * - 手动登记：渠道不可用或线下退款时使用，直接置已退款（留说明）；
+ * - 查询：调渠道查询订单状态，成功则补记账（回调丢失时的兜底）；
+ * - 关闭：关闭渠道订单并把本地订单置为已取消，业务取消。
  *
  * 权限键：payment
  */
@@ -40,7 +40,7 @@ class PaymentController extends Controller
         try {
             BusinessSchema::ensure(new \qbcms\Core\Db\DDL());
         } catch (\Throwable $e) {
-            // 建表失败时列表退化为空，不阻断页面
+ // 建表失败时列表退化为空，不阻断页面
         }
     }
 
@@ -58,9 +58,9 @@ class PaymentController extends Controller
         return $this->db->table(BusinessSchema::TABLE_PAYMENT_ORDER);
     }
 
-    /**
-     * 列表
-     */
+ /**
+ * 列表
+ */
     public function index()
     {
         if (!$this->requirePerm()) {
@@ -131,7 +131,7 @@ class PaymentController extends Controller
             $memberMap = [];
         }
 
-        // 汇总（单位：分）
+ // 汇总（单位：分）
         $totals = ['pending' => 0, 'paid' => 0, 'refunded' => 0, 'count' => 0, 'refund_pending' => 0];
         try {
             foreach ($this->db->fetchAll('SELECT status, COUNT(*) AS c, SUM(amount) AS s FROM ' . $this->table() . ' GROUP BY status') as $g) {
@@ -152,7 +152,7 @@ class PaymentController extends Controller
             );
             $totals['refund_pending'] = $rp ? (int)$rp['c'] : 0;
         } catch (\Throwable $e) {
-            // 汇总失败不影响列表
+ // 汇总失败不影响列表
         }
 
         $bizMap = [];
@@ -182,9 +182,9 @@ class PaymentController extends Controller
         ]);
     }
 
-    /**
-     * 在线退款（POST）：调渠道退款接口
-     */
+ /**
+ * 在线退款（POST）：调渠道退款接口
+ */
     public function refundOnline()
     {
         if (!$this->requirePerm()) {
@@ -244,7 +244,7 @@ class PaymentController extends Controller
         }
         if (in_array($channelStatus, ['SUCCESS', 'REFUNDED', 'FINISHED', 'PROCESSING'], true)) {
             if ($channelStatus === 'PROCESSING') {
-                // 渠道受理但未出结果：保持「退款中」，等回调或人工查询
+ // 渠道受理但未出结果：保持「退款中」，等回调或人工查询
                 $this->back('渠道已受理退款，结果待确认；稍后用「退款查询」同步', false);
                 return;
             }
@@ -260,9 +260,9 @@ class PaymentController extends Controller
         $this->back('渠道退款未成功，状态：' . $channelStatus);
     }
 
-    /**
-     * 手动登记退款（POST）：渠道不可用或线下退款时使用
-     */
+ /**
+ * 手动登记退款（POST）：渠道不可用或线下退款时使用
+ */
     public function refund()
     {
         if (!$this->requirePerm()) {
@@ -295,7 +295,7 @@ class PaymentController extends Controller
             $this->back(isset($map[$reason]) ? $map[$reason] : $reason);
             return;
         }
-        // 退款后把业务置为「已取消」：名额释放，会员可重新投递
+ // 退款后把业务置为「已取消」：名额释放，会员可重新投递
         $bizId = (int)$order['business_id'];
         if ($bizId > 0) {
             $bizModel = new BusinessModel();
@@ -308,9 +308,9 @@ class PaymentController extends Controller
         redirect(admin_url('Payment') . '&refunded=1' . $already);
     }
 
-    /**
-     * 主动查询支付结果（POST）：回调丢失时的兜底
-     */
+ /**
+ * 主动查询支付结果（POST）：回调丢失时的兜底
+ */
     public function query()
     {
         if (!$this->requirePerm()) {
@@ -359,7 +359,7 @@ class PaymentController extends Controller
             redirect(admin_url('Payment') . '&synced=1&state=SUCCESS');
             return;
         }
-        // 渠道已关单：本地仍待支付时同步取消，避免一直挂在「待支付」并占着统计
+ // 渠道已关单：本地仍待支付时同步取消，避免一直挂在「待支付」并占着统计
         if ((string)$r['status'] === 'CLOSED' && (int)$order['status'] === BusinessSchema::PAYMENT_PENDING) {
             $payModel->cancel((string)$order['order_no'], '渠道订单已关闭（主动查询同步）');
             $this->cancelUnpaidBiz($order, '支付超时/渠道关单，业务取消');
@@ -369,9 +369,9 @@ class PaymentController extends Controller
         redirect(admin_url('Payment') . '&synced=1&state=' . urlencode((string)$r['status']));
     }
 
-    /**
-     * 驳回会员退款申请（POST）：记录原因并通知会员，订单回到「未退款」
-     */
+ /**
+ * 驳回会员退款申请（POST）：记录原因并通知会员，订单回到「未退款」
+ */
     public function refundReject()
     {
         if (!$this->requirePerm()) {
@@ -410,9 +410,9 @@ class PaymentController extends Controller
         redirect(admin_url('Payment') . '&rejected=1');
     }
 
-    /**
-     * 查询退款结果（POST）：退款中/退款失败时同步渠道状态
-     */
+ /**
+ * 查询退款结果（POST）：退款中/退款失败时同步渠道状态
+ */
     public function refundQuery()
     {
         if (!$this->requirePerm()) {
@@ -465,9 +465,9 @@ class PaymentController extends Controller
         $this->back('渠道退款处理中，状态：' . (string)$r['raw_status'], false);
     }
 
-    /**
-     * 关闭未支付订单（POST）：关闭渠道订单 + 本地取消 + 业务取消
-     */
+ /**
+ * 关闭未支付订单（POST）：关闭渠道订单 + 本地取消 + 业务取消
+ */
     public function close()
     {
         if (!$this->requirePerm()) {
@@ -490,7 +490,7 @@ class PaymentController extends Controller
         }
         $channel = (string)$order['pay_method'];
         if (isset(PaymentModel::METHODS[$channel]) && isset(PaymentModel::enabledMethods()[$channel])) {
-            // 关闭渠道订单失败不阻断本地关单（渠道可能已过期）
+ // 关闭渠道订单失败不阻断本地关单（渠道可能已过期）
             PaymentClient::close($channel, $order);
         }
         $res = $payModel->cancel((string)$order['order_no'], '管理员关闭未支付订单');
@@ -509,9 +509,9 @@ class PaymentController extends Controller
         redirect(admin_url('Payment') . '&closed=1');
     }
 
-    /**
-     * 渠道关单/本地取消后，把仍处于「待支付」的业务一并取消
-     */
+ /**
+ * 渠道关单/本地取消后，把仍处于「待支付」的业务一并取消
+ */
     private function cancelUnpaidBiz(array $order, $note = '')
     {
         $bizId = (int)$order['business_id'];
@@ -530,18 +530,18 @@ class PaymentController extends Controller
         return strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET')) === 'POST';
     }
 
-    /**
-     * 回到列表并带错误信息（$error=false 表示这是提示而非失败）
-     */
+ /**
+ * 回到列表并带错误信息（$error=false 表示这是提示而非失败）
+ */
     private function back($message, $error = true)
     {
         $key = $error ? 'error' : 'notice';
         redirect(admin_url('Payment') . '&' . $key . '=' . urlencode((string)$message));
     }
 
-    /**
-     * 当前管理员 ID
-     */
+ /**
+ * 当前管理员 ID
+ */
     private function adminId()
     {
         $admin = $this->getAdmin();

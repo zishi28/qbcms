@@ -2,10 +2,10 @@
 /**
  * 表单管理列表
  *
- * @var array $list    表单清单
+ * @var array $list 表单清单
  * @var array $missing 尚未建表单的业务类型（biz_key => 记录）
- * @var array $seed    播种报告
- * @var array $admin   管理员信息
+ * @var array $seed 播种报告
+ * @var array $admin 管理员信息
  */
 $saved    = (int)input('saved', 0, 'get');
 $deleted  = (int)input('deleted', 0, 'get');
@@ -47,12 +47,12 @@ $created  = isset($seed['created']) && is_array($seed['created']) ? $seed['creat
         <table class="data-table">
             <thead>
                 <tr>
-                    <th style="width:150px;">表单名称</th>
-                    <th style="width:130px;">业务标识</th>
-                    <th style="width:180px;">绑定业务类型</th>
-                    <th style="width:80px;">字段数</th>
-                    <th style="width:80px;">业务量</th>
-                    <th style="width:150px;">更新时间</th>
+                    <th class="w-150">表单名称</th>
+                    <th class="w-130">业务标识</th>
+                    <th class="w-180">绑定业务类型</th>
+                    <th class="w-80">字段数</th>
+                    <th class="w-80">业务量</th>
+                    <th class="w-150">更新时间</th>
                     <th style="width:220px;">操作</th>
                 </tr>
             </thead>
@@ -100,18 +100,18 @@ $created  = isset($seed['created']) && is_array($seed['created']) ? $seed['creat
         <table class="data-table">
             <thead>
                 <tr>
-                    <th style="width:160px;">业务标识</th>
-                    <th style="width:200px;">业务名称</th>
+                    <th class="w-160">业务标识</th>
+                    <th class="w-200">业务名称</th>
                     <th>说明</th>
-                    <th style="width:160px;">操作</th>
+                    <th class="w-160">操作</th>
                 </tr>
             </thead>
             <tbody>
                 <?php foreach ($missing as $k => $t): ?>
                 <tr>
-                    <td><code style="font-size:12px;"><?php echo e($k); ?></code></td>
+                    <td><code class="u-fs-12"><?php echo e($k); ?></code></td>
                     <td><?php echo e($t['name']); ?></td>
-                    <td style="color:var(--admin-text-muted);font-size:13px;">未配置表单时，前台无法提交，后台下拉也不会出现。</td>
+                    <td class="u-muted u-fs-13">未配置表单时，前台无法提交，后台下拉也不会出现。</td>
                     <td><a href="<?php echo admin_url('BusinessForm', 'form', ['biz_type' => $k]); ?>" class="btn-mini">建表单</a></td>
                 </tr>
                 <?php endforeach; ?>

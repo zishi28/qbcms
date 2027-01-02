@@ -11,18 +11,18 @@ class GuestbookModel extends Model
 {
     protected $table = 'guestbook';
 
-    /**
-     * 前台留言列表（仅显示已审核，过滤私密留言）
-     * @param int $page 当前页
-     * @param int $pageSize 每页条数
-     * @param int $memberId 当前会员ID（0=游客），用于显示其自己的私密留言
-     * @return array [list, total, totalPages, page]
-     */
+ /**
+ * 前台留言列表（仅显示已审核，过滤私密留言）
+ * @param int $page 当前页
+ * @param int $pageSize 每页条数
+ * @param int $memberId 当前会员ID（0=游客），用于显示其自己的私密留言
+ * @return array [list, total, totalPages, page]
+ */
     public function getList($page = 1, $pageSize = 10, $memberId = 0, $categoryId = 0) {
         $where = 'g.status = 1';
         $params = [];
 
-        // 私密留言过滤：游客只显示公开的；会员显示公开+自己的私密
+ // 私密留言过滤：游客只显示公开的；会员显示公开+自己的私密
         if ($memberId > 0) {
             $where .= ' AND (is_private = 0 OR (is_private = 1 AND member_id = ?))';
             $params[] = $memberId;
@@ -30,7 +30,7 @@ class GuestbookModel extends Model
             $where .= ' AND is_private = 0';
         }
 
-        // 按分类筛选
+ // 按分类筛选
         if ($categoryId > 0) {
             $where .= ' AND g.category_id = ?';
             $params[] = $categoryId;
@@ -66,24 +66,24 @@ class GuestbookModel extends Model
         ];
     }
 
-    /**
-     * 添加留言
-     * @param array $data [name, email, phone, content, ip, is_private]
-     * @return int 新插入的 ID
-     */
+ /**
+ * 添加留言
+ * @param array $data [name, email, phone, content, ip, is_private]
+ * @return int 新插入的 ID
+ */
     public function add($data) {
         $data['create_time'] = time();
-        // 根据后台设置决定是否需审核
+ // 根据后台设置决定是否需审核
         $audit = site_config('guestbook_audit', '1');
         $data['status'] = ($audit === '1' || $audit === 1) ? 0 : 1;
         return $this->insert($data);
     }
 
-    /**
-     * L3 修复：统计某 IP 当日已提交的留言数（防脚本批量刷留言）
-     * @param string $ip 客户端 IP
-     * @return int
-     */
+ /**
+ * 统计某 IP 当日已提交的留言数（防脚本批量刷留言）
+ * @param string $ip 客户端 IP
+ * @return int
+ */
     public function todayCountByIp($ip) {
         $table = $this->getTable();
         $dayStart = strtotime(date('Y-m-d 00:00:00'));
@@ -93,15 +93,15 @@ class GuestbookModel extends Model
         );
     }
 
-    /**
-     * 后台留言列表（支持筛选）
-     * @param int $page 当前页
-     * @param int $pageSize 每页条数
-     * @param int $catId 类别筛选 (0=全部)
-     * @param string $replyStatus 回复状态筛选 (all|replied|unreplied)
-     * @param int $status 审核状态筛选 (-1=全部, 0=待审核, 1=已通过)
-     * @return array [list, total, totalPages, page]
-     */
+ /**
+ * 后台留言列表（支持筛选）
+ * @param int $page 当前页
+ * @param int $pageSize 每页条数
+ * @param int $catId 类别筛选 (0=全部)
+ * @param string $replyStatus 回复状态筛选 (all|replied|unreplied)
+ * @param int $status 审核状态筛选 (-1=全部, 0=待审核, 1=已通过)
+ * @return array [list, total, totalPages, page]
+ */
     public function getAdminList($page = 1, $pageSize = 15, $catId = 0, $replyStatus = '', $status = -1) {
         $table = $this->db->table('guestbook');
         $memTable = $this->db->table('members');
@@ -150,31 +150,31 @@ class GuestbookModel extends Model
         ];
     }
 
-    // ==================== 留言类别管理 ====================
+ // ==================== 留言类别管理 ====================
 
-    /**
-     * 获取所有留言类别（按排序值升序）
-     * @return array
-     */
+ /**
+ * 获取所有留言类别（按排序值升序）
+ * @return array
+ */
     public function getCategoryList() {
         $table = $this->db->table('guestbook_category');
         return $this->db->fetchAll("SELECT * FROM {$table} ORDER BY sort_order ASC, id ASC");
     }
 
-    /**
-     * 获取启用的留言类别列表
-     * @return array
-     */
+ /**
+ * 获取启用的留言类别列表
+ * @return array
+ */
     public function getActiveCategories() {
         $table = $this->db->table('guestbook_category');
         return $this->db->fetchAll("SELECT * FROM {$table} WHERE status = 1 ORDER BY sort_order ASC, id ASC");
     }
 
-    /**
-     * 读取单个类别（含会员开关）
-     * @param int $id
-     * @return array|null
-     */
+ /**
+ * 读取单个类别（含会员开关）
+ * @param int $id
+ * @return array|null
+ */
     public function findCategory($id) {
         $id = (int)$id;
         if ($id <= 0) {
@@ -185,11 +185,11 @@ class GuestbookModel extends Model
         return is_array($row) ? $row : null;
     }
 
-    /**
-     * 检测留言分类表字段是否存在（兼容旧版本数据库未升级的场景）
-     * @param string $name
-     * @return bool
-     */
+ /**
+ * 检测留言分类表字段是否存在（兼容既有版本数据库未升级的场景）
+ * @param string $name
+ * @return bool
+ */
     private function hasCategoryColumn($name) {
         if (!preg_match('/^[a-zA-Z0-9_]+$/', $name)) {
             return false;
@@ -202,62 +202,62 @@ class GuestbookModel extends Model
         }
     }
 
-    /**
-     * 添加类别
-     * @param array $data
-     * @return int
-     */
+ /**
+ * 添加类别
+ * @param array $data
+ * @return int
+ */
     public function addCategory($data) {
         $insert = [
             'name'        => trim($data['name'] ?? ''),
             'sort_order'  => (int)($data['sort_order'] ?? 0),
             'status'      => isset($data['status']) ? (int)$data['status'] : 1,
         ];
-        // 会员开关：旧库缺列时静默跳过，由结构自愈补齐后再生效
+ // 会员开关：旧库缺列时静默跳过，由结构自愈补齐后再生效
         if ($this->hasCategoryColumn('member_only')) {
             $insert['member_only'] = !empty($data['member_only']) ? 1 : 0;
         }
         return $this->db->insert('guestbook_category', $insert);
     }
 
-    /**
-     * 更新类别
-     * @param int $id
-     * @param array $data
-     * @return bool
-     */
+ /**
+ * 更新类别
+ * @param int $id
+ * @param array $data
+ * @return bool
+ */
     public function updateCategory($id, $data) {
         $update = [
             'name'        => trim($data['name'] ?? ''),
             'sort_order'  => (int)($data['sort_order'] ?? 0),
             'status'      => isset($data['status']) ? (int)$data['status'] : 1,
         ];
-        // 会员开关：旧库缺列时静默跳过，由结构自愈补齐后再生效
+ // 会员开关：旧库缺列时静默跳过，由结构自愈补齐后再生效
         if ($this->hasCategoryColumn('member_only')) {
             $update['member_only'] = !empty($data['member_only']) ? 1 : 0;
         }
         return $this->db->update('guestbook_category', $update, 'id = ?', [(int)$id]);
     }
 
-    /**
-     * 删除类别（关联留言设为 category_id=0）
-     * @param int $id
-     * @return bool
-     */
+ /**
+ * 删除类别（关联留言设为 category_id=0）
+ * @param int $id
+ * @return bool
+ */
     public function deleteCategory($id) {
         $id = (int)$id;
         $catTable = $this->db->table('guestbook_category');
         $gbTable  = $this->db->table('guestbook');
 
-        // 将关联留言归为未分类
+ // 将关联留言归为未分类
         $this->db->query("UPDATE {$gbTable} SET category_id = 0 WHERE category_id = :cid", [':cid' => $id]);
-        // 删除类别
+ // 删除类别
         return $this->db->query("DELETE FROM {$catTable} WHERE id = :id", [':id' => $id]);
     }
 
-    /**
-     * 留言板页面级设置键名
-     */
+ /**
+ * 留言板页面级设置键名
+ */
     private static $settingKeys = [
         'guestbook_seo_title',
         'guestbook_seo_keywords',
@@ -266,10 +266,10 @@ class GuestbookModel extends Model
         'guestbook_template',
     ];
 
-    /**
-     * 获取留言板页面级设置
-     * @return array [key => value]
-     */
+ /**
+ * 获取留言板页面级设置
+ * @return array [key => value]
+ */
     public function getSettings() {
         $result = [];
         foreach (self::$settingKeys as $key) {
@@ -278,14 +278,14 @@ class GuestbookModel extends Model
         return $result;
     }
 
-    /**
-     * 保存留言板页面级设置
-     * @param array $data [key => value]
-     */
+ /**
+ * 保存留言板页面级设置
+ * @param array $data [key => value]
+ */
     public function saveSettings($data) {
         foreach (self::$settingKeys as $key) {
-            // 未出现在入参里的键保持原值：留言板 SEO/封面图已改由「栏目」维护，
-            // 设置页只提交模板时，不应把已有值写成空串。
+ // 未出现在入参里的键保持原值：留言板 SEO/封面图已改由「栏目」维护，
+ // 设置页只提交模板时，不应把已有值写成空串。
             if (!array_key_exists($key, $data)) {
                 continue;
             }
@@ -300,7 +300,7 @@ class GuestbookModel extends Model
                 $this->db->insert('settings', ['name' => $key, 'value' => $value]);
             }
         }
-        // 清除 site_config() 静态缓存
+ // 清除 site_config 静态缓存
         clear_site_config();
     }
 }

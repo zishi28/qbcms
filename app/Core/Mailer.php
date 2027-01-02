@@ -4,7 +4,7 @@ namespace qbcms\Core;
 /**
  * 轻量级 SMTP 邮件发送类
  * 支持 AUTH LOGIN 认证、TLS/SSL、HTML/纯文本
- * 配置从 site_config() 自动读取
+ * 配置从 site_config 自动读取
  */
 class Mailer
 {
@@ -18,9 +18,9 @@ class Mailer
     private $timeout = 10;
     private $debug = false;
 
-    /**
-     * 从网站设置构造实例
-     */
+ /**
+ * 从网站设置构造实例
+ */
     public static function fromSettings()
     {
         $settings = site_config();
@@ -35,15 +35,15 @@ class Mailer
         return $m;
     }
 
-    /**
-     * M1 修复：解析 SMTP 密码
-     *
-     * 库中可能是加密存储的密文（SecretBox），也可能是升级前的历史明文；
-     * 密文但站点密钥缺失/损坏时返回空串（宁可发信失败也不要发出错误凭据）。
-     *
-     * @param string $stored 库中存储值
-     * @return string 明文密码
-     */
+ /**
+ * 解析 SMTP 密码
+ *
+ * 库中可能是加密存储的密文（SecretBox），也可能是升级前的历史明文；
+ * 密文但站点密钥缺失/损坏时返回空串（宁可发信失败也不要发出错误凭据）。
+ *
+ * @param string $stored 库中存储值
+ * @return string 明文密码
+ */
     private static function resolvePassword($stored)
     {
         if ($stored === '') {
@@ -59,14 +59,14 @@ class Mailer
         }
     }
 
-    /**
-     * 发送邮件
-     * @param string|array $to      收件人邮箱（或多个 ['a@b.com','c@d.com']）
-     * @param string       $subject 主题
-     * @param string       $body    正文（支持 HTML）
-     * @param bool         $isHtml  是否为 HTML 邮件
-     * @return bool
-     */
+ /**
+ * 发送邮件
+ * @param string|array $to 收件人邮箱（或多个 ['a@b.com','c@d.com']）
+ * @param string $subject 主题
+ * @param string $body 正文（支持 HTML）
+ * @param bool $isHtml 是否为 HTML 邮件
+ * @return bool
+ */
     public function send($to, $subject, $body, $isHtml = true)
     {
         if (!$this->isConfigured()) {
@@ -77,7 +77,7 @@ class Mailer
             $to = implode(',', $to);
         }
 
-        // 优先使用内置 mail()（当未配置 SMTP 或主机为 mail() 时）
+ // 优先使用内置 mail（当未配置 SMTP 或主机为 mail 时）
         if ($this->host === 'mail()' || empty($this->host)) {
             return $this->sendMail($to, $subject, $body, $isHtml);
         }
@@ -85,9 +85,9 @@ class Mailer
         return $this->sendSmtp($to, $subject, $body, $isHtml);
     }
 
-    /**
-     * 使用 PHP mail() 发送
-     */
+ /**
+ * 使用 PHP mail 发送
+ */
     private function sendMail($to, $subject, $body, $isHtml)
     {
         $headers = "From: {$this->fromName} <{$this->fromEmail}>\r\n";
@@ -102,22 +102,22 @@ class Mailer
         return mail($to, $subject, $body, $headers);
     }
 
-    /**
-     * 使用 SMTP 协议发送
-     */
+ /**
+ * 使用 SMTP 协议发送
+ */
     private function sendSmtp($to, $subject, $body, $isHtml)
     {
         $host = $this->host;
         $port = $this->port;
         $timeout = $this->timeout;
 
-        // 端口与加密兼容性修正：465 端口为 SMTPS，应直接使用 ssl 而非 STARTTLS(tls)
+ // 端口与加密兼容性修正：465 端口为 SMTPS，应直接使用 ssl 而非 STARTTLS(tls)
         $secure = $this->secure;
         if ($secure === 'tls' && $port == 465) {
             $secure = 'ssl';
         }
 
-        // 处理 ssl:// 前缀
+ // 处理 ssl:// 前缀
         if ($secure === 'ssl') {
             $host = 'ssl://' . $host;
         }
@@ -129,14 +129,14 @@ class Mailer
 
         stream_set_timeout($fp, $timeout);
 
-        // 读取响应
+ // 读取响应
         $this->readResponse($fp);
 
-        // EHLO
+ // EHLO
         $this->sendCommand($fp, "EHLO qbcms");
         $resp = $this->readResponse($fp);
 
-        // STARTTLS
+ // STARTTLS
         if ($secure === 'tls') {
             $this->sendCommand($fp, "STARTTLS");
             $this->readResponse($fp);
@@ -149,7 +149,7 @@ class Mailer
             $this->readResponse($fp);
         }
 
-        // AUTH LOGIN
+ // AUTH LOGIN
         $this->sendCommand($fp, "AUTH LOGIN");
         $this->readResponse($fp);
         $this->sendCommand($fp, base64_encode($this->username));
@@ -161,12 +161,12 @@ class Mailer
             return false;
         }
 
-        // MAIL FROM
+ // MAIL FROM
         $from = $this->fromEmail ?: $this->username;
         $this->sendCommand($fp, "MAIL FROM:<{$from}>");
         $this->readResponse($fp);
 
-        // RCPT TO
+ // RCPT TO
         $recipients = explode(',', $to);
         foreach ($recipients as $recipient) {
             $recipient = trim($recipient);
@@ -176,11 +176,11 @@ class Mailer
             }
         }
 
-        // DATA
+ // DATA
         $this->sendCommand($fp, "DATA");
         $this->readResponse($fp);
 
-        // 构建邮件内容
+ // 构建邮件内容
         $boundary = 'qbcms_' . md5(time() . rand());
         $date = date('r');
         $messageId = '<' . md5(uniqid()) . '@qbcms>';
@@ -214,16 +214,16 @@ class Mailer
         fputs($fp, $data);
         $resp = $this->readResponse($fp);
 
-        // QUIT
+ // QUIT
         $this->sendCommand($fp, "QUIT");
         fclose($fp);
 
         return strpos($resp, '250') === 0;
     }
 
-    /**
-     * 发送命令
-     */
+ /**
+ * 发送命令
+ */
     private function sendCommand($fp, $cmd)
     {
         fputs($fp, $cmd . "\r\n");
@@ -232,9 +232,9 @@ class Mailer
         }
     }
 
-    /**
-     * 读取 SMTP 响应
-     */
+ /**
+ * 读取 SMTP 响应
+ */
     private function readResponse($fp)
     {
         $response = '';
@@ -251,21 +251,21 @@ class Mailer
         return $response;
     }
 
-    /**
-     * 检查 SMTP 是否已配置
-     */
+ /**
+ * 检查 SMTP 是否已配置
+ */
     public function isConfigured()
     {
         return !empty($this->host) && !empty($this->username);
     }
 
-    /**
-     * 从模板表读取邮件模板并发送（场景通知用）
-     * @param string $code      模板 code（qbcms_email_templates.code）
-     * @param string|array $to  收件人邮箱
-     * @param array $replaceMap 占位符替换映射（如 ['{username}' => '...']）
-     * @return bool 是否成功（未配置 SMTP 或模板缺失时返回 false，不抛异常）
-     */
+ /**
+ * 从模板表读取邮件模板并发送（场景通知用）
+ * @param string $code 模板 code（qbcms_email_templates.code）
+ * @param string|array $to 收件人邮箱
+ * @param array $replaceMap 占位符替换映射（如 ['{username}' => '...']）
+ * @return bool 是否成功（未配置 SMTP 或模板缺失时返回 false，不抛异常）
+ */
     public static function sendTemplate($code, $to, array $replaceMap = [])
     {
         try {
@@ -292,9 +292,9 @@ class Mailer
         }
     }
 
-    /**
-     * 设置调试模式
-     */
+ /**
+ * 设置调试模式
+ */
     public function setDebug($debug)
     {
         $this->debug = (bool)$debug;

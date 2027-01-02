@@ -3,7 +3,7 @@
  * 友情链接分组表单视图
  *
  * @var array $group
- * @var bool  $isEdit
+ * @var bool $isEdit
  * @var array $admin
  */
 $title = $isEdit ? '编辑分组' : '添加分组';
@@ -29,12 +29,12 @@ $title = $isEdit ? '编辑分组' : '添加分组';
             </div>
 
             <div class="form-row">
-                <div class="form-group" style="flex: 1;">
+                <div class="form-group u-grow">
                     <label>排序权重</label>
                     <input type="number" name="sort_order" value="<?php echo (int)($group['sort_order'] ?? 0); ?>" min="0">
                     <p class="field-hint">数字越小越靠前</p>
                 </div>
-                <div class="form-group" style="flex: 1;">
+                <div class="form-group u-grow">
                     <label>状态</label>
                     <select name="status">
                         <option value="1" <?php echo (($group['status'] ?? 1) == 1) ? 'selected' : ''; ?>>启用</option>

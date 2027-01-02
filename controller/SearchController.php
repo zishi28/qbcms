@@ -9,27 +9,27 @@ use qbcms\Core\Controller;
  */
 class SearchController extends Controller
 {
-    /**
-     * 搜索结果页
-     * 参数：keyword=关键词, scope=范围(all/article/author/comment)
-     */
+ /**
+ * 搜索结果页
+ * 参数：keyword=关键词, scope=范围(all/article/author/comment)
+ */
     public function index() {
         $keyword = $this->getSearchKeyword();
 
-        // 读取后台授权的搜索范围
+ // 读取后台授权的搜索范围
         $siteCfg = site_config();
         $authorized = [];
         if (($siteCfg['search_article']   ?? '0') === '1') $authorized[] = 'article';
         if (($siteCfg['search_author']    ?? '0') === '1') $authorized[] = 'author';
         if (($siteCfg['search_comment']   ?? '0') === '1') $authorized[] = 'comment';
         if (($siteCfg['search_guestbook'] ?? '0') === '1') $authorized[] = 'guestbook';
-        // 站点未显式配置时按开启处理（缺省行值为空串，不能只靠 ??）
+ // 站点未显式配置时按开启处理（缺省行值为空串，不能只靠 ??）
         $searchModelOn = isset($siteCfg['search_model']) && $siteCfg['search_model'] !== ''
             ? (string)$siteCfg['search_model'] : '1';
         if ($searchModelOn === '1') $authorized[] = 'model';
 
         if (empty($authorized)) {
-            // 后台关闭了所有搜索范围，不执行搜索
+ // 后台关闭了所有搜索范围，不执行搜索
             $breadcrumb = '<a href="/">首页</a> &raquo; <span>搜索</span>';
             $schemaItems = [
                 ['name' => '首页', 'url' => '/'],
@@ -59,13 +59,13 @@ class SearchController extends Controller
         if (!empty($keyword)) {
             $like = '%' . $keyword . '%';
 
-            // ===== 搜文章 =====
+ // ===== 搜文章 =====
             if (in_array('article', $authorized)) {
                 $artTable = $this->db->table('articles');
                 $catTable = $this->db->table('categories');
-                // 会员专属文章禁止出现在公开搜索结果中；搜索结果取 content 生成摘要，但所有结果均为公开文章
-                // 栏目下限：栏目对当前访客受限时，正文不参与 LIKE（标题仍可搜），
-                // 避免访客通过关键词命中与否反推栏目内正文。
+ // 会员专属文章禁止出现在公开搜索结果中；搜索结果取 content 生成摘要，但所有结果均为公开文章
+ // 栏目下限：栏目对当前访客受限时，正文不参与 LIKE（标题仍可搜），
+ // 避免访客通过关键词命中与否反推栏目内正文。
                 $restrictedArticleCats = [];
                 $catRows = $this->db->fetchAll(
                     'SELECT * FROM ' . $catTable . ' WHERE model = ? AND status = 1',
@@ -103,7 +103,7 @@ class SearchController extends Controller
                 $total += $counts['article'];
             }
 
-            // ===== 搜自定义模型内容（标题 / 摘要 / 正文） =====
+ // ===== 搜自定义模型内容（标题 / 摘要 / 正文） =====
             if (in_array('model', $authorized)) {
                 $results['model'] = [];
                 try {
@@ -120,10 +120,10 @@ class SearchController extends Controller
                         $fields = $dm->fields();
                         $capOptions = (isset($modelDef['options']) && is_array($modelDef['options']))
                             ? $modelDef['options'] : [];
-                        // 与详情 / 列表同源的受限判定；受限字段不参与 LIKE 条件，
-                        // 避免访客通过关键词命中与否反推受限字段内容。
+ // 与详情 / 列表同源的受限判定；受限字段不参与 LIKE 条件，
+ // 避免访客通过关键词命中与否反推受限字段内容。
                         $capState = \qbcms\Core\ContentCapabilities::restrictedFieldsOf(null, $capOptions);
-                        // 栏目对当前访客受限时，只允许标题/名称匹配，正文不参与 LIKE。
+ // 栏目对当前访客受限时，只允许标题/名称匹配，正文不参与 LIKE。
                         $restrictedCatIds = [];
                         if (in_array('category_id', $cols, true)) {
                             $catRows = $this->db->fetchAll(
@@ -180,7 +180,7 @@ class SearchController extends Controller
                             $where .= ' AND status = 1';
                         }
 if (in_array('category_id', $cols, true)) {
-                            // 隐藏栏目内容照常可搜索，仅排除停用栏目
+ // 隐藏栏目内容照常可搜索，仅排除停用栏目
                             $where .= ' AND (category_id IS NULL OR category_id = 0 OR category_id IN ('
                                 . 'SELECT id FROM ' . $this->db->table('categories')
                                 . ' WHERE status = 1))';
@@ -203,11 +203,18 @@ if (in_array('category_id', $cols, true)) {
                             $cat = in_array('category_id', $cols, true)
                                 ? \qbcms\Core\ContentCapabilities::categoryRow((int)($row['category_id'] ?? 0))
                                 : null;
-                            // 与详情同源的字段级脱敏：结果列表不返回受限字段原值
-                            $clean = \qbcms\Core\ContentCapabilities::sanitizeContentRow(
-                                $row, $cat, $capOptions, ['model_name', 'model_title']
+ // 与详情同源的字段级脱敏：结果列表不返回受限字段原值
+                            $access = \qbcms\Core\ContentAccess::forRow(
+                                $row,
+                                $cat,
+                                \qbcms\Core\ContentCapabilities::visitorRoleId(),
+                                false,
+                                $capOptions
                             );
-                            $results['model'][] = $clean['row'];
+                            if (!\qbcms\Core\ContentAccess::allowed($access)) {
+                                continue;
+                            }
+                            $results['model'][] = $access['row'];
                         }
                     }
                     $counts['model'] = count($results['model']);
@@ -218,10 +225,10 @@ if (in_array('category_id', $cols, true)) {
                 }
             }
 
-            // ===== 搜作者（会员） =====
+ // ===== 搜作者（会员） =====
             if (in_array('author', $authorized)) {
                 $memTable = $this->db->table('members');
-                // 搜索作者：排除隐私字段，仅返回公开信息
+ // 搜索作者：排除隐私字段，仅返回公开信息
                 $sql = "SELECT id, username, display_name, avatar, gender, reg_time
                         FROM {$memTable}
                         WHERE status = 1 AND (username LIKE ? OR display_name LIKE ?)
@@ -232,7 +239,7 @@ if (in_array('category_id', $cols, true)) {
                 $total += $counts['author'];
             }
 
-            // ===== 搜评论 =====
+ // ===== 搜评论 =====
             if (in_array('comment', $authorized)) {
                 $cmtTable = $this->db->table('comments');
                 $artTable = $this->db->table('articles');
@@ -251,10 +258,10 @@ if (in_array('category_id', $cols, true)) {
                 $total += $counts['comment'];
             }
 
-            // ===== 搜留言 =====
+ // ===== 搜留言 =====
             if (in_array('guestbook', $authorized)) {
                 $gbTable = $this->db->table('guestbook');
-                // 搜留言：私密留言不出现在公开搜索结果中
+ // 搜留言：私密留言不出现在公开搜索结果中
                 $sql = "SELECT id, author, content, create_time, status
                         FROM {$gbTable}
                         WHERE status = 1 AND is_private = 0 AND content LIKE ?
@@ -266,16 +273,16 @@ if (in_array('category_id', $cols, true)) {
             }
         }
 
-        // 构建搜索范围下拉选项 HTML
+ // 构建搜索范围下拉选项 HTML
         $scopeOptions = $this->buildScopeOptionsHtml($scope, $authorized);
 
-        // 构建 Tab 标题 HTML
+ // 构建 Tab 标题 HTML
         $tabHtml = $this->buildTabsHtml($scope, $counts, $authorized, $keyword);
 
-        // 构建标签匹配建议 HTML
+ // 构建标签匹配建议 HTML
         $tagMatchHtml = $this->buildTagMatchHtml($keyword);
 
-        // 构建当前 scope 的结果列表 HTML
+ // 构建当前 scope 的结果列表 HTML
         $resultHtml = $this->buildResultHtml($scope, $results, $counts, $authorized, $keyword);
 
         $breadcrumb = '<a href="/">首页</a> &raquo; <span>搜索</span>';
@@ -299,9 +306,9 @@ if (in_array('category_id', $cols, true)) {
         ]);
     }
 
-    /**
-     * 构建搜索范围下拉选项 HTML
-     */
+ /**
+ * 构建搜索范围下拉选项 HTML
+ */
     private function buildScopeOptionsHtml($currentScope, $authorized) {
         $options = [];
 
@@ -327,13 +334,13 @@ if (in_array('category_id', $cols, true)) {
         return implode("\n", $options);
     }
 
-    /**
-     * 构建 Tab 导航 HTML
-     */
+ /**
+ * 构建 Tab 导航 HTML
+ */
     private function buildTabsHtml($activeScope, $counts, $authorized, $keyword) {
         $tabs = [];
 
-        // "全部" Tab
+ // "全部" Tab
         if (count($authorized) > 1) {
             $allCount = 0;
             foreach ($authorized as $t) $allCount += ($counts[$t] ?? 0);
@@ -358,10 +365,10 @@ if (in_array('category_id', $cols, true)) {
         return implode("\n", $tabs);
     }
 
-    /**
-     * 构建标签匹配建议 HTML
-     * 当搜索关键词匹配到标签名时，在结果顶部显示标签直达链接
-     */
+ /**
+ * 构建标签匹配建议 HTML
+ * 当搜索关键词匹配到标签名时，在结果顶部显示标签直达链接
+ */
     private function buildTagMatchHtml($keyword) {
         if (empty($keyword)) return '';
 
@@ -392,9 +399,9 @@ if (in_array('category_id', $cols, true)) {
 HTML;
     }
 
-    /**
-     * 构建结果列表 HTML
-     */
+ /**
+ * 构建结果列表 HTML
+ */
     private function buildResultHtml($scope, $results, $counts, $authorized, $keyword) {
         if (empty($keyword)) {
             return '<div class="search-empty">请输入关键词开始搜索</div>';
@@ -512,11 +519,11 @@ HTML;
         return $html;
     }
 
-    /**
-     * 获取搜索关键词（处理编码问题）
-     * input() 函数默认将 GBK 转为 UTF-8，但浏览器 URL 参数已是 UTF-8，
-     * 直接使用会导致编码破坏。此方法先做 UTF-8 检测，避免重复转换。
-     */
+ /**
+ * 获取搜索关键词（处理编码问题）
+ * input 函数默认将 GBK 转为 UTF-8，但浏览器 URL 参数已是 UTF-8，
+ * 直接使用会导致编码破坏。此方法先做 UTF-8 检测，避免重复转换。
+ */
     private function getSearchKeyword() {
         if (!isset($_GET['keyword'])) return '';
         $val = urldecode($_GET['keyword']);
@@ -530,12 +537,12 @@ HTML;
         return is_string($val) ? trim($val) : '';
     }
 
-    /**
-     * 获取搜索范围
-     */
+ /**
+ * 获取搜索范围
+ */
     private function getSearchScope($authorized) {
-        // 未指定范围时默认「全部」：此前默认取第一个授权类型（通常是 article），
-        // 导致搜索页默认停在「文章」标签，汇总计数有结果而当前列表为空
+ // 未指定范围时默认「全部」：默认取第一个授权类型（通常是 article），
+ // 导致搜索页默认停在「文章」标签，汇总计数有结果而当前列表为空
         if (!isset($_GET['scope'])) return count($authorized) > 1 ? 'all' : ($authorized[0] ?? 'article');
         $val = urldecode($_GET['scope']);
         if (!empty($val) && !is_array($val) && !mb_check_encoding($val, 'UTF-8')) {
@@ -547,18 +554,18 @@ HTML;
         return count($authorized) > 1 ? 'all' : ($authorized[0] ?? 'article');
     }
 
-    /**
-     * 关键词高亮
-     */
+ /**
+ * 关键词高亮
+ */
     private function highlight($text, $keyword) {
         if (empty($keyword)) return $text;
         $kw = preg_quote($keyword, '/');
         return preg_replace("/({$kw})/iu", '<mark>$1</mark>', e($text));
     }
 
-    /**
-     * 去除 HTML 标签并截断
-     */
+ /**
+ * 去除 HTML 标签并截断
+ */
     private function stripAndLimit($text, $limit = 120) {
         $text = strip_tags($text);
         $text = preg_replace('/\s+/', ' ', $text);
@@ -568,9 +575,9 @@ HTML;
         return trim($text);
     }
 
-    /**
-     * 默认头像
-     */
+ /**
+ * 默认头像
+ */
     private function defaultAvatar($username) {
         $first = mb_substr($username, 0, 1);
         $colors = ['#4A6CF7','#52c41a','#fa8c16','#eb2f96','#13c2c2','#722ed1'];

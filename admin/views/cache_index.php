@@ -1,12 +1,12 @@
 <?php
 /**
- * @var array  $files          页面/元数据缓存文件列表（含域名、大小、时间）
- * @var int    $totalCount     页面 + 元数据缓存文件数
- * @var string $totalSize      页面 + 元数据缓存总大小
- * @var array  $domains        分域统计（tpl/slider/tag/registry）
- * @var array  $staticSummary  静态页面产物概览（count/size）
+ * @var array $files 页面/元数据缓存文件列表（含域名、大小、时间）
+ * @var int $totalCount 页面 + 元数据缓存文件数
+ * @var string $totalSize 页面 + 元数据缓存总大小
+ * @var array $domains 分域统计（tpl/slider/tag/registry）
+ * @var array $staticSummary 静态页面产物概览（count/size）
  * @var string $cacheDir
- * @var array  $admin
+ * @var array $admin
  */
 ?>
 
@@ -52,7 +52,7 @@
             <tbody>
                 <?php foreach ($domains as $key => $d): ?>
                     <tr>
-                        <td><?php echo e($d['label']); ?> <span style="color:var(--admin-text-muted);font-size:12px;">(<?php echo e($key); ?>)</span></td>
+                        <td><?php echo e($d['label']); ?> <span class="u-muted u-fs-12">(<?php echo e($key); ?>)</span></td>
                         <td><?php echo (int)$d['count']; ?></td>
                         <td><?php echo e($d['size']); ?></td>
                     </tr>
@@ -137,7 +137,7 @@ function clearAllCache() {
                     var res = JSON.parse(xhr.responseText);
                     if (res.success) {
                         msg.textContent = res.message + '（' + res.cleared + ' 个文件）';
-                        // 刷新页面更新列表
+ // 刷新页面更新列表
                         setTimeout(function() {
                             window.location.reload();
                         }, 800);

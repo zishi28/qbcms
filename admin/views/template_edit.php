@@ -2,12 +2,12 @@
 /**
  * 模板编辑视图
  *
- * @var string $file        相对路径
- * @var string $theme       主题名
- * @var string $content     文件内容
- * @var array  $backups     备份列表
- * @var array  $warnings    预检警告
- * @var array  $admin       当前管理员信息
+ * @var string $file 相对路径
+ * @var string $theme 主题名
+ * @var string $content 文件内容
+ * @var array $backups 备份列表
+ * @var array $warnings 预检警告
+ * @var array $admin 当前管理员信息
  */
 ?>
 
@@ -33,7 +33,7 @@
 <div id="save-msg" style="margin-bottom:12px;font-size:14px;"></div>
 
 <!-- 编辑区 -->
-<div class="panel" style="margin-bottom:16px;">
+<div class="panel u-mb-16">
     <div class="panel-header" style="display:flex;align-items:center;justify-content:space-between;">
         <h3>代码编辑</h3>
         <!-- v1.14.0：统一到后台 .btn 标准尺寸（8px 20px / var(--admin-radius)），
@@ -53,8 +53,8 @@
             <textarea id="editor" wrap="off" style="flex:1;min-height:520px;height:520px;font-family:'SF Mono',Monaco,monospace;font-size:13px;line-height:20.8px;border:none;outline:none;padding:16px;resize:none;box-sizing:border-box;background:#0f172a;color:#e2e8f0;overflow:auto;white-space:pre;" spellcheck="false"><?php echo e($content); ?></textarea>
         </div>
         <style>
-            #gutter .gl { display:block; height:20.8px; }
-            #gutter .gl-error { color:#f87171; font-weight:700; background:rgba(248,113,113,.14); border-radius:2px; }
+ #gutter .gl { display:block; height:20.8px; }
+ #gutter .gl-error { color:#f87171; font-weight:700; background:rgba(248,113,113,.14); border-radius:2px; }
         </style>
     </div>
 </div>
@@ -66,15 +66,15 @@
     </div>
     <div class="panel-body">
         <?php if (empty($backups)): ?>
-            <p style="color:var(--admin-text-secondary);font-size:13px;">暂无备份，保存后将自动创建。</p>
+            <p class="u-secondary u-fs-13">暂无备份，保存后将自动创建。</p>
         <?php else: ?>
             <table class="data-table">
                 <thead>
                     <tr>
                         <th>备份文件名</th>
-                        <th style="width:140px;">备份时间</th>
-                        <th style="width:80px;">大小</th>
-                        <th style="width:100px;">操作</th>
+                        <th class="w-140">备份时间</th>
+                        <th class="w-80">大小</th>
+                        <th class="w-100">操作</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -102,7 +102,7 @@ function doSave() {
 
     btn.disabled = true;
     btn.textContent = '保存中...';
-    msg.innerHTML = '<span style="color:var(--admin-text-secondary);">正在校验并保存...</span>';
+    msg.innerHTML = '<span class="u-secondary">正在校验并保存...</span>';
 
     var xhr = new XMLHttpRequest();
     xhr.open('POST', '<?php echo admin_url("Template", "edit", ["theme" => $theme, "file" => $file]); ?>', true);
@@ -119,7 +119,7 @@ function doSave() {
                     setTimeout(function() { location.reload(); }, 800);
                 } else {
                     msg.innerHTML = '<span style="color:#dc2626;">&#10007; ' + res.message + '</span>';
-                    // 报错带行号时，把编辑区滚到该行并在行号栏标红
+ // 报错带行号时，把编辑区滚到该行并在行号栏标红
                     if (res.line) { jumpToLine(parseInt(res.line, 10)); }
                 }
             } catch(e) {
@@ -131,7 +131,7 @@ function doSave() {
 }
 
 function doRestore(backupName) {
-    if (!confirm('确认恢复到备份版本「' + backupName + '」？\n当前内容将被覆盖，并已自动创建新备份。')) return;
+    if (!confirm('确定恢复到备份版本「' + backupName + '」吗？当前内容将被覆盖，并已自动创建新备份。')) return;
 
     var xhr = new XMLHttpRequest();
     xhr.open('POST', '<?php echo admin_url("Template", "restore"); ?>', true);

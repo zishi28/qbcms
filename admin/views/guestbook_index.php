@@ -3,17 +3,17 @@
  * 留言列表视图（增强版：含筛选、回复功能）
  *
  * 接收变量：
- * @var array $list         留言列表
- * @var int   $total        总数
- * @var int   $totalPages   总页数
- * @var int   $page         当前页
- * @var int   $pageSize     每页条数
- * @var int   $catId         当前筛选类别ID
- * @var string $replyStatus  当前筛选回复状态
- * @var int    $status       当前审核状态筛选（-1=全部, 0=待审核, 1=已通过）
- * @var array $categories   留言类别列表
- * @var array $catMap       类别ID=>名称映射
- * @var array $admin        管理员信息
+ * @var array $list 留言列表
+ * @var int $total 总数
+ * @var int $totalPages 总页数
+ * @var int $page 当前页
+ * @var int $pageSize 每页条数
+ * @var int $catId 当前筛选类别ID
+ * @var string $replyStatus 当前筛选回复状态
+ * @var int $status 当前审核状态筛选（-1=全部, 0=待审核, 1=已通过）
+ * @var array $categories 留言类别列表
+ * @var array $catMap 类别ID=>名称映射
+ * @var array $admin 管理员信息
  */
 
 $deleted     = (int)input('deleted', 0, 'get');
@@ -93,16 +93,7 @@ if (!function_exists('guestbook_page_url')) {
             </div>
 
         </form>
-        <div style="display:flex;align-items:center;gap:4px;font-size:13px;color:var(--admin-text-secondary);">
-            <label style="font-size:13px;color:var(--admin-text-secondary);">每页</label>
-            <select class="form-select-inline" onchange="location.href='<?php echo admin_url("Guestbook","index",["cat_id"=>(int)$catId,"reply_status"=>$replyStatus,"status"=>(int)$status]); ?>&pageSize='+this.value">
-                <option value="10" <?php echo $pageSize==10?'selected':''; ?>>10</option>
-                <option value="20" <?php echo $pageSize==20?'selected':''; ?>>20</option>
-                <option value="50" <?php echo $pageSize==50?'selected':''; ?>>50</option>
-                <option value="100" <?php echo $pageSize==100?'selected':''; ?>>100</option>
-            </select>
-            <label style="font-size:13px;color:var(--admin-text-secondary);">条</label>
-        </div>
+        <?php echo admin_page_size($pageSize, admin_url("Guestbook","index",["cat_id"=>(int)$catId,"reply_status"=>$replyStatus,"status"=>(int)$status]), [], false); ?>
     </div>
 </div>
 
@@ -126,40 +117,36 @@ if (!function_exists('guestbook_page_url')) {
             <button type="submit" class="btn-batch btn-batch-hide">批量隐藏</button>
         </form>
     </div>
-    <div class="panel-body" style="padding: 0;">
+    <div class="panel-body u-p0">
         <table class="data-table">
             <thead>
                 <tr>
                     <th style="width: 30px;"><input type="checkbox" id="checkAll" title="全选"></th>
-                    <th style="width: 50px;">ID</th>
-                    <th style="width: 90px;">类别</th>
-                    <th style="width: 90px;">昵称</th>
-                    <th style="width: 90px;">会员</th>
+                    <th class="w-50">ID</th>
+                    <th class="w-90">类别</th>
+                    <th class="w-90">昵称</th>
+                    <th class="w-90">会员</th>
                     <th>内容</th>
-                    <th style="width: 120px;">回复</th>
-                    <th style="width: 80px;">私密</th>
-                    <th style="width: 150px;">时间</th>
-                    <th style="width: 80px;">状态</th>
-                    <th style="width: 180px;">操作</th>
+                    <th class="w-120">回复</th>
+                    <th class="w-80">私密</th>
+                    <th class="w-150">时间</th>
+                    <th class="w-80">状态</th>
+                    <th class="w-180">操作</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($list)): ?>
-                <tr>
-                    <td colspan="11" style="text-align: center; padding: 40px; color: var(--admin-text-muted);">
-                        暂无留言
-                    </td>
-                </tr>
+                <?php echo admin_empty_row(11, '暂无留言'); ?>
                 <?php else: ?>
                     <?php foreach ($list as $row): ?>
                 <tr>
-                    <td style="text-align: center;"><input type="checkbox" name="ids[]" value="<?php echo (int)$row['id']; ?>" class="row-check"></td>
-                    <td style="text-align: center;"><?php echo (int)$row['id']; ?></td>
-                    <td style="font-size: 12px; color: var(--admin-text-secondary);">
+                    <td class="u-center"><input type="checkbox" name="ids[]" value="<?php echo (int)$row['id']; ?>" class="row-check"></td>
+                    <td class="u-center"><?php echo (int)$row['id']; ?></td>
+                    <td class="u-fs-12 u-secondary">
                             <?php echo !empty($row['category_id']) && isset($catMap[(int)$row['category_id']]) ? e($catMap[(int)$row['category_id']]) : '<span style="color:#ccc;">未分类</span>'; ?>
                         </td>
                         <td><?php echo e($row['author']); ?></td>
-                        <td style="font-size: 12px;">
+                        <td class="u-fs-12">
                             <?php if (!empty($row['member_id']) && !empty($row['member_username'])): ?>
                             <a href="<?php echo admin_url('Member', 'edit', ['id' => $row['member_id']]); ?>" title="编辑该会员">
                                 <?php echo e($row['member_display_name'] ?: $row['member_username']); ?>
@@ -168,7 +155,7 @@ if (!function_exists('guestbook_page_url')) {
                             <span style="color: #ccc;">游客</span>
                             <?php endif; ?>
                         </td>
-                        <td style="font-size: 13px; color: var(--admin-text-secondary);">
+                        <td class="u-fs-13 u-secondary">
                             <?php echo e(mb_substr($row['content'], 0, 60)); ?><?php echo mb_strlen($row['content']) > 60 ? '...' : ''; ?>
                         </td>
                         <td>
@@ -185,7 +172,7 @@ if (!function_exists('guestbook_page_url')) {
                             <span class="badge badge-muted">公开</span>
                             <?php endif; ?>
                         </td>
-                        <td style="font-size: 12px; color: var(--admin-text-muted);">
+                        <td class="u-fs-12 u-muted">
                             <?php echo !empty($row['create_time']) ? date('Y-m-d H:i', $row['create_time']) : '-'; ?>
                         </td>
                         <td>
@@ -227,7 +214,7 @@ if (!function_exists('guestbook_page_url')) {
                                             $replyMeta .= ' · 最后修改：' . date('Y-m-d H:i', $row['reply_update_time']);
                                         }
                                     ?>
-                                    <span style="color:var(--admin-text-muted);font-size:12px;"><?php echo $replyMeta; ?></span>
+                                    <span class="u-muted u-fs-12"><?php echo $replyMeta; ?></span>
                                     <?php endif; ?>
                                 </div>
                                 <textarea name="reply" rows="3" placeholder="请输入回复内容..." required maxlength="2000"><?php echo !empty($row['reply']) ? e($row['reply']) : ''; ?></textarea>
@@ -246,29 +233,8 @@ if (!function_exists('guestbook_page_url')) {
 </div>
 
 <!-- 分页 -->
-<?php if ($totalPages > 1): ?>
-<div class="pagination">
-    <?php if ($page > 1): ?>
-    <a href="<?php echo guestbook_page_url(1, $catId, $replyStatus, $status, $pageSize); ?>" class="page-link">首页</a>
-    <a href="<?php echo guestbook_page_url($page - 1, $catId, $replyStatus, $status, $pageSize); ?>" class="page-link">上一页</a>
-    <?php endif; ?>
 
-    <?php
-    $start = max(1, $page - 3);
-    $end = min($totalPages, $page + 3);
-    for ($i = $start; $i <= $end; $i++):
-    ?>
-    <a href="<?php echo guestbook_page_url($i, $catId, $replyStatus, $status, $pageSize); ?>"
-       class="page-link <?php echo $i === $page ? 'active' : ''; ?>"><?php echo $i; ?></a>
-    <?php endfor; ?>
-
-    <?php if ($page < $totalPages): ?>
-    <a href="<?php echo guestbook_page_url($page + 1, $catId, $replyStatus, $status, $pageSize); ?>" class="page-link">下一页</a>
-    <a href="<?php echo guestbook_page_url($totalPages, $catId, $replyStatus, $status, $pageSize); ?>" class="page-link">末页</a>
-    <?php endif; ?>
-    <span class="page-info">第 <?php echo $page; ?> / <?php echo $totalPages; ?> 页</span>
-</div>
-<?php endif; ?>
+<?php echo admin_pagination($page, $totalPages, function ($p) use ($catId, $replyStatus, $status, $pageSize) { return guestbook_page_url($p, $catId, $replyStatus, $status, $pageSize); }); ?>
 
 <script>
 function toggleReplyForm(id) {
@@ -325,41 +291,11 @@ function toggleReplyForm(id) {
 
 <script>
 (function(){
-    var checkAll = document.getElementById('checkAll');
-    var rowChecks = document.querySelectorAll('.row-check');
-    var batchBar = document.getElementById('batchBar');
-    var batchCount = document.getElementById('batchCount');
-    var batchDeleteIds = document.getElementById('batchDeleteIds');
-    var batchApproveIds = document.getElementById('batchApproveIds');
-    var batchHideIds = document.getElementById('batchHideIds');
-
-    function sync() {
-        var ids = [];
-        rowChecks.forEach(function(cb){
-            if (cb.checked) ids.push(cb.value);
-        });
-        var joined = ids.join(',');
-        if (batchDeleteIds) batchDeleteIds.value = joined;
-        if (batchApproveIds) batchApproveIds.value = joined;
-        if (batchHideIds) batchHideIds.value = joined;
-        if (batchCount) batchCount.textContent = ids.length;
-        if (batchBar) batchBar.style.display = ids.length ? 'flex' : 'none';
-    }
-
-    if (checkAll) {
-        checkAll.addEventListener('change', function(){
-            rowChecks.forEach(function(cb){ cb.checked = checkAll.checked; });
-            sync();
-        });
-    }
-    rowChecks.forEach(function(cb){
-        cb.addEventListener('change', sync);
-    });
 
     window.confirmBatch = function(form, actionText) {
         var ids = form.querySelector('input[name="ids"]').value;
         if (!ids) { alert('请先勾选要操作的记录'); return false; }
-        return confirm('确定要' + actionText + '选中的 ' + ids.split(',').length + ' 条记录吗？');
+        return confirm('确定' + actionText + '选中的 ' + ids.split(',').length + ' 条记录吗？');
     };
 })();
 </script>

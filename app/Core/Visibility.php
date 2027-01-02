@@ -7,22 +7,22 @@
  * 用不同控件表达，配置难以理解。
  *
  * 本类把三者收敛为同构的「可见性规则（policy）」：
- *   [
- *     'audience'   => 'public' | 'member' | 'role',   // 内容级受众
- *     'roles'      => [3, 7],                        // 仅 audience=role 时有意义；空 = 任意登录会员
- *     'fields'     => ['price' => ['audience' => 'role', 'roles' => [3]], ...],
- *     'lock'       => false,                         // 栏目锁定：子内容不可单独设置受众
- *     'fields_off' => false,                         // 栏目关闭字段级策略（忽略模型声明）
- *     'whole'      => false,                         // 整篇受限（未声明具体字段时的兜底）
- *   ]
+ * [
+ * 'audience' => 'public' | 'member' | 'role', // 内容级受众
+ * 'roles' => [3, 7], // 仅 audience=role 时有意义；空 = 任意登录会员
+ * 'fields' => ['price' => ['audience' => 'role', 'roles' => [3]], ...],
+ * 'lock' => false, // 栏目锁定：子内容不可单独设置受众
+ * 'fields_off' => false, // 栏目关闭字段级策略（忽略模型声明）
+ * 'whole' => false, // 整篇受限（未声明具体字段时的兜底）
+ * ]
  *
  * 判定链：record（单条内容） → category（栏目） → model（模型默认） → public。
  * 字段级：record.fields[f] → category.fields[f] → model.fields[f] → 内容级受众。
  *
  * 兼容契约（本阶段零回归的前提）：
- *   fromLegacyCategory() / fromLegacyArticle() 必须能把旧列（member_read / member_roles /
- *   member_restrict / member_only / options.restricted_fields）翻译成等价 policy，
- *   使 decide() 的输出与改造前 ContentCapabilities 的旧判定逐条一致（由等价性脚本证明）。
+ * fromLegacyCategory / fromLegacyArticle 必须能把旧列（member_read / member_roles /
+ * member_restrict / member_only / options.restricted_fields）翻译成等价 policy，
+ * 使 decide 的输出与改造前 ContentCapabilities 的旧判定逐条一致（由等价性脚本证明）。
  *
  * @package qbcms\Core
  */
@@ -30,37 +30,37 @@ namespace qbcms\Core;
 
 class Visibility
 {
-    /** 受众：游客与会员均可 */
+ /** 受众：游客与会员均可 */
     const AUD_PUBLIC = 'public';
 
-    /** 受众：仅登录会员 */
+ /** 受众：仅登录会员 */
     const AUD_MEMBER = 'member';
 
-    /** 受众：仅指定会员角色（白名单为空时按任意登录会员处理） */
+ /** 受众：仅指定会员角色（白名单为空时按任意登录会员处理） */
     const AUD_ROLE = 'role';
 
-    /** 受众：无人可见（B 方案下两层角色名单交集为空时的结果） */
+ /** 受众：无人可见（B 方案下两层角色名单交集为空时的结果） */
     const AUD_NONE = 'none';
 
-    /** 判定结果：放行 */
+ /** 判定结果：放行 */
     const ALLOW = 'allow';
 
-    /** 判定结果：需要登录 */
+ /** 判定结果：需要登录 */
     const DENY_LOGIN = 'deny_login';
 
-    /** 判定结果：角色不符 */
+ /** 判定结果：角色不符 */
     const DENY_ROLE = 'deny_role';
 
-    /** 模型 options 中字段级访问配置的键名（新） */
+ /** 模型 options 中字段级访问配置的键名（新） */
     const OPTION_FIELD_ACCESS = 'field_access';
 
-    /** 单条内容上的规则列名（categories / articles / 自定义内容表通用） */
+ /** 单条内容上的规则列名（categories / articles / 自定义内容表通用） */
     const COLUMN = 'visibility';
 
-    /**
-     * 规则默认值
-     * @return array
-     */
+ /**
+ * 规则默认值
+ * @return array
+ */
     public static function blank()
     {
         return [
@@ -73,11 +73,11 @@ class Visibility
         ];
     }
 
-    /**
-     * 归一化受众取值
-     * @param mixed $value
-     * @return string
-     */
+ /**
+ * 归一化受众取值
+ * @param mixed $value
+ * @return string
+ */
     public static function normalizeAudience($value)
     {
         $value = is_string($value) ? strtolower(trim($value)) : $value;
@@ -94,11 +94,11 @@ class Visibility
         return self::AUD_PUBLIC;
     }
 
-    /**
-     * 归一化角色 ID 列表（去重、丢弃非正整数）
-     * @param mixed $roles 数组或逗号分隔文本
-     * @return int[]
-     */
+ /**
+ * 归一化角色 ID 列表（去重、丢弃非正整数）
+ * @param mixed $roles 数组或逗号分隔文本
+ * @return int[]
+ */
     public static function normalizeRoles($roles)
     {
         if ($roles === null || $roles === '') {
@@ -120,25 +120,25 @@ class Visibility
         return $out;
     }
 
-    /**
-     * 过滤字段名（仅接受合法标识符）
-     * @param mixed $name
-     * @return string
-     */
+ /**
+ * 过滤字段名（仅接受合法标识符）
+ * @param mixed $name
+ * @return string
+ */
     public static function normalizeField($name)
     {
         $name = (string)$name;
         return preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $name) ? $name : '';
     }
 
-    /**
-     * 解析一条规则（JSON 文本 / 数组 / 空）
-     *
-     * 空值与非法 JSON 一律回落 blank()（public），保证脏数据不会把内容整体锁死。
-     *
-     * @param mixed $raw
-     * @return array
-     */
+ /**
+ * 解析一条规则（JSON 文本 / 数组 / 空）
+ *
+ * 空值与非法 JSON 一律回落 blank（public），保证脏数据不会把内容整体锁死。
+ *
+ * @param mixed $raw
+ * @return array
+ */
     public static function parse($raw)
     {
         $policy = self::blank();
@@ -182,7 +182,7 @@ class Visibility
             }
         }
 
-        // 受众为 public 时角色白名单无意义，清掉避免脏配置误导后续比较
+ // 受众为 public 时角色白名单无意义，清掉避免脏配置误导后续比较
         if ($policy['audience'] === self::AUD_PUBLIC) {
             $policy['roles'] = [];
         }
@@ -193,11 +193,11 @@ class Visibility
         return $policy;
     }
 
-    /**
-     * 规则是否为默认值（public、无字段、无锁定），用于「空即默认」的紧凑存储
-     * @param array $policy
-     * @return bool
-     */
+ /**
+ * 规则是否为默认值（public、无字段、无锁定），用于「空即默认」的紧凑存储
+ * @param array $policy
+ * @return bool
+ */
     public static function isBlank(array $policy)
     {
         return $policy['audience'] === self::AUD_PUBLIC
@@ -208,11 +208,11 @@ class Visibility
             && empty($policy['whole']);
     }
 
-    /**
-     * 编码为紧凑 JSON（默认值返回空串，保持列值可读且不占空间）
-     * @param array $policy
-     * @return string
-     */
+ /**
+ * 编码为紧凑 JSON（默认值返回空串，保持列值可读且不占空间）
+ * @param array $policy
+ * @return string
+ */
     public static function encode(array $policy)
     {
         $policy = self::parse($policy);
@@ -241,12 +241,12 @@ class Visibility
         return $json === false ? '' : $json;
     }
 
-    /**
-     * 从数据行读取规则列；列不存在或为空时返回 null（表示「未设置」，交给上层继承）
-     * @param array  $row    数据行
-     * @param string $column 列名
-     * @return array|null
-     */
+ /**
+ * 从数据行读取规则列；列不存在或为空时返回 null（表示「未设置」，交给上层继承）
+ * @param array $row 数据行
+ * @param string $column 列名
+ * @return array|null
+ */
     public static function fromRow(array $row, $column = self::COLUMN)
     {
         if (!array_key_exists($column, $row)) {
@@ -266,20 +266,20 @@ class Visibility
         return self::parse($raw);
     }
 
-    /**
-     * 旧栏目列 → 等价规则
-     *
-     * 旧语义（必须逐条复现）：
-     *   1) member_read=1：整篇受限，人群为 member_roles（空 = 任意登录会员），且文章级设置一律不参与；
-     *   2) member_read=0 且 member_restrict=off：不做字段级限制；
-     *   3) member_read=0 且 member_restrict=on：字段清单取模型声明，模型未声明则为「整篇受限」；
-     *   4) member_read=0 且 member_restrict=inherit：模型声明了受限字段才受限，未声明则公开。
-     * 注意旧实现的字段级限制与整篇限制共用同一个栏目人群白名单。
-     *
-     * @param array $category     栏目数据行
-     * @param array $modelOptions 模型 options
-     * @return array
-     */
+ /**
+ * 旧栏目列 → 等价规则
+ *
+ * 旧语义（必须逐条复现）：
+ * 1) member_read=1：整篇受限，人群为 member_roles（空 = 任意登录会员），且文章级设置一律不参与；
+ * 2) member_read=0 且 member_restrict=off：不做字段级限制；
+ * 3) member_read=0 且 member_restrict=on：字段清单取模型声明，模型未声明则为「整篇受限」；
+ * 4) member_read=0 且 member_restrict=inherit：模型声明了受限字段才受限，未声明则公开。
+ * 注意旧实现的字段级限制与整篇限制共用同一个栏目人群白名单。
+ *
+ * @param array $category 栏目数据行
+ * @param array $modelOptions 模型 options
+ * @return array
+ */
     public static function fromLegacyCategory(array $category, array $modelOptions = [])
     {
         $policy = self::blank();
@@ -296,8 +296,8 @@ class Visibility
             $policy['audience'] = $roles === [] ? self::AUD_MEMBER : self::AUD_ROLE;
             $policy['roles']    = $roles;
             $policy['lock']     = true;
-            // 不置 whole：旧口径下 member_read=1 且模型声明了字段时只藏这些字段、其余正文照常输出，
-            // 这里必须保持等价（「整篇」只在没有可藏字段时由 contentState 推出）。
+ // 不置 whole：旧口径下 member_read=1 且模型声明了字段时只藏这些字段、其余正文照常输出，
+ // 这里必须保持等价（「整篇」只在没有可藏字段时由 contentState 推出）。
             return $policy;
         }
 
@@ -307,7 +307,7 @@ class Visibility
         }
 
         if ($mode === 'on' && $declared === []) {
-            // 本栏目强制启用，但模型未声明具体字段：按整篇受限处理（沿用旧实现）
+ // 本栏目强制启用，但模型未声明具体字段：按整篇受限处理（沿用旧实现）
             $policy['audience'] = $roles === [] ? self::AUD_MEMBER : self::AUD_ROLE;
             $policy['roles']    = $roles;
             $policy['whole']    = true;
@@ -315,7 +315,7 @@ class Visibility
         }
 
         if ($declared !== []) {
-            // 模型给出显式 field_access（可含角色级）时，尊重模型规则；其余字段沿用栏目旧列的人群口径
+ // 模型给出显式 field_access（可含角色级）时，尊重模型规则；其余字段沿用栏目旧列的人群口径
             $explicit    = (isset($modelOptions['field_access']) && is_array($modelOptions['field_access']))
                 ? $modelOptions['field_access'] : [];
             $audience    = $roles === [] ? self::AUD_MEMBER : self::AUD_ROLE;
@@ -329,11 +329,11 @@ class Visibility
         return $policy;
     }
 
-    /**
-     * 旧文章列 → 等价规则（member_only=1 → 仅会员 / 指定角色；否则公开）
-     * @param array $article 文章数据行
-     * @return array
-     */
+ /**
+ * 旧文章列 → 等价规则（member_only=1 → 仅会员 / 指定角色；否则公开）
+ * @param array $article 文章数据行
+ * @return array
+ */
     public static function fromLegacyArticle(array $article)
     {
         $policy = self::blank();
@@ -346,12 +346,12 @@ class Visibility
         return $policy;
     }
 
-    /**
-     * 模型声明的受限字段清单（兼容旧键 restricted_fields 与新键 field_access）
-     *
-     * @param array $modelOptions
-     * @return string[]
-     */
+ /**
+ * 模型声明的受限字段清单（兼容旧键 restricted_fields 与新键 field_access）
+ *
+ * @param array $modelOptions
+ * @return string[]
+ */
     public static function declaredFields(array $modelOptions)
     {
         $out = [];
@@ -379,16 +379,16 @@ class Visibility
         return $out;
     }
 
-    /**
-     * 从模型 options 生成「模型默认规则」（字段级访问 + 默认受众）
-     *
-     * @param array $modelOptions
-     * @return array
-     */
+ /**
+ * 从模型 options 生成「模型默认规则」（字段级访问 + 默认受众）
+ *
+ * @param array $modelOptions
+ * @return array
+ */
     public static function fromModel(array $modelOptions)
     {
         $policy = self::blank();
-        // 字段级访问（新键优先）
+ // 字段级访问（新键优先）
         if (isset($modelOptions[self::OPTION_FIELD_ACCESS]) && is_array($modelOptions[self::OPTION_FIELD_ACCESS])) {
             foreach ($modelOptions[self::OPTION_FIELD_ACCESS] as $fname => $fdef) {
                 $fname = self::normalizeField($fname);
@@ -408,7 +408,7 @@ class Visibility
                 ];
             }
         }
-        // 旧键：restricted_fields 视为「会员专属字段」（新键未覆盖时生效）
+ // 旧键：restricted_fields 视为「会员专属字段」（新键未覆盖时生效）
         if (isset($modelOptions[ContentCapabilities::OPTION_RESTRICTED_FIELDS])
             && is_array($modelOptions[ContentCapabilities::OPTION_RESTRICTED_FIELDS])) {
             foreach ($modelOptions[ContentCapabilities::OPTION_RESTRICTED_FIELDS] as $fname) {
@@ -422,15 +422,15 @@ class Visibility
         return $policy;
     }
 
-    /**
-     * 从后台表单提交（vis[...]）构建规则
-     *
-     * 字段级规则只在「收紧」时保留：audience=public 的字段视为跟随内容级，直接丢弃，
-     * 避免产生一堆无意义的显式 public 条目。
-     *
-     * @param mixed $raw $_POST['vis'] 或同构数组
-     * @return array
-     */
+ /**
+ * 从后台表单提交（vis[...]）构建规则
+ *
+ * 字段级规则只在「收紧」时保留：audience=public 的字段视为跟随内容级，直接丢弃，
+ * 避免产生一堆无意义的显式 public 条目。
+ *
+ * @param mixed $raw $_POST['vis'] 或同构数组
+ * @return array
+ */
     public static function fromInput($raw)
     {
         $policy = self::blank();
@@ -441,8 +441,8 @@ class Visibility
         $policy['roles']      = self::normalizeRoles(isset($raw['roles']) ? $raw['roles'] : []);
         $policy['lock']       = !empty($raw['lock']);
         $policy['fields_off'] = !empty($raw['fields_off']);
-        // 内容级受众一旦非公开，默认「整篇受限」：字段级只是在此之上再收紧若干字段，
-        // 这样后台「谁可以看：仅登录会员/仅指定角色」才和前台、预览一致。
+ // 内容级受众一旦非公开，默认「整篇受限」：字段级只是在此之上再收紧若干字段，
+ // 这样后台「谁可以看：仅登录会员/仅指定角色」才和前台、预览一致。
         $policy['whole']      = !empty($raw['whole'])
             || $policy['audience'] !== self::AUD_PUBLIC;
 
@@ -463,19 +463,19 @@ class Visibility
             }
         }
 
-        // 受众为 public 时角色名单无意义
+ // 受众为 public 时角色名单无意义
         if ($policy['audience'] !== self::AUD_ROLE) {
             $policy['roles'] = [];
         }
         return $policy;
     }
 
-    /**
-     * 规则 → 旧列取值（向后兼容：列表筛选、静态化、第三方模板仍读旧列）
-     *
-     * @param array $policy
-     * @return array{member_read:int,member_roles:string,member_restrict:string,member_only:int}
-     */
+ /**
+ * 规则 → 旧列取值（向后兼容：列表筛选、静态化、第三方模板仍读旧列）
+ *
+ * @param array $policy
+ * @return array{member_read:int,member_roles:string,member_restrict:string,member_only:int}
+ */
     public static function toLegacy(array $policy)
     {
         $aud   = self::normalizeAudience(isset($policy['audience']) ? $policy['audience'] : self::AUD_PUBLIC);
@@ -496,12 +496,12 @@ class Visibility
         ];
     }
 
-    /**
-     * 规则的可读描述（后台摘要 / 预览）
-     *
-     * @param array $policy
-     * @return string
-     */
+ /**
+ * 规则的可读描述（后台摘要 / 预览）
+ *
+ * @param array $policy
+ * @return string
+ */
     public static function describe(array $policy)
     {
         $aud = self::normalizeAudience(isset($policy['audience']) ? $policy['audience'] : self::AUD_PUBLIC);
@@ -510,7 +510,7 @@ class Visibility
         } elseif ($aud === self::AUD_MEMBER) {
             $text = '仅登录会员可看';
         } elseif ($aud === self::AUD_NONE) {
-            // 两层角色名单无交集时的收紧结果：谁都看不到，不能误报成「仅登录会员」
+ // 两层角色名单无交集时的收紧结果：谁都看不到，不能误报成「仅登录会员」
             $text = '所有人不可见';
         } else {
             $roles = self::normalizeRoles(isset($policy['roles']) ? $policy['roles'] : []);
@@ -529,14 +529,14 @@ class Visibility
         return $text;
     }
 
-    /**
-     * 受众是否放行指定角色
-     *
-     * @param string $audience public / member / role
-     * @param int[]  $roles    角色白名单（仅 role 时有意义；空 = 任意登录会员）
-     * @param int    $roleId   访客角色 ID（0 = 游客）
-     * @return string ALLOW / DENY_LOGIN / DENY_ROLE
-     */
+ /**
+ * 受众是否放行指定角色
+ *
+ * @param string $audience public / member / role
+ * @param int[] $roles 角色白名单（仅 role 时有意义；空 = 任意登录会员）
+ * @param int $roleId 访客角色 ID（0 = 游客）
+ * @return string ALLOW / DENY_LOGIN / DENY_ROLE
+ */
     public static function checkAudience($audience, $roles, $roleId)
     {
         $audience = self::normalizeAudience($audience);
@@ -560,13 +560,13 @@ class Visibility
         return in_array($roleId, $roles, true) ? self::ALLOW : self::DENY_ROLE;
     }
 
-    /**
-     * 解析判定链下的「内容级有效规则」
-     *
-     * @param array $chain ['record'=>?policy, 'category'=>?policy, 'model'=>?policy]
-     * @param int   $roleId
-     * @return array{policy:array, limited:bool, result:string, locked:bool, fields_off:bool}
-     */
+ /**
+ * 解析判定链下的「内容级有效规则」
+ *
+ * @param array $chain ['record'=>?policy, 'category'=>?policy, 'model'=>?policy]
+ * @param int $roleId
+ * @return array{policy:array, limited:bool, result:string, locked:bool, fields_off:bool}
+ */
     public static function contentPolicy(array $chain, $roleId)
     {
         $record   = isset($chain['record']) ? $chain['record'] : null;
@@ -577,13 +577,13 @@ class Visibility
         if (is_array($record) && !$locked) {
             $policy = $record;
             if (is_array($category)) {
-                // 栏目内容级受众是下限：记录只能收紧，不能把栏目范围放宽。
-                // lock=false 只表示记录层仍可单独设置，不表示栏目规则失效。
+ // 栏目内容级受众是下限：记录只能收紧，不能把栏目范围放宽。
+ // lock=false 只表示记录层仍可单独设置，不表示栏目规则失效。
                 $tight = self::tighten($category, $record);
                 $policy['audience'] = $tight['audience'];
                 $policy['roles']    = $tight['roles'];
-                // 栏目声明的「整篇受限」必须向下传递：记录层只设了字段规则时，
-                // 不能因为记录策略自己的 whole=false 就把栏目整篇限制降级成字段限制。
+ // 栏目声明的「整篇受限」必须向下传递：记录层只设了字段规则时，
+ // 不能因为记录策略自己的 whole=false 就把栏目整篇限制降级成字段限制。
                 if (!empty($category['whole'])) {
                     $policy['whole'] = true;
                 }
@@ -606,15 +606,15 @@ class Visibility
         ];
     }
 
-    /**
-     * 字段级有效规则：record → category → model → 内容级受众
-     *
-     * 栏目 fields_off 时忽略模型声明（沿用旧 member_restrict=off 语义）。
-     *
-     * @param array  $chain ['record','category','model']
-     * @param string $field 字段名
-     * @return array{audience:string, roles:int[]}
-     */
+ /**
+ * 字段级有效规则：record → category → model → 内容级受众
+ *
+ * 栏目 fields_off 时忽略模型声明（沿用旧 member_restrict=off 语义）。
+ *
+ * @param array $chain ['record','category','model']
+ * @param string $field 字段名
+ * @return array{audience:string, roles:int[]}
+ */
     public static function fieldPolicy(array $chain, $field)
     {
         $field    = self::normalizeField($field);
@@ -631,8 +631,8 @@ class Visibility
             return $effective;
         }
 
-        // 字段级只能更严：以内容级为底，模型声明是下限，栏目与记录只能在它基础上收紧。
-        // 逐层取交集（public ⊃ member ⊃ role），任何一层都无法把字段放宽到模型之外。
+ // 字段级只能更严：以内容级为底，模型声明是下限，栏目与记录只能在它基础上收紧。
+ // 逐层取交集（public ⊃ member ⊃ role），任何一层都无法把字段放宽到模型之外。
         $fieldsOff = is_array($category) && !empty($category['fields_off']);
         if (!$fieldsOff && is_array($model) && isset($model['fields'][$field])) {
             $effective = self::tighten($effective, $model['fields'][$field]);
@@ -646,16 +646,16 @@ class Visibility
         return $effective;
     }
 
-    /**
-     * 两条字段规则取更严的一条（格：public ⊃ member ⊃ role）
-     *
-     * role 且名单为空 = 任意登录会员（比指定角色宽）；
-     * 两个 role 名单取交集，任一方为空则取另一方（空=不限角色）。
-     *
-     * @param array $a ['audience'=>..,'roles'=>..]
-     * @param array $b
-     * @return array
-     */
+ /**
+ * 两条字段规则取更严的一条（格：public ⊃ member ⊃ role）
+ *
+ * role 且名单为空 = 任意登录会员（比指定角色宽）；
+ * 两个 role 名单取交集，任一方为空则取另一方（空=不限角色）。
+ *
+ * @param array $a ['audience'=>..,'roles'=>..]
+ * @param array $b
+ * @return array
+ */
     public static function tighten(array $a, array $b)
     {
         $a = self::normalizeRule($a);
@@ -670,7 +670,7 @@ class Visibility
             if ($bothRole && $rolesA !== [] && $rolesB !== []) {
                 $inter = array_values(array_intersect($rolesA, $rolesB));
                 if ($inter === []) {
-                    // 两个名单无交集：谁都不该看到，不能回落成“任意会员”
+ // 两个名单无交集：谁都不该看到，不能回落成“任意会员”
                     return ['audience' => self::AUD_NONE, 'roles' => []];
                 }
                 return ['audience' => self::AUD_ROLE, 'roles' => $inter];
@@ -680,15 +680,15 @@ class Visibility
                 'roles'    => self::intersectRoles($rolesA, $rolesB),
             ];
         }
-        // member 比 public 严
+ // member 比 public 严
         return $a['audience'] === self::AUD_MEMBER ? $a : $b;
     }
 
-    /**
-     * 规则归一化（非 role 时角色名单无意义，统一清空）
-     * @param array $rule
-     * @return array
-     */
+ /**
+ * 规则归一化（非 role 时角色名单无意义，统一清空）
+ * @param array $rule
+ * @return array
+ */
     private static function normalizeRule(array $rule)
     {
         $aud   = self::normalizeAudience(isset($rule['audience']) ? $rule['audience'] : self::AUD_PUBLIC);
@@ -696,12 +696,12 @@ class Visibility
         return ['audience' => $aud, 'roles' => $roles];
     }
 
-    /**
-     * 角色名单交集：null 表示该层没有 role 限制（更宽）
-     * @param int[]|null $a
-     * @param int[]|null $b
-     * @return int[]
-     */
+ /**
+ * 角色名单交集：null 表示该层没有 role 限制（更宽）
+ * @param int[]|null $a
+ * @param int[]|null $b
+ * @return int[]
+ */
     private static function intersectRoles($a, $b)
     {
         if ($a === null) { return $b === null ? [] : $b; }
@@ -711,14 +711,14 @@ class Visibility
         return array_values(array_intersect($a, $b));
     }
 
-    /**
-     * 判定某个字段（$field 为 null 时判定整条内容）对指定访客的结果
-     *
-     * @param array      $chain
-     * @param int        $roleId
-     * @param string|null $field
-     * @return string ALLOW / DENY_LOGIN / DENY_ROLE
-     */
+ /**
+ * 判定某个字段（$field 为 null 时判定整条内容）对指定访客的结果
+ *
+ * @param array $chain
+ * @param int $roleId
+ * @param string|null $field
+ * @return string ALLOW / DENY_LOGIN / DENY_ROLE
+ */
     public static function decide(array $chain, $roleId, $field = null)
     {
         if ($field === null) {
@@ -729,28 +729,28 @@ class Visibility
         return self::checkAudience($fp['audience'], $fp['roles'], $roleId);
     }
 
-    /**
-     * 兼容旧消费点的内容状态输出（limited / fields / whole）
-     *
-     * fields 语义与旧 restrictedFieldsOf() 一致：受限时返回模型声明的字段清单；
-     * 清单为空且受限时为整篇受限（whole）。
-     *
-     * @param array $chain
-     * @param int   $roleId
-     * @return array{limited:bool,fields:string[],whole:bool}
-     */
+ /**
+ * 兼容旧消费点的内容状态输出（limited / fields / whole）
+ *
+ * fields 语义与旧 restrictedFieldsOf 一致：受限时返回模型声明的字段清单；
+ * 清单为空且受限时为整篇受限（whole）。
+ *
+ * @param array $chain
+ * @param int $roleId
+ * @return array{limited:bool,fields:string[],whole:bool}
+ */
     public static function contentState(array $chain, $roleId)
     {
         $state    = self::contentPolicy($chain, $roleId);
         $category = isset($chain['category']) ? $chain['category'] : null;
         $model    = isset($chain['model']) ? $chain['model'] : null;
 
-        // 字段清单口径与旧 restrictedFieldsOf() 一致：栏目关闭字段策略时忽略模型声明
+ // 字段清单口径与旧 restrictedFieldsOf 一致：栏目关闭字段策略时忽略模型声明
         $fields = [];
         if (!$state['fields_off'] && is_array($model)) {
             $fields = array_keys($model['fields']);
         }
-        // 记录 / 栏目层单独收紧过的字段也要纳入受限清单（B 方案下它们只会更严）
+ // 记录 / 栏目层单独收紧过的字段也要纳入受限清单（B 方案下它们只会更严）
         foreach (['category', 'record'] as $layer) {
             if (isset($chain[$layer]) && is_array($chain[$layer]) && !empty($chain[$layer]['fields'])) {
                 foreach (array_keys($chain[$layer]['fields']) as $fname) {
@@ -773,12 +773,12 @@ class Visibility
             }
         }
 
-        // 与旧实现对齐：只要「正文受限」或「任一字段受限」，即视为 limited
+ // 与旧实现对齐：只要「正文受限」或「任一字段受限」，即视为 limited
         $limited = $contentDenied || $anyFieldDenied;
-        // 「整篇受限」两种来源：
-        //   1) 内容级受众被拒，且没有可单独隐藏的字段（旧口径）；
-        //   2) 规则显式声明 whole（后台统一控件的「内容级非公开」= 整篇，字段级只是额外收紧）。
-        // 旧列翻译出来的规则不带 whole，因此存量站点仍保持「只藏声明字段」的原行为。
+ // 「整篇受限」两种来源：
+ // 1) 内容级受众被拒，且没有可单独隐藏的字段（旧口径）；
+ // 2) 规则显式声明 whole（后台统一控件的「内容级非公开」= 整篇，字段级只是额外收紧）。
+ // 旧列翻译出来的规则不带 whole，因此存量站点仍保持「只藏声明字段」的原行为。
         $whole = $contentDenied && ($fields === [] || !empty($state['policy']['whole']));
         return [
             'limited' => $limited,

@@ -12,25 +12,25 @@ class ArticleModel extends Model
 
     private $columnCache = [];
 
-    /**
-     * 检测字段是否存在（用于兼容旧版本数据库未升级的场景）
-     *
-     * v1.14.0 修复：文章保存路径调用 hasColumn('member_roles') 做灰度写入，
-     * 但模型上原先没有该方法（只有 CategoryModel / PageModel 有），
-     * 导致保存文章时 Call to undefined method -> 500 空白页。
-     * 与 CategoryModel::hasColumn() 同实现：试查一列即缓存结果。
-     *
-     * @param string $name 字段名
-     * @return bool
-     */
+ /**
+ * 检测字段是否存在（用于兼容既有版本数据库未升级的场景）
+ *
+ * 文章保存路径调用 hasColumn('member_roles') 做灰度写入，
+ * 但模型上没有该方法（只有 CategoryModel / PageModel 有），
+ * 导致保存文章时 Call to undefined method -> 500 空白页。
+ * 与 CategoryModel::hasColumn 同实现：试查一列即缓存结果。
+ *
+ * @param string $name 字段名
+ * @return bool
+ */
     public function hasColumn($name) {
         if (!preg_match('/^[a-zA-Z0-9_]+$/', (string)$name)) {
             return false;
         }
         if (!isset($this->columnCache[$name])) {
-            // 列探测统一走 DDL（information_schema / PRAGMA）：
-            // 与 ModelSchema / AdminSchema / ArticleSlug 同一口径，不把连接或权限异常
-            // 误判成“列不存在”（早先版本用试查一列 + catch PDOException，会吞真实错误）。
+ // 列探测统一走 DDL（information_schema / PRAGMA）：
+ // 与 ModelSchema / AdminSchema / ArticleSlug 同一口径，不把连接或权限异常
+ // 误判成“列不存在”（早先版本用试查一列 + catch PDOException，会吞真实错误）。
             try {
                 $ddl = new \qbcms\Core\Db\DDL();
                 $this->columnCache[$name] = $ddl->hasColumn($this->table, $name);
@@ -41,15 +41,15 @@ class ArticleModel extends Model
         return $this->columnCache[$name];
     }
 
-    /**
+ /**
 * 获取文章列表（带栏目名）
-     * @param int $page 当前页
-     * @param int $pageSize 每页条数
-     * @param int $cid 栏目筛选
-     * @param string $keyword 标题关键词（SQL 层模糊匹配，避免分页后过滤漏掉非首页数据）
-     * @param int $topicId 专题筛选（0 = 全部专题）
-     * @return array [list, total, totalPages]
-     */
+ * @param int $page 当前页
+ * @param int $pageSize 每页条数
+ * @param int $cid 栏目筛选
+ * @param string $keyword 标题关键词（SQL 层模糊匹配，避免分页后过滤漏掉非首页数据）
+ * @param int $topicId 专题筛选（0 = 全部专题）
+ * @return array [list, total, totalPages]
+ */
     public function getListWithCategory($page = 1, $pageSize = 15, $cid = 0, $keyword = '', $topicId = 0) {
         $where = '1=1';
         $params = [];
@@ -68,7 +68,7 @@ if ($keyword !== '' && $keyword !== null) {
             $params[] = '%' . $keyword . '%';
         }
 
-        // 专题筛选：专题管理页「专题文章」入口按专题查看/管理文章
+ // 专题筛选：专题管理页「专题文章」入口按专题查看/管理文章
         if ((int)$topicId > 0) {
             $where .= " AND a.topic_id = ?";
             $params[] = (int)$topicId;
@@ -105,13 +105,13 @@ if ($keyword !== '' && $keyword !== null) {
         ];
     }
 
-    /**
-     * 获取会员投稿列表（带栏目名和会员名）
-     * @param int $page 当前页
-     * @param int $pageSize 每页条数
-     * @param int $status 状态筛选：-1=全部, 0=待审核, 1=已发布
-     * @return array
-     */
+ /**
+ * 获取会员投稿列表（带栏目名和会员名）
+ * @param int $page 当前页
+ * @param int $pageSize 每页条数
+ * @param int $status 状态筛选：-1=全部, 0=待审核, 1=已发布
+ * @return array
+ */
     public function getContributions($page = 1, $pageSize = 15, $status = -1) {
         $table = $this->db->table('articles');
         $catTable = $this->db->table('categories');
@@ -152,8 +152,8 @@ if ($keyword !== '' && $keyword !== null) {
     }
 
 /**
-     * 增加浏览量
-     */
+ * 增加浏览量
+ */
     public function incrementHits($id) {
         $this->db->query(
             "UPDATE " . $this->db->table('articles') . " SET hits = hits + 1 WHERE id = ?",
@@ -161,11 +161,11 @@ if ($keyword !== '' && $keyword !== null) {
         );
     }
 
-    /**
-     * 批量获取浏览量（只读，不递增）
-     * @param array $ids 文章 ID 列表
-     * @return array [['id'=>int,'hits'=>int], ...]
-     */
+ /**
+ * 批量获取浏览量（只读，不递增）
+ * @param array $ids 文章 ID 列表
+ * @return array [['id'=>int,'hits'=>int], ...]
+ */
     public function getHitsBatch($ids) {
         $ids = array_values(array_filter(array_map('intval', (array)$ids)));
         if (empty($ids)) {
@@ -183,9 +183,9 @@ if ($keyword !== '' && $keyword !== null) {
         return $result;
     }
 
-    /**
-     * 获取上一篇文章
-     */
+ /**
+ * 获取上一篇文章
+ */
     public function getPrev($id, $cid = 0) {
         $where = 'id < ? AND status = 1';
         $params = [$id];
@@ -196,9 +196,9 @@ if ($keyword !== '' && $keyword !== null) {
         return $this->find($where, $params, 'id, title, alias');
     }
 
-    /**
-     * 获取下一篇文章
-     */
+ /**
+ * 获取下一篇文章
+ */
     public function getNext($id, $cid = 0) {
         $where = 'id > ? AND status = 1';
         $params = [$id];

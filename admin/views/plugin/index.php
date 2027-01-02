@@ -2,21 +2,21 @@
 /**
  * 应用中心视图（Tab 版 + 在线通道）
  *
- * @var string $tab        当前Tab: list / installed / market / upload
- * @var array  $plugins    插件列表（已按远端/本地三方合并）
- * @var array  $admin      管理员信息
- * @var string $success    成功消息
- * @var string $error      错误消息
- * @var bool   $devMode           开发者模式开关状态
- * @var bool   $devModeByConst   是否由 config.php 常量控制
- * @var int    $whitelistCount   官方白名单条目数
- * @var string $sourceUrl        插件接口地址
- * @var string $defaultSource    默认（官方）插件接口地址
- * @var bool   $channelConfigured 是否已启用在线通道
- * @var bool   $remoteChecked    是否已有远端清单缓存
- * @var string $lastCheck        上次检查时间
- * @var int    $remoteCount      远端插件数
- * @var bool   $zipEnabled       zip 扩展是否可用
+ * @var string $tab 当前Tab: list / installed / market / upload
+ * @var array $plugins 插件列表（已按远端/本地三方合并）
+ * @var array $admin 管理员信息
+ * @var string $success 成功消息
+ * @var string $error 错误消息
+ * @var bool $devMode 开发者模式开关状态
+ * @var bool $devModeByConst 是否由 config.php 常量控制
+ * @var int $whitelistCount 官方白名单条目数
+ * @var string $sourceUrl 插件接口地址
+ * @var string $defaultSource 默认（官方）插件接口地址
+ * @var bool $channelConfigured 是否已启用在线通道
+ * @var bool $remoteChecked 是否已有远端清单缓存
+ * @var string $lastCheck 上次检查时间
+ * @var int $remoteCount 远端插件数
+ * @var bool $zipEnabled zip 扩展是否可用
  */
 
 // 两级导航：一级 type = plugin | theme；二级 tab = list | installed | market | upload
@@ -39,7 +39,7 @@ if (!isset($types[$type])) {
     $type = 'plugin';
 }
 
-// 仅保留「列表」与「上传安装」两种视图：上传入口移到列表标题行右侧，不再占用二级 Tab
+// 仅保留「列表」与「上传安装」两种视图：上传入口移到列表标题行右侧，不占用二级 Tab
 $tab = ($tab === 'upload') ? 'upload' : 'list';
 
 // 主题分发变量兜底（视图被其他入口复用时不至于未定义）
@@ -76,7 +76,7 @@ $__zipEnabled  = !empty($zipEnabled);
 <!-- 分发接口 / 分发安全通道：插件与主题共用，两栏并列常驻 -->
 <div class="appcenter-panels">
     <!-- 左栏：分发接口（在线安装与更新） -->
-    <div class="panel" style="margin:0;">
+    <div class="panel u-m0">
         <div class="panel-header">
             <h3>分发接口（在线安装与更新）</h3>
             <span style="display:flex;align-items:center;gap:10px;">
@@ -88,7 +88,7 @@ $__zipEnabled  = !empty($zipEnabled);
                     <?php endif; ?>
                 </span>
                 <a href="javascript:;" id="btn-source-toggle" class="plugin-source-toggle" title="设置接口地址"
-                   onclick="togglePluginSource()"><span style="font-size:13px;">&#9881;</span> 接口设置</a>
+                   onclick="togglePluginSource()"><span class="u-fs-13">&#9881;</span> 接口设置</a>
             </span>
         </div>
         <div class="panel-body" style="padding:14px 16px;">
@@ -118,7 +118,7 @@ $__zipEnabled  = !empty($zipEnabled);
     </div>
 
     <!-- 右栏：分发安全通道（插件与主题共用） -->
-    <div class="panel" style="margin:0;">
+    <div class="panel u-m0">
         <div class="panel-header">
             <h3>分发安全通道</h3>
             <span style="font-size:12px;color:#888;">
@@ -138,17 +138,17 @@ $__zipEnabled  = !empty($zipEnabled);
                 <?php endif; ?>
 
                 <?php if ($__devByConst): ?>
-                    <span style="color:var(--admin-text-muted);font-size:12px;">由 <code>PLUGIN_DEV_MODE</code> 常量控制</span>
+                    <span class="u-muted u-fs-12">由 <code>PLUGIN_DEV_MODE</code> 常量控制</span>
                 <?php elseif ($__devMode): ?>
                     <form method="post" action="<?php echo admin_url('Plugin', 'devMode'); ?>" style="display:inline;margin:0;"
-                          onsubmit="return confirm('确定关闭开发者模式？关闭后未登记白名单且无有效签名的 ZIP 将无法安装。')">
+                          onsubmit="return confirm('确定关闭开发者模式吗？关闭后未登记白名单且无有效签名的 ZIP 将无法安装。')">
                         <input type="hidden" name="enable" value="0">
                         <?php echo csrf_field(); ?>
                         <button type="submit" class="btn btn-default btn-sm">关闭开发者模式</button>
                     </form>
                 <?php else: ?>
                     <form method="post" action="<?php echo admin_url('Plugin', 'devMode'); ?>" style="display:inline;margin:0;"
-                          onsubmit="return confirm('确定开启开发者模式？开启后允许安装未登记白名单且无有效签名的 ZIP，存在安全风险，请在安装完成后立即关闭。')">
+                          onsubmit="return confirm('确定开启开发者模式吗？开启后允许安装未登记白名单且无有效签名的 ZIP，存在安全风险，请在安装完成后立即关闭。')">
                         <input type="hidden" name="enable" value="1">
                         <?php echo csrf_field(); ?>
                         <button type="submit" class="btn btn-warning btn-sm">开启开发者模式</button>
@@ -179,7 +179,7 @@ $__zipEnabled  = !empty($zipEnabled);
 <?php if ($type === 'theme'): ?>
 <?php if ($tab === 'upload'): ?>
 <!-- ===== 主题 · 上传安装 ===== -->
-<div class="panel" style="margin-bottom:16px;">
+<div class="panel u-mb-16">
     <div class="panel-header">
         <h3>上传主题 ZIP 包</h3>
         <span style="font-size:13px;color:#888;">白名单 themes 段：<?php echo $__themeWlCount; ?> 条</span>
@@ -212,7 +212,7 @@ $__zipEnabled  = !empty($zipEnabled);
             <a class="btn-mini" href="<?php echo admin_url('Plugin', 'index', ['type' => 'theme', 'tab' => 'upload']); ?>">上传安装</a>
         </div>
     </div>
-    <div class="panel-body" style="padding:0;">
+    <div class="panel-body u-p0">
         <?php if (empty($__themes)): ?>
         <div class="empty-hint" style="text-align:center;padding:40px 0;color:#888;">
             <p style="font-size:14px;margin:0;">template/ 目录下暂无主题</p>
@@ -222,9 +222,9 @@ $__zipEnabled  = !empty($zipEnabled);
             <thead>
                 <tr>
                     <th>主题</th>
-                    <th style="width:110px;">版本</th>
-                    <th style="width:100px;">作者</th>
-                    <th style="width:120px;">状态</th>
+                    <th class="w-110">版本</th>
+                    <th class="w-100">作者</th>
+                    <th class="w-120">状态</th>
                     <th style="width:240px;">操作</th>
                 </tr>
             </thead>
@@ -285,7 +285,7 @@ $__zipEnabled  = !empty($zipEnabled);
                             <span class="appcenter-hint">已启用</span>
                             <?php else: ?>
                             <form method="post" action="<?php echo admin_url('Plugin', 'themeEnable'); ?>" style="display:inline;margin:0;"
-                                  onsubmit="return confirm('确定启用主题「<?php echo e($theme['title']); ?>」？前台将立即切换。');">
+                                  onsubmit="return confirm('确定启用主题「<?php echo e($theme['title']); ?>」吗？前台将立即切换。');">
                                 <?php echo csrf_field(); ?>
                                 <input type="hidden" name="name" value="<?php echo e($theme['name']); ?>">
                                 <button type="submit" class="btn-mini btn-success-mini">启用</button>
@@ -359,7 +359,7 @@ $__zipEnabled  = !empty($zipEnabled);
             <a class="btn-mini" href="<?php echo admin_url('Plugin', 'index', ['type' => 'plugin', 'tab' => 'upload']); ?>">上传安装</a>
         </div>
     </div>
-    <div class="panel-body" style="padding:0;">
+    <div class="panel-body u-p0">
         <?php if (empty($plugins)): ?>
         <div class="empty-hint" style="text-align:center;padding:40px 0;color:#888;">
             <p style="font-size:14px;margin:0;">暂无可安装插件</p>
@@ -369,10 +369,10 @@ $__zipEnabled  = !empty($zipEnabled);
             <thead>
                 <tr>
                     <th style="width:220px;">插件名称</th>
-                    <th style="width:140px;">版本</th>
+                    <th class="w-140">版本</th>
                     <th>功能介绍</th>
-                    <th style="width:100px;">作者</th>
-                    <th style="width:90px;">状态</th>
+                    <th class="w-100">作者</th>
+                    <th class="w-90">状态</th>
                     <th style="width:240px;">操作</th>
                 </tr>
             </thead>
@@ -425,7 +425,7 @@ $__zipEnabled  = !empty($zipEnabled);
                         <?php if ($installed): ?>
                             <?php if ($enabled): ?>
                             <form method="post" action="<?php echo admin_url('Plugin', 'disable'); ?>" style="display:inline;margin:0;"
-                                  onsubmit="return confirm('确定停用此插件？')">
+                                  onsubmit="return confirm('确定停用此插件吗？')">
                                 <input type="hidden" name="name" value="<?php echo e($name); ?>">
                                 <?php echo csrf_field(); ?>
                                 <button type="submit" class="btn-mini">停用</button>
@@ -452,7 +452,7 @@ $__zipEnabled  = !empty($zipEnabled);
                             </form>
                             <?php elseif ($hasUpgrade): ?>
                             <form method="post" action="<?php echo admin_url('Plugin', 'upgrade'); ?>" style="display:inline;margin:0;"
-                                  onsubmit="return confirm('确定把插件 <?php echo e($pluginTitle); ?> 从 v<?php echo e($installedVer); ?> 升级到 v<?php echo e($diskVer); ?>？')">
+                                  onsubmit="return confirm('确定把插件 <?php echo e($pluginTitle); ?> 从 v<?php echo e($installedVer); ?> 升级到 v<?php echo e($diskVer); ?> 吗？')">
                                 <input type="hidden" name="name" value="<?php echo e($name); ?>">
                                 <?php echo csrf_field(); ?>
                                 <button type="submit" class="btn-mini">升级</button>
@@ -460,7 +460,7 @@ $__zipEnabled  = !empty($zipEnabled);
                             <?php endif; ?>
 
                             <a href="<?php echo admin_url('Plugin', 'uninstall', ['name' => $name]); ?>" class="btn-mini btn-danger-mini"
-                               onclick="return confirm('确定卸载此插件？此操作不可恢复！')">卸载</a>
+                               onclick="return confirm('确定卸载此插件吗？此操作不可恢复。')">卸载</a>
                         <?php else: ?>
                             <?php if ($canOnlineInstall): ?>
                             <form method="post" action="<?php echo admin_url('Plugin', 'installOnline'); ?>" style="display:inline;margin:0;"
@@ -472,7 +472,7 @@ $__zipEnabled  = !empty($zipEnabled);
                             </form>
                             <?php else: ?>
                             <form method="post" action="<?php echo admin_url('Plugin', 'install'); ?>" style="display:inline;margin:0;"
-                                  onsubmit="return confirm('确定本地安装插件 <?php echo e($pluginTitle); ?>？')">
+                                  onsubmit="return confirm('确定本地安装插件 <?php echo e($pluginTitle); ?> 吗？')">
                                 <input type="hidden" name="name" value="<?php echo e($name); ?>">
                                 <?php echo csrf_field(); ?>
                                 <button type="submit" class="btn-mini btn-primary-mini">本地安装</button>
@@ -498,7 +498,7 @@ $__zipEnabled  = !empty($zipEnabled);
 .appcenter-panels > .panel > .panel-body { flex: 1; }
 @media (max-width: 900px) { .appcenter-panels { grid-template-columns: 1fr; } }
 /* 操作列：td 必须保持 table-cell，否则行分隔线会错位；
-   3 列网格放在内层容器里，保证「启用 / 配置 / 卸载」严格对齐。 */
+ 3 列网格放在内层容器里，保证「启用 / 配置 / 卸载」严格对齐。 */
 .appcenter-actions {
     display: table-cell;
     vertical-align: middle;
@@ -519,8 +519,8 @@ $__zipEnabled  = !empty($zipEnabled);
     white-space: nowrap;
     vertical-align: middle;
 }
-/* 提示文字一律完整显示，不再用省略号截断（操作列窄，7 字长提示会被切掉）。
-   颜色改用令牌，保证「明澈」等主题下也清晰可读。 */
+/* 提示文字一律完整显示，不用省略号截断（操作列窄，7 字长提示会被切掉）。
+ 颜色改用令牌，保证「明澈」等主题下也清晰可读。 */
 .appcenter-actions-grid .appcenter-hint {
     display: inline-block;
     max-width: none;
@@ -529,7 +529,7 @@ $__zipEnabled  = !empty($zipEnabled);
     color: var(--admin-text-muted);
 }
 /* 唯一的长提示（「非应用中心安装」7 字）留在按钮同一行：
-   不跨列、不换行，改为左对齐后向右侧空白列自然溢出，既不裁切也不与左侧按钮抢位。 */
+ 不跨列、不换行，采用左对齐后向右侧空白列自然溢出，既不裁切也不与左侧按钮抢位。 */
 .appcenter-actions-grid .appcenter-hint-wide {
     justify-self: start;
 }

@@ -1,17 +1,17 @@
 <?php
 /**
- * 自定义标签列表视图（v1.11.0：Tab 化）
+ * 自定义标签列表视图（Tab 化）
  *
  * 接收变量：
- * @var array  $tagList    当前页条目（按 Tab 过滤）
- * @var int    $total      当前 Tab 总数
- * @var int    $totalPages 总页数
- * @var int    $page       当前页
- * @var int    $pageSize   每页条数
- * @var string $keyword    搜索关键词
- * @var string $tab        当前 Tab：tag（自定义标签）/ content（自定义内容）
- * @var array  $counts     ['tag'=>int,'content'=>int]
- * @var array  $admin      管理员信息
+ * @var array $tagList 当前页条目（按 Tab 过滤）
+ * @var int $total 当前 Tab 总数
+ * @var int $totalPages 总页数
+ * @var int $page 当前页
+ * @var int $pageSize 每页条数
+ * @var string $keyword 搜索关键词
+ * @var string $tab 当前 Tab：tag（自定义标签）/ content（自定义内容）
+ * @var array $counts ['tag'=>int,'content'=>int]
+ * @var array $admin 管理员信息
  */
 
 $saved   = (int)input('saved', 0, 'get');
@@ -121,21 +121,21 @@ if (!function_exists('ct_page_url')) {
     <div class="panel-header">
         <h3><?php echo e($tabLabel); ?>列表（共 <?php echo (int)$total; ?> 个）</h3>
     </div>
-    <div class="panel-body" style="padding:0;">
+    <div class="panel-body u-p0">
         <table class="data-table">
             <thead>
                 <tr>
                     <th style="width:40px;text-align:center;"><input type="checkbox" id="selectAllHeader"></th>
                     <th style="width:40px;">ID</th>
-                    <th style="width:180px;"><?php echo $isContent ? '内容标识' : '标签名称'; ?></th>
+                    <th class="w-180"><?php echo $isContent ? '内容标识' : '标签名称'; ?></th>
                     <th>说明</th>
                     <?php if (!$isContent): ?>
-                    <th style="width:80px;">数量</th>
+                    <th class="w-80">数量</th>
                     <?php endif; ?>
-                    <th style="width:90px;">缓存(秒)</th>
-                    <th style="width:80px;">状态</th>
-                    <th style="width:130px;">前台调用</th>
-                    <th style="width:150px;">操作</th>
+                    <th class="w-90">缓存(秒)</th>
+                    <th class="w-80">状态</th>
+                    <th class="w-130">前台调用</th>
+                    <th class="w-150">操作</th>
                 </tr>
             </thead>
             <tbody>
@@ -152,17 +152,17 @@ if (!function_exists('ct_page_url')) {
                 <?php else: ?>
                     <?php foreach ($tagList as $tag): ?>
                     <tr>
-                        <td style="text-align:center;"><input type="checkbox" class="row-checkbox" value="<?php echo (int)$tag['id']; ?>"></td>
-                        <td style="text-align:center;"><?php echo (int)$tag['id']; ?></td>
+                        <td class="u-center"><input type="checkbox" class="row-checkbox" value="<?php echo (int)$tag['id']; ?>"></td>
+                        <td class="u-center"><?php echo (int)$tag['id']; ?></td>
                         <td><code style="background:#eef2ff;color:var(--admin-primary);padding:2px 8px;border-radius:3px;font-size:13px;"><?php echo e($tag['tag_name']); ?></code></td>
                         <td><?php echo e($tag['tag_desc']); ?></td>
                         <?php if (!$isContent): ?>
-                        <td style="text-align:center;"><?php echo (int)$tag['limit_num']; ?></td>
+                        <td class="u-center"><?php echo (int)$tag['limit_num']; ?></td>
                         <?php endif; ?>
-                        <td style="text-align:center;"><?php echo (int)$tag['cache_time']; ?></td>
-                        <td style="text-align:center;">
+                        <td class="u-center"><?php echo (int)$tag['cache_time']; ?></td>
+                        <td class="u-center">
                             <form method="post" action="<?php echo admin_url('CustomTag', 'index', ['toggle' => $tag['id'], 'tab' => $tab, 'page' => $page, 'pageSize' => $pageSize]); ?>" style="display:inline"
-                                  onsubmit="return confirm('确定要<?php echo (int)$tag['status'] === 1 ? '停用' : '启用'; ?><?php echo e($tabLabel); ?>「<?php echo e($tag['tag_name']); ?>」吗？');">
+                                  onsubmit="return confirm('确定<?php echo (int)$tag['status'] === 1 ? '停用' : '启用'; ?><?php echo e($tabLabel); ?>「<?php echo e($tag['tag_name']); ?>」吗？');">
                                 <?php echo csrf_field(); ?>
                                 <input type="hidden" name="toggle" value="<?php echo (int)$tag['id']; ?>">
                                 <button type="submit" class="badge" style="background:<?php echo (int)$tag['status'] === 1 ? 'var(--admin-success-bg);color:#52c41a;' : 'var(--admin-surface-alt);color:var(--admin-text-muted);'; ?>border:none;cursor:pointer;">
@@ -187,30 +187,12 @@ if (!function_exists('ct_page_url')) {
 </div>
 
 <!-- 分页（保留 tab / 关键词 / 每页条数） -->
-<?php if ($totalPages > 1): ?>
-<div class="pagination">
-    <?php if ($page > 1): ?>
-    <a href="<?php echo ct_page_url(1, $pageSize, $keyword, $tab); ?>" class="page-link">首页</a>
-    <a href="<?php echo ct_page_url($page - 1, $pageSize, $keyword, $tab); ?>" class="page-link">上一页</a>
-    <?php endif; ?>
-    <?php
-    $start = max(1, $page - 3);
-    $end = min($totalPages, $page + 3);
-    for ($i = $start; $i <= $end; $i++):
-    ?>
-    <a href="<?php echo ct_page_url($i, $pageSize, $keyword, $tab); ?>" class="page-link <?php echo $i === $page ? 'active' : ''; ?>"><?php echo $i; ?></a>
-    <?php endfor; ?>
-    <?php if ($page < $totalPages): ?>
-    <a href="<?php echo ct_page_url($page + 1, $pageSize, $keyword, $tab); ?>" class="page-link">下一页</a>
-    <a href="<?php echo ct_page_url($totalPages, $pageSize, $keyword, $tab); ?>" class="page-link">末页</a>
-    <?php endif; ?>
-    <span class="page-info">第 <?php echo $page; ?> / <?php echo $totalPages; ?> 页</span>
-</div>
-<?php endif; ?>
+
+<?php echo admin_pagination($page, $totalPages, function ($p) use ($pageSize, $keyword, $tab) { return ct_page_url($p, $pageSize, $keyword, $tab); }); ?>
 
 <style>
 /* 只放本页新增的样式；page-header / panel / btn / data-table / badge / alert 等
-   一律沿用 admin.css 全局定义，避免覆盖后台统一外观（阴影、圆角、按钮细节） */
+ 一律沿用 admin.css 全局定义，避免覆盖后台统一外观（阴影、圆角、按钮细节） */
 .ct-help { display:flex;align-items:center;gap:6px;font-size:13px;color:#bbb;margin-right:4px; }
 .ct-help a { color:var(--admin-primary);text-decoration:none; }
 .ct-help a:hover { text-decoration:underline; }
@@ -233,38 +215,6 @@ if (!function_exists('ct_page_url')) {
     var exportUrl = <?php echo json_encode(admin_url('CustomTag', 'export')); ?>;
     var currentTab = <?php echo json_encode($tab); ?>;
     var tabLabel = <?php echo json_encode($tabLabel); ?>;
-    var selectAll = document.getElementById('selectAll');
-    var selectAllHeader = document.getElementById('selectAllHeader');
-    var batchBar = document.getElementById('batchBar');
-    var batchCount = document.getElementById('batchCount');
-    var deleteIds = document.getElementById('batchDeleteIds');
-    var rowChecks = document.querySelectorAll('.row-checkbox');
-
-    function updateBar() {
-        var checked = document.querySelectorAll('.row-checkbox:checked');
-        var ids = Array.prototype.map.call(checked, function (c) { return c.value; }).join(',');
-        if (deleteIds) deleteIds.value = ids;
-        if (batchCount) batchCount.textContent = checked.length;
-        if (batchBar) batchBar.style.display = checked.length > 0 ? 'flex' : 'none';
-    }
-
-    function toggleAll(on) {
-        Array.prototype.forEach.call(rowChecks, function (c) { c.checked = on; });
-        if (selectAll) selectAll.checked = on;
-        if (selectAllHeader) selectAllHeader.checked = on;
-        updateBar();
-    }
-
-    if (selectAll) selectAll.addEventListener('change', function () { toggleAll(this.checked); });
-    if (selectAllHeader) selectAllHeader.addEventListener('change', function () { toggleAll(this.checked); });
-    Array.prototype.forEach.call(rowChecks, function (c) {
-        c.addEventListener('change', function () {
-            var all = Array.prototype.every.call(rowChecks, function (x) { return x.checked; });
-            if (selectAll) selectAll.checked = all;
-            if (selectAllHeader) selectAllHeader.checked = all;
-            updateBar();
-        });
-    });
 
     window.batchExport = function () {
         var checked = document.querySelectorAll('.row-checkbox:checked');
@@ -276,7 +226,7 @@ if (!function_exists('ct_page_url')) {
     window.confirmBatch = function (msg) {
         var checked = document.querySelectorAll('.row-checkbox:checked');
         if (!checked.length) { alert('请先勾选要操作的' + tabLabel); return false; }
-        return confirm(msg + '\n已选中 ' + checked.length + ' 个' + tabLabel);
+        return confirm('确定' + msg + '选中的 ' + checked.length + ' 个' + tabLabel + '吗？');
     };
 })();
 </script>

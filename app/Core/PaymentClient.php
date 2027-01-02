@@ -3,19 +3,19 @@
  * PaymentClient - 真实支付渠道客户端（下单 / 退款 / 查询 / 关单）
  *
  * 设计要点：
- *   1. 不依赖任何第三方 SDK，只用 PHP 自带的 curl / openssl / json 扩展；
- *   2. 凭据全部来自「网站设置 → 支付设置」（site_config()），不硬编码、不落日志；
- *   3. 三个渠道返回统一的处理结果，调用方（支付页、后台订单页）不关心渠道细节：
- *        ['ok'=>bool, 'code'=>string, 'message'=>string, 'pay_url'=>string,
- *         'prepay_id'=>string, 'trade_no'=>string, 'status'=>string, 'data'=>array, 'raw'=>string]
- *   4. 所有请求都做应答校验：微信验 Wechatpay-Signature（配置了平台证书时），
- *      支付宝验响应节点签名（配置了支付宝公钥时），聚合验响应 sign（含 sign 时）；
- *   5. 时间与金额口径：金额一律用「分」进出，转渠道时按渠道要求换算（支付宝用元）。
+ * 1. 不依赖任何第三方 SDK，只用 PHP 自带的 curl / openssl / json 扩展；
+ * 2. 凭据全部来自「网站设置 → 支付设置」（site_config），不硬编码、不落日志；
+ * 3. 三个渠道返回统一的处理结果，调用方（支付页、后台订单页）不关心渠道细节：
+ * ['ok'=>bool, 'code'=>string, 'message'=>string, 'pay_url'=>string,
+ * 'prepay_id'=>string, 'trade_no'=>string, 'status'=>string, 'data'=>array, 'raw'=>string]
+ * 4. 所有请求都做应答校验：微信验 Wechatpay-Signature（配置了平台证书时），
+ * 支付宝验响应节点签名（配置了支付宝公钥时），聚合验响应 sign（含 sign 时）；
+ * 5. 时间与金额口径：金额一律用「分」进出，转渠道时按渠道要求换算（支付宝用元）。
  *
  * 渠道协议：
- *   微信 APIv3   https://pay.weixin.qq.com/wiki/doc/apiv3/
- *   支付宝开放平台 https://opendocs.alipay.com/open/
- *   聚合支付     通用 HMAC-SHA256 协议（见 aggregateConfig 注释），服务商规则不同需改本类
+ * 微信 APIv3 https://pay.weixin.qq.com/wiki/doc/apiv3/
+ * 支付宝开放平台 https://opendocs.alipay.com/open/
+ * 聚合支付 通用 HMAC-SHA256 协议（见 aggregateConfig 注释），服务商规则不同需改本类
  *
  * @package qbcms\Core
  */
@@ -24,15 +24,15 @@ namespace qbcms\Core;
 
 class PaymentClient
 {
-    /** 支付宝正式网关 */
+ /** 支付宝正式网关 */
     const ALIPAY_DEFAULT_GATEWAY = 'https://openapi.alipay.com/gateway.do';
 
-    /** HTTP 超时（秒） */
+ /** HTTP 超时（秒） */
     const TIMEOUT = 20;
 
-    // ================================================================
-    // 凭据读取
-    // ================================================================
+ // ================================================================
+ // 凭据读取
+ // ================================================================
 
     public static function wechatConfig()
     {
@@ -40,7 +40,7 @@ class PaymentClient
             'appid'        => trim((string)site_config('pay_wechat_appid', '')),
             'mchid'        => trim((string)site_config('pay_wechat_mchid', '')),
             'serial_no'    => trim((string)site_config('pay_wechat_serial_no', '')),
-            // SEC-04：私钥/密钥以 SecretBox 密文入库，读取时兼容历史明文
+ // 私钥/密钥以 SecretBox 密文入库，读取时兼容历史明文
             'private_key'  => (string)SecretBox::decrypt((string)site_config('pay_wechat_private_key', '')),
             'apiv3_key'    => trim(SecretBox::decrypt((string)site_config('pay_wechat_apiv3_key', ''))),
             'platform_key' => (string)site_config('pay_wechat_platform_cert', ''),
@@ -84,23 +84,23 @@ class PaymentClient
         ];
     }
 
-    /** 是否处于模拟支付模式（仅测试环境） */
+ /** 是否处于模拟支付模式（仅测试环境） */
     public static function sandbox()
     {
         return (string)site_config('pay_sandbox', '0') === '1';
     }
 
-    // ================================================================
-    // 统一下单
-    // ================================================================
+ // ================================================================
+ // 统一下单
+ // ================================================================
 
-    /**
-     * 发起渠道下单
-     *
-     * @param string $method wechat / alipay / aggregate
-     * @param array  $order  ['order_no','amount'(分),'subject','client_ip','openid'(可选),'return_url'(可选)]
-     * @return array
-     */
+ /**
+ * 发起渠道下单
+ *
+ * @param string $method wechat / alipay / aggregate
+ * @param array $order ['order_no','amount'(分),'subject','client_ip','openid'(可选),'return_url'(可选)]
+ * @return array
+ */
     public static function create($method, array $order)
     {
         $method = (string)$method;
@@ -116,13 +116,13 @@ class PaymentClient
         return self::fail('unsupported_method', '不支持的支付方式');
     }
 
-    // ================================================================
-    // 微信支付 APIv3
-    // ================================================================
+ // ================================================================
+ // 微信支付 APIv3
+ // ================================================================
 
-    /**
-     * 微信下单：按 pay_wechat_pay_mode 选择 Native / JSAPI / H5
-     */
+ /**
+ * 微信下单：按 pay_wechat_pay_mode 选择 Native / JSAPI / H5
+ */
     private static function wechatCreate(array $order)
     {
         $cfg = self::wechatConfig();
@@ -198,9 +198,9 @@ class PaymentClient
         ]);
     }
 
-    /**
-     * 校验微信必填凭据
-     */
+ /**
+ * 校验微信必填凭据
+ */
     private static function wechatMissing(array $cfg, array $order)
     {
         $miss = [];
@@ -225,9 +225,9 @@ class PaymentClient
         return implode('、', $miss);
     }
 
-    /**
-     * 生成 JSAPI 调起支付参数
-     */
+ /**
+ * 生成 JSAPI 调起支付参数
+ */
     public static function wechatJsapiParams($prepayId, ?array $cfg = null)
     {
         $cfg = $cfg ?: self::wechatConfig();
@@ -249,18 +249,18 @@ class PaymentClient
         ]]);
     }
 
-    /**
-     * 微信 APIv3 请求（含商户签名与应答验签）
-     *
-     * @param string $method GET / POST
-     * @param string $path   含 query 的路径，如 /v3/pay/transactions/native
-     * @param array|null $body
-     * @param array $cfg
-     * @return array
-     */
+ /**
+ * 微信 APIv3 请求（含商户签名与应答验签）
+ *
+ * @param string $method GET / POST
+ * @param string $path 含 query 的路径，如 /v3/pay/transactions/native
+ * @param array|null $body
+ * @param array $cfg
+ * @return array
+ */
     private static function wechatRequest($method, $path, $body, array $cfg)
     {
-        // P0：微信 APIv3 应答验签必须可用，缺少平台证书直接拒绝
+ // 微信 APIv3 应答验签必须可用，缺少平台证书直接拒绝
         if (trim((string)($cfg['platform_key'] ?? '')) === '') {
             return self::fail('wechat_platform_key_missing', '未配置微信支付平台证书，无法校验应答签名');
         }
@@ -295,7 +295,7 @@ class PaymentClient
             $msg  = isset($decoded['message']) ? (string)$decoded['message'] : ('微信返回 HTTP ' . $res['status']);
             return self::fail('wechat_' . $code, $msg, $decoded, $raw);
         }
-        // 应答验签：配置了平台证书才校验（上线必须配置）
+ // 应答验签：配置了平台证书才校验（上线必须配置）
         if (trim($cfg['platform_key']) !== '') {
             $ver = self::verifyWechatResponse($res['headers'], $raw, $cfg['platform_key']);
             if (!$ver['ok']) {
@@ -305,9 +305,9 @@ class PaymentClient
         return self::ok(['data' => $decoded, 'raw' => $raw, 'status' => 'OK']);
     }
 
-    /**
-     * 校验微信接口应答签名
-     */
+ /**
+ * 校验微信接口应答签名
+ */
     public static function verifyWechatResponse(array $headers, $rawBody, $platformKey)
     {
         $signature = PaymentGateway::header($headers, 'wechatpay-signature');
@@ -328,13 +328,13 @@ class PaymentClient
         return $ok === 1 ? ['ok' => true, 'reason' => ''] : ['ok' => false, 'reason' => 'wechat_response_signature_invalid'];
     }
 
-    // ================================================================
-    // 支付宝
-    // ================================================================
+ // ================================================================
+ // 支付宝
+ // ================================================================
 
-    /**
-     * 支付宝下单：qr = 当面付预下单（二维码），page = 电脑网站支付（跳转）
-     */
+ /**
+ * 支付宝下单：qr = 当面付预下单（二维码），page = 电脑网站支付（跳转）
+ */
     private static function alipayCreate(array $order)
     {
         $cfg = self::alipayConfig();
@@ -374,9 +374,9 @@ class PaymentClient
         return self::ok(['pay_url' => $qr, 'status' => 'WAIT', 'data' => $data, 'raw' => $res['raw']]);
     }
 
-    /**
-     * 构造并签名支付宝公共参数
-     */
+ /**
+ * 构造并签名支付宝公共参数
+ */
     private static function alipayParams($apiMethod, array $biz, array $cfg)
     {
         $params = [
@@ -399,12 +399,12 @@ class PaymentClient
         return ['params' => $params];
     }
 
-    /**
-     * 调支付宝网关并校验响应签名
-     */
+ /**
+ * 调支付宝网关并校验响应签名
+ */
     private static function alipayCall($apiMethod, array $biz, array $cfg)
     {
-        // P0：支付宝应答验签必须可用，缺少公钥直接拒绝，不再静默跳过
+ // 支付宝应答验签必须可用，缺少公钥直接拒绝，不静默跳过
         if (trim((string)($cfg['public_key'] ?? '')) === '') {
             return self::fail('alipay_public_key_missing', '未配置支付宝公钥，无法校验应答签名');
         }
@@ -432,7 +432,7 @@ class PaymentClient
             $msg = isset($node['sub_msg']) ? (string)$node['sub_msg'] : (isset($node['msg']) ? (string)$node['msg'] : '支付宝调用失败');
             return self::fail('alipay_' . ($code !== '' ? $code : 'unknown'), $msg, $node, $raw);
         }
-        // 响应验签：支付宝要求用支付宝公钥验响应节点原文；缺 sign 视为不可信
+ // 响应验签：支付宝要求用支付宝公钥验响应节点原文；缺 sign 视为不可信
         if (!isset($json['sign']) || trim((string)$json['sign']) === '') {
             return self::fail('alipay_response_signature_missing', '支付宝应答缺少签名，已拒绝该结果', $node, $raw);
         }
@@ -444,9 +444,9 @@ class PaymentClient
         return self::ok(['data' => $node, 'raw' => $raw, 'status' => 'OK']);
     }
 
-    /**
-     * 从原始 JSON 中提取指定节点原文（用于验签，保留字段顺序与转义）
-     */
+ /**
+ * 从原始 JSON 中提取指定节点原文（用于验签，保留字段顺序与转义）
+ */
     public static function alipayNodeRaw($raw, $nodeKey)
     {
         $needle = '"' . $nodeKey . '":';
@@ -492,9 +492,9 @@ class PaymentClient
         return '';
     }
 
-    // ================================================================
-    // 聚合支付（通用 HMAC-SHA256 协议）
-    // ================================================================
+ // ================================================================
+ // 聚合支付（通用 HMAC-SHA256 协议）
+ // ================================================================
 
     private static function aggregateCreate(array $order)
     {
@@ -536,9 +536,9 @@ class PaymentClient
         ]);
     }
 
-    /**
-     * 聚合签名：除 sign 外按参数名升序拼 k=v&（空值跳过），HMAC-SHA256 hex
-     */
+ /**
+ * 聚合签名：除 sign 外按参数名升序拼 k=v&（空值跳过），HMAC-SHA256 hex
+ */
     public static function aggregateSign(array $params, $key)
     {
         return hash_hmac('sha256', PaymentGateway::canonical($params, ['sign']), (string)$key);
@@ -561,7 +561,7 @@ class PaymentClient
             $msg = isset($data['msg']) ? (string)$data['msg'] : (isset($data['message']) ? (string)$data['message'] : '聚合支付返回失败');
             return self::fail('aggregate_' . ($code !== '' ? $code : 'unknown'), $msg, $data, $raw);
         }
-        // 含 sign 的应答必须验签
+ // 含 sign 的应答必须验签
         if (isset($data['sign']) && (string)$data['sign'] !== '') {
             $cfg = self::aggregateConfig();
             $calc = self::aggregateSign($data, $cfg['key']);
@@ -572,19 +572,19 @@ class PaymentClient
         return self::ok(['data' => $data, 'raw' => $raw, 'status' => 'OK']);
     }
 
-    // ================================================================
-    // 退款
-    // ================================================================
+ // ================================================================
+ // 退款
+ // ================================================================
 
-    /**
-     * 发起全额退款
-     *
-     * @param string $method   wechat / alipay / aggregate
-     * @param array  $order    订单记录（order_no / amount / channel_trade_no）
-     * @param string $refundNo 商户退款单号（微信/支付宝 out_request_no/out_refund_no）
-     * @param string $reason   退款原因
-     * @return array
-     */
+ /**
+ * 发起全额退款
+ *
+ * @param string $method wechat / alipay / aggregate
+ * @param array $order 订单记录（order_no / amount / channel_trade_no）
+ * @param string $refundNo 商户退款单号（微信/支付宝 out_request_no/out_refund_no）
+ * @param string $reason 退款原因
+ * @return array
+ */
     public static function refund($method, array $order, $refundNo, $reason = '')
     {
         $orderNo = (string)$order['order_no'];
@@ -669,15 +669,15 @@ class PaymentClient
         return self::fail('unsupported_method', '不支持的支付方式');
     }
 
-    // ================================================================
-    // 查询 / 关单
-    // ================================================================
+ // ================================================================
+ // 查询 / 关单
+ // ================================================================
 
-    /**
-     * 查询订单在渠道的支付状态
-     *
-     * @return array ['ok','status'(WAIT/SUCCESS/CLOSED/REFUNDED/UNKNOWN),'trade_no','amount','message']
-     */
+ /**
+ * 查询订单在渠道的支付状态
+ *
+ * @return array ['ok','status'(WAIT/SUCCESS/CLOSED/REFUNDED/UNKNOWN),'trade_no','amount','message']
+ */
     public static function query($method, array $order)
     {
         $orderNo = (string)$order['order_no'];
@@ -766,11 +766,11 @@ class PaymentClient
         return self::fail('unsupported_method', '不支持的支付方式');
     }
 
-    /**
-     * 查询退款结果
-     *
-     * @return array ['ok','status'(SUCCESS/PROCESSING/FAILED/UNKNOWN),'refund_id','message']
-     */
+ /**
+ * 查询退款结果
+ *
+ * @return array ['ok','status'(SUCCESS/PROCESSING/FAILED/UNKNOWN),'refund_id','message']
+ */
     public static function queryRefund($method, array $order)
     {
         $orderNo  = (string)$order['order_no'];
@@ -852,9 +852,9 @@ class PaymentClient
         return self::fail('unsupported_method', '不支持的支付方式');
     }
 
-    /**
-     * 关闭渠道订单（用于未支付订单超时/后台手动关闭）
-     */
+ /**
+ * 关闭渠道订单（用于未支付订单超时/后台手动关闭）
+ */
     public static function close($method, array $order)
     {
         $orderNo = (string)$order['order_no'];
@@ -874,13 +874,13 @@ class PaymentClient
         return self::ok(['status' => 'UNSUPPORTED']);
     }
 
-    // ================================================================
-    // 通用工具
-    // ================================================================
+ // ================================================================
+ // 通用工具
+ // ================================================================
 
-    /**
-     * 执行 HTTP 请求（curl），返回 status / headers / body / error
-     */
+ /**
+ * 执行 HTTP 请求（curl），返回 status / headers / body / error
+ */
     public static function http($method, $url, array $headers = [], $body = null)
     {
         if (!function_exists('curl_init')) {
@@ -888,8 +888,8 @@ class PaymentClient
         }
         $respHeaders = [];
         $ch = curl_init($url);
-        // HTTPS 证书链：优先用 PHP 的 curl.cainfo，其次用站点设置里的 CA 文件路径；
-        // 都未配置时沿用 curl 默认（Linux 常见可用，Windows 服务器通常需要显式配置）
+ // HTTPS 证书链：优先用 PHP 的 curl.cainfo，其次用站点设置里的 CA 文件路径；
+ // 都未配置时沿用 curl 默认（Linux 常见可用，Windows 服务器通常需要显式配置）
         $caFile = trim((string)ini_get('curl.cainfo'));
         if ($caFile === '') {
             $caFile = trim((string)site_config('pay_ca_bundle', ''));
@@ -933,9 +933,9 @@ class PaymentClient
         ];
     }
 
-    /**
-     * RSA-SHA256 签名（返回 base64，失败 null）
-     */
+ /**
+ * RSA-SHA256 签名（返回 base64，失败 null）
+ */
     public static function rsaSign($message, $privateKeyPem)
     {
         $key = @openssl_pkey_get_private((string)$privateKeyPem);
@@ -947,9 +947,9 @@ class PaymentClient
         return $ok ? base64_encode($sig) : null;
     }
 
-    /**
-     * RSA-SHA256 验签
-     */
+ /**
+ * RSA-SHA256 验签
+ */
     public static function rsaVerify($message, $signature, $publicKeyPem)
     {
         $key = @openssl_pkey_get_public((string)$publicKeyPem);
@@ -960,12 +960,12 @@ class PaymentClient
         return $ok === 1;
     }
 
-    /**
-     * 规范化 PEM：允许用户只贴 base64（自动补 BEGIN/END 并按 64 字符换行）
-     *
-     * @param string $text 原始文本（可能含证书/公钥/私钥）
-     * @param string $type PRIVATE KEY / PUBLIC KEY / CERTIFICATE
-     */
+ /**
+ * 规范化 PEM：允许用户只贴 base64（自动补 BEGIN/END 并按 64 字符换行）
+ *
+ * @param string $text 原始文本（可能含证书/公钥/私钥）
+ * @param string $type PRIVATE KEY / PUBLIC KEY / CERTIFICATE
+ */
     public static function normalizePem($text, $type = 'PUBLIC KEY')
     {
         $text = trim((string)$text);
@@ -983,9 +983,9 @@ class PaymentClient
         return "-----BEGIN {$type}-----\n" . $wrapped . "-----END {$type}-----\n";
     }
 
-    /**
-     * 随机串（微信 nonce）
-     */
+ /**
+ * 随机串（微信 nonce）
+ */
     public static function nonce($len = 16)
     {
         $chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -997,12 +997,12 @@ class PaymentClient
         return $out;
     }
 
-    /**
-     * 判断渠道返回是否属于「记录不存在」（订单/退款单未找到），用于归一为 NOT_FOUND
-     *
-     * 不同渠道的表达方式不同：微信是 404/ORDER_NOT_EXISTS，支付宝是 40004 且
-     * sub_code 为 ACQ.TRADE_NOT_EXIST / ACQ.REFUND_NOT_EXIST，聚合则表现为业务码+文字提示。
-     */
+ /**
+ * 判断渠道返回是否属于「记录不存在」（订单/退款单未找到），用于归一为 NOT_FOUND
+ *
+ * 不同渠道的表达方式不同：微信是 404/ORDER_NOT_EXISTS，支付宝是 40004 且
+ * sub_code 为 ACQ.TRADE_NOT_EXIST / ACQ.REFUND_NOT_EXIST，聚合则表现为业务码+文字提示。
+ */
     public static function channelNotFound(array $res)
     {
         $code = (string)(isset($res['code']) ? $res['code'] : '');
@@ -1025,7 +1025,7 @@ class PaymentClient
         return false;
     }
 
-    /** 统一成功结构 */
+ /** 统一成功结构 */
     public static function ok(array $data = [])
     {
         return array_merge([
@@ -1041,7 +1041,7 @@ class PaymentClient
         ], $data);
     }
 
-    /** 统一失败结构 */
+ /** 统一失败结构 */
     public static function fail($code, $message, array $data = [], $raw = '')
     {
         return [

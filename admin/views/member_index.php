@@ -3,12 +3,12 @@
  * 会员列表视图
  *
  * 接收变量：
- * @var array $list       会员列表
- * @var int   $total      总数
- * @var int   $totalPages 总页数
- * @var int   $page       当前页
- * @var int   $pageSize   每页条数
- * @var array $admin      管理员信息
+ * @var array $list 会员列表
+ * @var int $total 总数
+ * @var int $totalPages 总页数
+ * @var int $page 当前页
+ * @var int $pageSize 每页条数
+ * @var array $admin 管理员信息
  */
 
 $created  = (int)input('created', 0, 'get');
@@ -18,7 +18,7 @@ $batchCats = (int)input('batchcats', -1, 'get');
 $batchMsg = input('batchmsg', '', 'get');
 $errorMsg = input('error', '', 'get');
 
-// v1.12.0：批量补录栏目用的可投稿栏目清单
+// 批量补录栏目用的可投稿栏目清单
 $postableCatsForBatch = [];
 try {
     $catModelForBatch = new \model\CategoryModel();
@@ -40,8 +40,20 @@ if (!function_exists('member_page_url')) {
     function member_page_url($page, $pageSize = 0) {
         $params = ['page' => $page];
         if ($pageSize > 0) $params['pageSize'] = $pageSize;
+        $status = (string)input('status', 'all', 'get');
+        if ($status !== '' && $status !== 'all') $params['status'] = $status;
+        $kw = trim((string)input('keyword', '', 'get'));
+        if ($kw !== '') $params['keyword'] = $kw;
         return admin_url('Member', 'index', $params);
     }
+}
+
+// 「每页」下拉切换时保留当前筛选条件
+if (!isset($filterQuery)) {
+    $filterQuery = admin_url('Member', 'index', array_filter([
+        'status'  => ($statusFilter ?? 'all') === 'all' ? '' : $statusFilter,
+        'keyword' => trim((string)input('keyword', '', 'get')),
+    ], function ($v) { return $v !== '' && $v !== null; }));
 }
 ?>
 
@@ -54,7 +66,7 @@ if (!function_exists('member_page_url')) {
 <?php if (!empty($deleted)): ?>
 <div class="alert alert-success"><strong>✓ 删除成功！</strong> <?php echo $deleted > 1 ? ('已删除 ' . (int)$deleted . ' 名会员。') : '会员已删除。'; ?></div>
 <?php elseif (isset($_GET['deleted']) && (int)$_GET['deleted'] === 0): ?>
-<div class="alert" style="background:#fff8e6;border:1px solid #f0d59a;color:#7a5b12;">所选会员已不存在，本次未删除任何会员。</div>
+<div class="alert alert-warning">所选会员已不存在，本次未删除任何会员。</div>
 <?php endif; ?>
 <?php if (!empty($errorMsg)): ?>
 <div class="alert alert-error"><strong>操作失败：</strong><?php echo e($errorMsg); ?></div>
@@ -66,22 +78,37 @@ if (!function_exists('member_page_url')) {
 <div class="page-header">
     <div class="page-header-left">
         <h2>会员管理</h2>
-        <p class="page-desc">共 <?php echo (int)$total; ?> 名会员</p>
+        <p class="page-desc">
+            共 <?php echo (int)$total; ?> 名会员<?php echo $statusFilter === 'all' ? '' : '（已筛选）'; ?>
+            <?php if (!empty($pendingTotal)): ?>
+                · <a href="<?php echo admin_url('Member', 'index', ['status' => 'pending']); ?>" style="color:#ad6800;">待审核 <?php echo (int)$pendingTotal; ?> 名</a>
+            <?php endif; ?>
+        </p>
     </div>
     <div class="page-header-right">
         <a href="<?php echo admin_url('Member', 'create'); ?>" class="btn-primary">+ 添加会员</a>
     </div>
 </div>
 
-<div style="display:flex;justify-content:flex-end;align-items:center;gap:4px;font-size:13px;color:var(--admin-text-secondary);margin-bottom:12px;">
-    <label style="font-size:13px;color:var(--admin-text-secondary);">每页</label>
-    <select class="form-select-inline" onchange="location.href='<?php echo admin_url("Member","index"); ?>&pageSize='+this.value">
-        <option value="10" <?php echo $pageSize==10?'selected':''; ?>>10</option>
-        <option value="20" <?php echo $pageSize==20?'selected':''; ?>>20</option>
-        <option value="50" <?php echo $pageSize==50?'selected':''; ?>>50</option>
-        <option value="100" <?php echo $pageSize==100?'selected':''; ?>>100</option>
-    </select>
-    <label style="font-size:13px;color:var(--admin-text-secondary);">条</label>
+<!-- 筛选栏（与文章/链接/留言列表同一套 .filter-bar 结构，样式取 admin.css） -->
+<div class="filter-bar">
+    <form method="get" action="./index.php">
+        <input type="hidden" name="c" value="Member">
+        <input type="hidden" name="a" value="index">
+        <input type="hidden" name="pageSize" value="<?php echo (int)$pageSize; ?>">
+        <select name="status" class="form-select-inline">
+            <option value="all" <?php echo $statusFilter === 'all' ? 'selected' : ''; ?>>全部状态</option>
+            <option value="pending" <?php echo $statusFilter === 'pending' ? 'selected' : ''; ?>>待审核</option>
+            <option value="normal" <?php echo $statusFilter === 'normal' ? 'selected' : ''; ?>>正常</option>
+            <option value="disabled" <?php echo $statusFilter === 'disabled' ? 'selected' : ''; ?>>禁用</option>
+        </select>
+        <input type="text" name="keyword" value="<?php echo e($keyword ?? ''); ?>" class="search-input" placeholder="用户名 / 手机号 / 邮箱">
+        <button type="submit" class="btn btn-secondary">筛选</button>
+        <?php if ($statusFilter !== 'all' || !empty($keyword)): ?>
+        <a href="<?php echo admin_url('Member', 'index'); ?>" class="btn btn-link">重置</a>
+        <?php endif; ?>
+    </form>
+    <?php echo admin_page_size($pageSize, $filterQuery, [], false); ?>
 </div>
 
 <div class="panel">
@@ -119,47 +146,47 @@ if (!function_exists('member_page_url')) {
         </form>
         <?php endif; ?>
         <span class="batch-sep" aria-hidden="true"></span>
+        <form method="post" action="<?php echo admin_url('Member', 'batchApprove'); ?>" class="batch-form" onsubmit="return cmBatchApproveConfirm(this);">
+            <input type="hidden" name="ids" id="memberApproveIds" value="">
+            <button type="submit" class="btn-batch">批量通过审核</button>
+        </form>
         <form method="post" action="<?php echo admin_url('Member', 'batchDelete'); ?>" class="batch-form batch-form-delete" onsubmit="return cmBatchDeleteConfirm(this);">
             <input type="hidden" name="ids" id="memberDelIds" value="">
             <input type="hidden" name="page" value="<?php echo (int)$page; ?>">
             <button type="submit" class="btn-batch btn-batch-delete">批量删除</button>
         </form>
     </div>
-    <div class="panel-body" style="padding: 0;">
+    <div class="panel-body u-p0">
         <table class="data-table">
             <thead>
                 <tr>
                     <th style="width: 36px;"><input type="checkbox" id="checkAll" title="全选"></th>
-                    <th style="width: 50px;">ID</th>
-                    <th style="width: 50px;">头像</th>
-                    <th style="width: 120px;">用户名</th>
-                    <th style="width: 120px;">显示名</th>
-                    <th style="width: 100px;">角色</th>
-                    <th style="width: 100px;">邮箱</th>
-                    <th style="width: 100px;">电话</th>
-                    <th style="width: 100px;">QQ</th>
-                    <th style="width: 100px;">微信</th>
-                    <th style="width: 60px;">性别</th>
-                    <th style="width: 80px;">投稿权限</th>
-                    <th style="width: 100px;">状态</th>
-                    <th style="width: 150px;">注册时间</th>
-                    <th style="width: 150px;">最后登录</th>
-                    <th style="width: 140px;">操作</th>
+                    <th class="w-50">ID</th>
+                    <th class="w-50">头像</th>
+                    <th class="w-120">用户名</th>
+                    <th class="w-120">显示名</th>
+                    <th class="w-100">角色</th>
+                    <th class="w-100">邮箱</th>
+                    <th class="w-100">电话</th>
+                    <th class="w-100">QQ</th>
+                    <th class="w-100">微信</th>
+                    <th class="w-60">性别</th>
+                    <th class="w-80">投稿权限</th>
+                    <th class="w-100">状态</th>
+                    <th class="w-150">注册时间</th>
+                    <th class="w-150">最后登录</th>
+                    <th class="w-140">操作</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($list)): ?>
-                <tr>
-                    <td colspan="17" style="text-align: center; padding: 40px; color: var(--admin-text-muted);">
-                        暂无会员，点击「添加会员」创建
-                    </td>
-                </tr>
+                <?php echo admin_empty_row(17, '暂无会员，点击「添加会员」创建'); ?>
                 <?php else: ?>
                     <?php foreach ($list as $row): ?>
                     <tr>
-                        <td style="text-align: center;"><input type="checkbox" class="row-check" value="<?php echo (int)$row['id']; ?>"></td>
-                        <td style="text-align: center;"><?php echo (int)$row['id']; ?></td>
-                        <td style="text-align: center;">
+                        <td class="u-center"><input type="checkbox" class="row-check" value="<?php echo (int)$row['id']; ?>"></td>
+                        <td class="u-center"><?php echo (int)$row['id']; ?></td>
+                        <td class="u-center">
                             <?php if (!empty($row['avatar'])): ?>
                             <img src="<?php echo e($row['avatar']); ?>" alt="头像" style="width:32px; height:32px; border-radius:50%; object-fit:cover;">
                             <?php else: ?>
@@ -177,17 +204,17 @@ if (!function_exists('member_page_url')) {
                             <span class="badge badge-muted">未分配</span>
                             <?php endif; ?>
                         </td>
-                        <td style="font-size: 12px; color: var(--admin-text-muted);"><?php echo e($row['email'] ?: '-'); ?></td>
-                        <td style="font-size: 12px; color: var(--admin-text-muted);"><?php echo e($row['phone'] ?: '-'); ?></td>
-                        <td style="font-size: 12px; color: var(--admin-text-muted);"><?php echo e($row['qq'] ?: '-'); ?></td>
-                        <td style="font-size: 12px; color: var(--admin-text-muted);"><?php echo e($row['wechat'] ?: '-'); ?></td>
-                        <td style="text-align: center; font-size: 12px;">
+                        <td class="u-fs-12 u-muted"><?php echo e($row['email'] ?: '-'); ?></td>
+                        <td class="u-fs-12 u-muted"><?php echo e($row['phone'] ?: '-'); ?></td>
+                        <td class="u-fs-12 u-muted"><?php echo e($row['qq'] ?: '-'); ?></td>
+                        <td class="u-fs-12 u-muted"><?php echo e($row['wechat'] ?: '-'); ?></td>
+                        <td class="u-center u-fs-12">
                             <?php
                             $genderLabels = [0 => '保密', 1 => '男', 2 => '女'];
                             echo e($genderLabels[(int)$row['gender']] ?? '保密');
                             ?>
                         </td>
-                        <td style="text-align: center;">
+                        <td class="u-center">
                             <?php if ((int)$row['category_count'] > 0): ?>
                             <span class="badge badge-success"><?php echo (int)$row['category_count']; ?> 个栏目</span>
                             <?php else: ?>
@@ -195,20 +222,27 @@ if (!function_exists('member_page_url')) {
                             <?php endif; ?>
                         </td>
                         <td>
-                            <?php if ($row['status'] == 1): ?>
+                            <?php if ((int)$row['status'] === 1): ?>
                             <span class="badge badge-success">正常</span>
+                            <?php elseif ((int)$row['status'] === 2): ?>
+                            <span class="badge" style="background:#fff4e5;color:#b26a00;border:1px solid #f0d59a;">待审核</span>
                             <?php else: ?>
                             <span class="badge badge-danger">禁用</span>
                             <?php endif; ?>
                         </td>
-                        <td style="font-size: 12px; color: var(--admin-text-muted);">
+                        <td class="u-fs-12 u-muted">
                             <?php echo !empty($row['reg_time']) ? date('Y-m-d H:i', $row['reg_time']) : '-'; ?>
                         </td>
-                        <td style="font-size: 12px; color: var(--admin-text-muted);">
+                        <td class="u-fs-12 u-muted">
                             <?php echo !empty($row['login_time']) ? date('Y-m-d H:i', $row['login_time']) : '从未登录'; ?>
                         </td>
                         <td class="td-actions">
                             <a href="<?php echo admin_url('Member', 'edit', ['id' => $row['id']]); ?>" class="btn-mini">编辑</a>
+                            <?php if ((int)$row['status'] === 2): ?>
+                            <a href="<?php echo admin_url('Member', 'approve', ['id' => $row['id']]); ?>"
+                               class="btn-mini btn-success-mini"
+                               onclick="return confirm('确定通过会员「<?php echo e($row['username']); ?>」的审核吗？通过后该会员即可登录。');">通过</a>
+                            <?php endif; ?>
                             <a href="<?php echo admin_url('Member', 'delete', ['id' => $row['id']]); ?>"
                                class="btn-mini btn-danger-mini"
                                onclick="return confirm('确定删除会员「<?php echo e($row['username']); ?>」吗？\n该会员的投稿、评论、留言记录会保留但不再关联会员。');">删除</a>
@@ -221,29 +255,8 @@ if (!function_exists('member_page_url')) {
     </div>
 </div>
 
-<?php if ($totalPages > 1): ?>
-<div class="pagination">
-    <?php if ($page > 1): ?>
-    <a href="<?php echo member_page_url(1, $pageSize); ?>" class="page-link">首页</a>
-    <a href="<?php echo member_page_url($page - 1, $pageSize); ?>" class="page-link">上一页</a>
-    <?php endif; ?>
 
-    <?php
-    $start = max(1, $page - 3);
-    $end = min($totalPages, $page + 3);
-    for ($i = $start; $i <= $end; $i++):
-    ?>
-    <a href="<?php echo member_page_url($i, $pageSize); ?>"
-       class="page-link <?php echo $i === $page ? 'active' : ''; ?>"><?php echo $i; ?></a>
-    <?php endfor; ?>
-
-    <?php if ($page < $totalPages): ?>
-    <a href="<?php echo member_page_url($page + 1, $pageSize); ?>" class="page-link">下一页</a>
-    <a href="<?php echo member_page_url($totalPages, $pageSize); ?>" class="page-link">末页</a>
-    <?php endif; ?>
-    <span class="page-info">第 <?php echo $page; ?> / <?php echo $totalPages; ?> 页</span>
-</div>
-<?php endif; ?>
+<?php echo admin_pagination($page, $totalPages, function ($p) use ($pageSize) { return member_page_url($p, $pageSize); }); ?>
 
 <style>
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
@@ -275,7 +288,7 @@ if (!function_exists('member_page_url')) {
 .page-info { margin-left: 12px; font-size: 13px; color: var(--admin-text-muted); }
 
 /* 批量栏复用 admin.css 公共 .batch-bar/.batch-count/.btn-batch/.btn-batch-delete，
-   这里只补会员列表专属布局：动作 form 内联、常规与危险操作分隔、删除按钮靠右 */
+ 这里只补会员列表专属布局：动作 form 内联、常规与危险操作分隔、删除按钮靠右 */
 .batch-bar .batch-form { display: inline-flex; align-items: center; gap: 8px; }
 .batch-bar .batch-form-delete { margin-left: auto; }
 .batch-bar .batch-count strong { color: var(--admin-primary); }
@@ -307,36 +320,6 @@ if (!function_exists('member_page_url')) {
 </style>
 
 <script>
-// ===== 勾选联动：同步 ids 到两个批量 form、更新计数、显隐批量栏 =====
-(function () {
-    var checkAll = document.getElementById('checkAll');
-    var rowChecks = document.querySelectorAll('.row-check');
-    var bar = document.getElementById('memberBatchBar');
-    var count = document.getElementById('memberBatchCount');
-    var catIds = document.getElementById('memberCatIds');
-    var delIds = document.getElementById('memberDelIds');
-
-    function updateBatch() {
-        var checked = [];
-        rowChecks.forEach(function (cb) { if (cb.checked) checked.push(cb.value); });
-        var ids = checked.join(',');
-        if (catIds) catIds.value = ids;
-        if (delIds) delIds.value = ids;
-        if (count) count.textContent = checked.length;
-        if (bar) bar.style.display = checked.length > 0 ? 'flex' : 'none';
-        if (checkAll) {
-            checkAll.checked = rowChecks.length > 0 && checked.length === rowChecks.length;
-            checkAll.indeterminate = checked.length > 0 && checked.length < rowChecks.length;
-        }
-    }
-
-    if (checkAll) checkAll.addEventListener('change', function () {
-        rowChecks.forEach(function (cb) { cb.checked = checkAll.checked; });
-        updateBatch();
-    });
-    rowChecks.forEach(function (cb) { cb.addEventListener('change', updateBatch); });
-    updateBatch();
-})();
 
 // ===== 批量追加栏目：浮层多选器 =====
 function bcpToggle(e) {
@@ -389,14 +372,21 @@ window.cmBatchConfirm = function (form) {
     if (!ids) { alert('请先勾选会员'); return false; }
     var cats = document.querySelectorAll('#bcpList input[name="batch_cats[]"]:checked');
     if (!cats.length) { alert('请点击「选择栏目」勾选要追加的栏目'); return false; }
-    return confirm('确定为勾选的 ' + ids.split(',').length + ' 名会员追加 ' + cats.length + ' 个栏目吗？（追加，不覆盖已有授权）');
+    return confirm('确定给勾选的 ' + ids.split(',').length + ' 名会员追加 ' + cats.length + ' 个栏目吗？（追加，不覆盖已有授权）');
+};
+
+// ===== 批量通过审核：只对「待审核」生效，二次确认 =====
+window.cmBatchApproveConfirm = function (form) {
+    var ids = form.querySelector('input[name="ids"]').value;
+    if (!ids) { alert('请先勾选会员'); return false; }
+    return confirm('确定通过选中的 ' + ids.split(',').length + ' 名会员的注册审核吗？非「待审核」状态的会员会被跳过。');
 };
 
 // ===== 批量删除：危险操作，二次确认 =====
 window.cmBatchDeleteConfirm = function (form) {
     var ids = form.querySelector('input[name="ids"]').value;
     if (!ids) { alert('请先勾选会员'); return false; }
-    return confirm('确定删除选中的 ' + ids.split(',').length + ' 名会员吗？\n\n该操作不可恢复；会员的投稿、评论、留言记录会保留但不再关联会员。');
+    return confirm('确定删除选中的 ' + ids.split(',').length + ' 名会员吗？该操作不可恢复；会员的投稿、评论、留言记录会保留但不再关联会员。');
 };
 (function () {
     var picker = document.getElementById('batchCatPicker');

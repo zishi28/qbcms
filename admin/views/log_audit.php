@@ -6,17 +6,17 @@
  * 等保 2.0 要求审计记录不可物理删除，本页为合规的查阅入口。
  *
  * 接收变量：
- * @var array  $list          日志记录列表
- * @var int    $total         总数
- * @var int    $totalPages    总页数
- * @var int    $page          当前页
- * @var int    $pageSize      每页条数
- * @var array  $filters       筛选条件 [module, action, admin_id, keyword, start_time, end_time]
- * @var array  $moduleLabels  模块中文名映射
- * @var array  $actionLabels  操作类型中文名映射
- * @var string $startDate     开始日期（Y-m-d）
- * @var string $endDate       结束日期（Y-m-d）
- * @var array  $admin         管理员信息
+ * @var array $list 日志记录列表
+ * @var int $total 总数
+ * @var int $totalPages 总页数
+ * @var int $page 当前页
+ * @var int $pageSize 每页条数
+ * @var array $filters 筛选条件 [module, action, admin_id, keyword, start_time, end_time]
+ * @var array $moduleLabels 模块中文名映射
+ * @var array $actionLabels 操作类型中文名映射
+ * @var string $startDate 开始日期（Y-m-d）
+ * @var string $endDate 结束日期（Y-m-d）
+ * @var array $admin 管理员信息
  */
 
 $restored = (int)input('restored', 0, 'get');
@@ -51,7 +51,7 @@ if (!function_exists('log_audit_page_url')) {
 </div>
 
 <!-- 筛选面板 -->
-<div class="panel" style="margin-bottom: 16px;">
+<div class="panel u-mb-16">
     <div class="panel-body">
         <form method="get" action="" class="filter-bar">
             <input type="hidden" name="c" value="Log">
@@ -100,28 +100,24 @@ if (!function_exists('log_audit_page_url')) {
         <table class="data-table">
             <thead>
                 <tr>
-                    <th style="width: 50px;">ID</th>
-                    <th style="width: 90px;">管理员</th>
-                    <th style="width: 80px;">模块</th>
-                    <th style="width: 70px;">操作</th>
+                    <th class="w-50">ID</th>
+                    <th class="w-90">管理员</th>
+                    <th class="w-80">模块</th>
+                    <th class="w-70">操作</th>
                     <th>对象</th>
-                    <th style="width: 130px;">IP</th>
-                    <th style="width: 150px;">时间</th>
-                    <th style="width: 80px;">状态</th>
-                    <th style="width: 110px;">操作</th>
+                    <th class="w-130">IP</th>
+                    <th class="w-150">时间</th>
+                    <th class="w-80">状态</th>
+                    <th class="w-110">操作</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($list)): ?>
-                <tr>
-                    <td colspan="9" style="text-align: center; padding: 40px; color: var(--admin-text-muted);">
-                        暂无日志记录
-                    </td>
-                </tr>
+                <?php echo admin_empty_row(9, '暂无日志记录'); ?>
                 <?php else: ?>
                     <?php foreach ($list as $row): ?>
                     <tr class="<?php echo !empty($row['is_deleted']) ? 'row-deleted' : ''; ?>">
-                        <td style="text-align: center;"><?php echo (int)$row['id']; ?></td>
+                        <td class="u-center"><?php echo (int)$row['id']; ?></td>
                         <?php $auditDisplay = ($adminNames ?? [])[$row['admin_username']] ?? $row['admin_username']; ?>
                         <td style="font-size: 13px;" title="<?php echo e('用户名：' . $row['admin_username']); ?>"><?php echo e($auditDisplay); ?></td>
                         <td>
@@ -130,7 +126,7 @@ if (!function_exists('log_audit_page_url')) {
                         <td>
                             <span class="badge badge-action-<?php echo e($row['action']); ?>"><?php echo e($row['action_label']); ?></span>
                         </td>
-                        <td style="font-size: 13px; color: var(--admin-text-secondary);">
+                        <td class="u-fs-13 u-secondary">
                             <?php if (!empty($row['object_name'])): ?>
                                 <?php echo e(mb_substr($row['object_name'], 0, 60)); ?>
                                 <?php if (mb_strlen($row['object_name']) > 60) echo '...'; ?>
@@ -140,8 +136,8 @@ if (!function_exists('log_audit_page_url')) {
                                 <span style="color:#ccc;">-</span>
                             <?php endif; ?>
                         </td>
-                        <td style="font-size: 12px; color: var(--admin-text-muted);"><?php echo e($row['ip']); ?></td>
-                        <td style="font-size: 12px; color: var(--admin-text-muted);"><?php echo e($row['time_str']); ?></td>
+                        <td class="u-fs-12 u-muted"><?php echo e($row['ip']); ?></td>
+                        <td class="u-fs-12 u-muted"><?php echo e($row['time_str']); ?></td>
                         <td>
                             <?php if (!empty($row['is_deleted'])): ?>
                             <span class="status-deleted">已删除</span>
@@ -166,29 +162,8 @@ if (!function_exists('log_audit_page_url')) {
 </div>
 
 <!-- 分页 -->
-<?php if ($totalPages > 1): ?>
-<div class="pagination">
-    <?php if ($page > 1): ?>
-    <a href="<?php echo log_audit_page_url(1, $filters, $startDate, $endDate, $pageSize); ?>" class="page-link">首页</a>
-    <a href="<?php echo log_audit_page_url($page - 1, $filters, $startDate, $endDate, $pageSize); ?>" class="page-link">上一页</a>
-    <?php endif; ?>
 
-    <?php
-    $start = max(1, $page - 3);
-    $end = min($totalPages, $page + 3);
-    for ($i = $start; $i <= $end; $i++):
-    ?>
-    <a href="<?php echo log_audit_page_url($i, $filters, $startDate, $endDate, $pageSize); ?>"
-       class="page-link <?php echo $i === $page ? 'active' : ''; ?>"><?php echo $i; ?></a>
-    <?php endfor; ?>
-
-    <?php if ($page < $totalPages): ?>
-    <a href="<?php echo log_audit_page_url($page + 1, $filters, $startDate, $endDate, $pageSize); ?>" class="page-link">下一页</a>
-    <a href="<?php echo log_audit_page_url($totalPages, $filters, $startDate, $endDate, $pageSize); ?>" class="page-link">末页</a>
-    <?php endif; ?>
-    <span class="page-info">第 <?php echo $page; ?> / <?php echo $totalPages; ?> 页</span>
-</div>
-<?php endif; ?>
+<?php echo admin_pagination($page, $totalPages, function ($p) use ($filters, $startDate, $endDate, $pageSize) { return log_audit_page_url($p, $filters, $startDate, $endDate, $pageSize); }); ?>
 
 <style>
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }

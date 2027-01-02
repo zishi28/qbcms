@@ -10,15 +10,15 @@ class LinkModel extends Model
 {
     protected $table = 'links';
 
-    /**
-     * 获取链接列表（带分组名）
-     * @param int $page 页码
-     * @param int $pageSize 每页数量
-     * @param int $groupId 分组筛选，0=全部
-     * @param int $status 状态筛选，-1=全部，0=待审核，1=已通过
-     * @param string $keyword 关键词搜索
-     * @return array [list, total, totalPages]
-     */
+ /**
+ * 获取链接列表（带分组名）
+ * @param int $page 页码
+ * @param int $pageSize 每页数量
+ * @param int $groupId 分组筛选，0=全部
+ * @param int $status 状态筛选，-1=全部，0=待审核，1=已通过
+ * @param string $keyword 关键词搜索
+ * @return array [list, total, totalPages]
+ */
     public function getList($page = 1, $pageSize = 20, $groupId = 0, $status = -1, $keyword = '') {
         $where = '1=1';
         $params = [];
@@ -65,11 +65,11 @@ class LinkModel extends Model
         ];
     }
 
-    /**
-     * 获取前台展示的链接（仅已通过审核）
-     * @param int $groupId 分组ID，0=全部
-     * @return array
-     */
+ /**
+ * 获取前台展示的链接（仅已通过审核）
+ * @param int $groupId 分组ID，0=全部
+ * @return array
+ */
     public function getPublicLinks($groupId = 0) {
         $where = 'status = 1';
         $params = [];
@@ -84,9 +84,9 @@ class LinkModel extends Model
         );
     }
 
-    /**
-     * 检查同一IP 24小时内是否已提交
-     */
+ /**
+ * 检查同一IP 24小时内是否已提交
+ */
     public function checkIpSubmit($ip) {
         $dayStart = strtotime(date('Y-m-d 00:00:00'));
         $table = $this->getTable();
@@ -97,9 +97,9 @@ class LinkModel extends Model
         return $count > 0;
     }
 
-    /**
-     * 保存链接
-     */
+ /**
+ * 保存链接
+ */
     public function save($data, $id = 0) {
         $save = [
             'group_id'    => (int)($data['group_id'] ?? 0),
@@ -122,11 +122,11 @@ class LinkModel extends Model
         return $this->insert($save);
     }
 
-    /**
-     * 批量更新状态
-     * @param array $ids ID数组
-     * @param int $status 目标状态
-     */
+ /**
+ * 批量更新状态
+ * @param array $ids ID数组
+ * @param int $status 目标状态
+ */
     public function batchUpdateStatus(array $ids, $status) {
         if (empty($ids)) return 0;
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
@@ -137,9 +137,9 @@ class LinkModel extends Model
         return $stmt->rowCount();
     }
 
-    /**
-     * 批量删除
-     */
+ /**
+ * 批量删除
+ */
     public function batchDelete(array $ids) {
         if (empty($ids)) return 0;
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
@@ -150,10 +150,10 @@ class LinkModel extends Model
         return $stmt->rowCount();
     }
 
-    /**
-     * 拖拽排序保存
-     * @param array $orders [id => sort_order, ...]
-     */
+ /**
+ * 拖拽排序保存
+ * @param array $orders [id => sort_order, ...]
+ */
     public function saveSortOrders(array $orders) {
         if (empty($orders)) return;
         $table = $this->getTable();
@@ -165,9 +165,9 @@ class LinkModel extends Model
         }
     }
 
-    /**
-     * 将某分组下的链接移到另一分组
-     */
+ /**
+ * 将某分组下的链接移到另一分组
+ */
     public function moveToGroup($oldGroupId, $newGroupId) {
         $stmt = $this->db->query(
             "UPDATE {$this->getTable()} SET group_id = ? WHERE group_id = ?",

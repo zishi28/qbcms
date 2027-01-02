@@ -2,9 +2,9 @@
 /**
  * 字段体检视图
  *
- * @var array $reports    各自定义模型的体检结果
- * @var int   $totalGhost 幽灵列总数
- * @var array $admin      管理员信息
+ * @var array $reports 各自定义模型的体检结果
+ * @var int $totalGhost 幽灵列总数
+ * @var array $admin 管理员信息
  */
 $saved    = (int)input('saved', 0, 'get');
 $errorMsg = input('error', '', 'get');
@@ -31,7 +31,7 @@ $okMsg    = input('msg', '', 'get');
     </div>
 </div>
 
-<div class="alert" style="background:#fff8e6;border:1px solid #f0d59a;color:#7a5b12;">
+<div class="alert alert-warning">
     当前共检测到 <strong><?php echo (int)$totalGhost; ?></strong> 个幽灵列。
     SQLite 站点会在清理前把数据库复制到 <code>data/backup/field_cleanup_时间戳/</code>；
     MySQL 站点只给出维护窗口命令，不自动执行。
@@ -63,7 +63,7 @@ $okMsg    = input('msg', '', 'get');
                 <label style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid #e5e7eb;border-radius:8px;background:var(--admin-surface-alt);font-size:13px;">
                     <input type="checkbox" name="columns[]" value="<?php echo e($col); ?>" checked>
                     <span><?php echo e($col); ?></span>
-                    <span style="color:var(--admin-text-muted);"><?php echo e($meta['type']); ?></span>
+                    <span class="u-muted"><?php echo e($meta['type']); ?></span>
                 </label>
                 <?php endforeach; ?>
             </div>

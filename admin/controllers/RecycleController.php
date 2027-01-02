@@ -16,9 +16,9 @@ class RecycleController extends Controller
         $this->checkAdminLogin();
     }
 
-    /**
-     * 回收站列表（分页 + 类型筛选）
-     */
+ /**
+ * 回收站列表（分页 + 类型筛选）
+ */
     public function index() {
         $page = (int)input('page', 1, 'get');
         if ($page < 1) $page = 1;
@@ -35,7 +35,7 @@ class RecycleController extends Controller
         $recycleModel = new RecycleModel();
         $result = $recycleModel->getList($page, $pageSize, $typeFilter);
 
-        // 为每条记录附加类型标签
+ // 为每条记录附加类型标签
         foreach ($result['list'] as &$row) {
             $row['type_label'] = RecycleModel::getTypeLabel($row['type']);
             $row['delete_time_str'] = !empty($row['delete_time']) ? date('Y-m-d H:i', $row['delete_time']) : '-';
@@ -54,11 +54,11 @@ class RecycleController extends Controller
         ]);
     }
 
-    /**
-     * 恢复记录到原表
-     */
+ /**
+ * 恢复记录到原表
+ */
 public function restore() {
-        // M1 修复：恢复操作强制 POST，防止 CSRF 诱导
+ // 恢复操作强制 POST，防止 CSRF 诱导
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(admin_url('Recycle'));
         }
@@ -78,11 +78,11 @@ public function restore() {
         }
     }
 
-    /**
-     * 彻底删除（从回收站清除）
-     */
+ /**
+ * 彻底删除（从回收站清除）
+ */
     public function destroy() {
-        // M1 修复：彻底删除操作强制 POST，防止 CSRF 诱导
+ // 彻底删除操作强制 POST，防止 CSRF 诱导
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(admin_url('Recycle'));
         }
@@ -97,11 +97,11 @@ public function restore() {
         redirect(admin_url('Recycle') . '&destroyed=1');
     }
 
-    /**
-     * 清空回收站
-     */
+ /**
+ * 清空回收站
+ */
     public function clearAll() {
-        // M1 修复：删除操作强制 POST，防止 CSRF 诱导
+ // 删除操作强制 POST，防止 CSRF 诱导
         if (PHP_SAPI !== 'cli' && $_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(admin_url('Recycle'));
         }

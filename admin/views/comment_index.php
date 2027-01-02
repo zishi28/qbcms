@@ -3,12 +3,12 @@
  * 评论列表视图（含审核、管理员回复）
  *
  * 接收变量：
- * @var array $list       评论列表
- * @var int   $total      总数
- * @var int   $totalPages 总页数
- * @var int   $page       当前页
- * @var int   $pageSize   每页条数
- * @var array $admin      管理员信息
+ * @var array $list 评论列表
+ * @var int $total 总数
+ * @var int $totalPages 总页数
+ * @var int $page 当前页
+ * @var int $pageSize 每页条数
+ * @var array $admin 管理员信息
  */
 
 $deleted     = (int)input('deleted', 0, 'get');
@@ -58,16 +58,7 @@ if (!function_exists('comment_page_url')) {
         <a href="<?php echo admin_url('Comment', 'index', ['status' => 0]); ?>" class="filter-tab <?php echo ($status ?? -1) === 0 ? 'active' : ''; ?>">待审核</a>
         <a href="<?php echo admin_url('Comment', 'index', ['status' => 1]); ?>" class="filter-tab <?php echo ($status ?? -1) === 1 ? 'active' : ''; ?>">已通过</a>
     </div>
-    <div style="display:flex;align-items:center;gap:4px;font-size:13px;color:var(--admin-text-secondary);">
-        <label style="font-size:13px;color:var(--admin-text-secondary);">每页</label>
-        <select class="form-select-inline" onchange="location.href='<?php echo admin_url('Comment','index',['status'=>(int)($status??-1)]); ?>&pageSize='+this.value">
-            <option value="10" <?php echo $pageSize==10?'selected':''; ?>>10</option>
-            <option value="20" <?php echo $pageSize==20?'selected':''; ?>>20</option>
-            <option value="50" <?php echo $pageSize==50?'selected':''; ?>>50</option>
-            <option value="100" <?php echo $pageSize==100?'selected':''; ?>>100</option>
-        </select>
-        <label style="font-size:13px;color:var(--admin-text-secondary);">条</label>
-    </div>
+    <?php echo admin_page_size($pageSize, admin_url('Comment', 'index', ['status' => (int)($status ?? -1)]), [], false); ?>
 </div>
 
 <!-- 评论表格 -->
@@ -90,37 +81,33 @@ if (!function_exists('comment_page_url')) {
             <button type="submit" class="btn-batch btn-batch-hide">批量隐藏</button>
         </form>
     </div>
-    <div class="panel-body" style="padding: 0;">
+    <div class="panel-body u-p0">
         <table class="data-table">
             <thead>
                 <tr>
                     <th style="width: 30px;"><input type="checkbox" id="checkAll" title="全选"></th>
-                    <th style="width: 50px;">ID</th>
-                    <th style="width: 180px;">标题</th>
-                    <th style="width: 90px;">模型</th>
-                    <th style="width: 100px;">昵称</th>
-                    <th style="width: 100px;">会员</th>
+                    <th class="w-50">ID</th>
+                    <th class="w-180">标题</th>
+                    <th class="w-90">模型</th>
+                    <th class="w-100">昵称</th>
+                    <th class="w-100">会员</th>
                     <th>内容</th>
-                    <th style="width: 90px;">回复</th>
-                    <th style="width: 120px;">IP</th>
-                    <th style="width: 100px;">邮箱</th>
-                    <th style="width: 150px;">时间</th>
-                    <th style="width: 80px;">状态</th>
-                    <th style="width: 200px;">操作</th>
+                    <th class="w-90">回复</th>
+                    <th class="w-120">IP</th>
+                    <th class="w-100">邮箱</th>
+                    <th class="w-150">时间</th>
+                    <th class="w-80">状态</th>
+                    <th class="w-200">操作</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($list)): ?>
-                <tr>
-                    <td colspan="13" style="text-align: center; padding: 40px; color: var(--admin-text-muted);">
-                        暂无评论
-                    </td>
-                </tr>
+                <?php echo admin_empty_row(13, '暂无评论'); ?>
                 <?php else: ?>
                     <?php foreach ($list as $row): ?>
                 <tr>
-                    <td style="text-align: center;"><input type="checkbox" name="ids[]" value="<?php echo (int)$row['id']; ?>" class="row-check"></td>
-                    <td style="text-align: center;"><?php echo (int)$row['id']; ?></td>
+                    <td class="u-center"><input type="checkbox" name="ids[]" value="<?php echo (int)$row['id']; ?>" class="row-check"></td>
+                    <td class="u-center"><?php echo (int)$row['id']; ?></td>
                         <?php $target = (isset($row['target']) && is_array($row['target'])) ? $row['target'] : null; ?>
                         <td>
                             <?php if ($target && !empty($target['resolved']) && !empty($target['url'])): ?>
@@ -128,10 +115,10 @@ if (!function_exists('comment_page_url')) {
                                 <?php echo e(mb_substr($target['title'], 0, 25)); ?><?php echo mb_strlen($target['title']) > 25 ? '...' : ''; ?>
                             </a>
                             <?php else: ?>
-                            <span style="color: var(--admin-text-muted);"><?php echo e($target ? $target['title'] : '内容已删除或不可解析'); ?></span>
+                            <span class="u-muted"><?php echo e($target ? $target['title'] : '内容已删除或不可解析'); ?></span>
                             <?php endif; ?>
                         </td>
-                        <td style="font-size: 12px; color: var(--admin-text-secondary);">
+                        <td class="u-fs-12 u-secondary">
                             <?php
                             $modelLabel = (string)($row['target_model_label'] ?? '—');
                             $modelUrl   = (string)($row['target_model_url'] ?? '');
@@ -139,13 +126,13 @@ if (!function_exists('comment_page_url')) {
                             <?php if ($modelUrl !== ''): ?>
                             <a href="<?php echo e($modelUrl); ?>" target="_blank" title="查看「<?php echo e($modelLabel); ?>」的内容列表"><?php echo e($modelLabel); ?></a>
                             <?php elseif ($modelLabel === '不可归属'): ?>
-                            <span style="color: var(--admin-text-muted);" title="无法归属到现有内容模型：该评论提交时未记录模型标识，或对应模型已不存在"><?php echo e($modelLabel); ?></span>
+                            <span class="u-muted" title="无法归属到现有内容模型：该评论提交时未记录模型标识，或对应模型已不存在"><?php echo e($modelLabel); ?></span>
                             <?php else: ?>
                             <?php echo e($modelLabel); ?>
                             <?php endif; ?>
                         </td>
                         <td><?php echo e($row['author']); ?></td>
-                        <td style="font-size: 12px;">
+                        <td class="u-fs-12">
                             <?php if (!empty($row['member_id']) && !empty($row['member_username'])): ?>
                             <a href="<?php echo admin_url('Member', 'edit', ['id' => $row['member_id']]); ?>" title="编辑该会员">
                                 <?php echo e($row['member_display_name'] ?: $row['member_username']); ?>
@@ -154,7 +141,7 @@ if (!function_exists('comment_page_url')) {
                             <span style="color: #ccc;">游客</span>
                             <?php endif; ?>
                         </td>
-                        <td style="font-size: 13px; color: var(--admin-text-secondary);">
+                        <td class="u-fs-13 u-secondary">
                             <?php echo e(mb_substr($row['content'], 0, 60)); ?><?php echo mb_strlen($row['content']) > 60 ? '...' : ''; ?>
                         </td>
                         <td>
@@ -164,9 +151,9 @@ if (!function_exists('comment_page_url')) {
                             <span class="badge badge-muted">未回复</span>
                             <?php endif; ?>
                         </td>
-                        <td style="font-size: 12px; color: var(--admin-text-muted);"><?php echo e($row['ip']); ?></td>
-                        <td style="font-size: 12px; color: var(--admin-text-muted);"><?php echo e($row['email'] ?: '-'); ?></td>
-                        <td style="font-size: 12px; color: var(--admin-text-muted);">
+                        <td class="u-fs-12 u-muted"><?php echo e($row['ip']); ?></td>
+                        <td class="u-fs-12 u-muted"><?php echo e($row['email'] ?: '-'); ?></td>
+                        <td class="u-fs-12 u-muted">
                             <?php echo !empty($row['create_time']) ? date('Y-m-d H:i', $row['create_time']) : '-'; ?>
                         </td>
                         <td>
@@ -211,7 +198,7 @@ if (!function_exists('comment_page_url')) {
                                             $replyMeta .= ' · ' . $row['reply_admin'];
                                         }
                                     ?>
-                                    <span style="color:var(--admin-text-muted);font-size:12px;"><?php echo e($replyMeta); ?></span>
+                                    <span class="u-muted u-fs-12"><?php echo e($replyMeta); ?></span>
                                     <?php endif; ?>
                                 </div>
                                 <textarea name="reply" rows="3" placeholder="请输入回复内容..." required maxlength="2000"><?php echo !empty($row['reply']) ? e($row['reply']) : ''; ?></textarea>
@@ -230,29 +217,8 @@ if (!function_exists('comment_page_url')) {
 </div>
 
 <!-- 分页 -->
-<?php if ($totalPages > 1): ?>
-<div class="pagination">
-    <?php if ($page > 1): ?>
-    <a href="<?php echo comment_page_url(1, $pageSize); ?>" class="page-link">首页</a>
-    <a href="<?php echo comment_page_url($page - 1, $pageSize); ?>" class="page-link">上一页</a>
-    <?php endif; ?>
 
-    <?php
-    $start = max(1, $page - 3);
-    $end = min($totalPages, $page + 3);
-    for ($i = $start; $i <= $end; $i++):
-    ?>
-    <a href="<?php echo comment_page_url($i, $pageSize); ?>"
-       class="page-link <?php echo $i === $page ? 'active' : ''; ?>"><?php echo $i; ?></a>
-    <?php endfor; ?>
-
-    <?php if ($page < $totalPages): ?>
-    <a href="<?php echo comment_page_url($page + 1, $pageSize); ?>" class="page-link">下一页</a>
-    <a href="<?php echo comment_page_url($totalPages, $pageSize); ?>" class="page-link">末页</a>
-    <?php endif; ?>
-    <span class="page-info">第 <?php echo $page; ?> / <?php echo $totalPages; ?> 页</span>
-</div>
-<?php endif; ?>
+<?php echo admin_pagination($page, $totalPages, function ($p) use ($pageSize) { return comment_page_url($p, $pageSize); }); ?>
 
 <script>
 function toggleReplyForm(id) {
@@ -305,39 +271,6 @@ function toggleReplyForm(id) {
 
 <script>
 (function() {
-    var checkAll = document.getElementById('checkAll');
-    var rowChecks = document.querySelectorAll('.row-check');
-    var batchBar = document.getElementById('batchBar');
-    var batchCount = document.getElementById('batchCount');
-    var batchDeleteIds = document.getElementById('batchDeleteIds');
-    var batchApproveIds = document.getElementById('batchApproveIds');
-    var batchHideIds = document.getElementById('batchHideIds');
-
-    function updateBatch() {
-        var checked = [];
-        rowChecks.forEach(function(cb) {
-            if (cb.checked) checked.push(cb.value);
-        });
-        var ids = checked.join(',');
-        if (batchDeleteIds) batchDeleteIds.value = ids;
-        if (batchApproveIds) batchApproveIds.value = ids;
-        if (batchHideIds) batchHideIds.value = ids;
-        if (batchCount) batchCount.textContent = checked.length;
-        if (batchBar) batchBar.style.display = checked.length > 0 ? 'flex' : 'none';
-    }
-
-    if (checkAll) {
-        checkAll.addEventListener('change', function() {
-            rowChecks.forEach(function(cb) {
-                cb.checked = checkAll.checked;
-            });
-            updateBatch();
-        });
-    }
-
-    rowChecks.forEach(function(cb) {
-        cb.addEventListener('change', updateBatch);
-    });
 
     window.confirmBatch = function(form, actionName) {
         var ids = form.querySelector('input[name="ids"]').value;
@@ -345,7 +278,7 @@ function toggleReplyForm(id) {
             alert('请先选择要操作的条目');
             return false;
         }
-        return confirm('确定要' + actionName + '选中的 ' + ids.split(',').length + ' 项吗？');
+        return confirm('确定' + actionName + '选中的 ' + ids.split(',').length + ' 项吗？');
     };
 })();
 </script>

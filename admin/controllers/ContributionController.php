@@ -14,9 +14,9 @@ class ContributionController extends Controller
         $this->checkAdminLogin();
     }
 
-    /**
-     * 投稿列表（分页 + 状态筛选）
-     */
+ /**
+ * 投稿列表（分页 + 状态筛选）
+ */
     public function index() {
         $articleModel = $this->model('Article');
 
@@ -27,7 +27,7 @@ class ContributionController extends Controller
             $pageSize = get_admin_pagesize('contribution');
         }
 
-        // 状态筛选：-1=全部, 0=待审核, 1=已发布
+ // 状态筛选：-1=全部, 0=待审核, 1=已发布
         $status = (int)input('status', -1, 'get');
 
         $result = $articleModel->getContributions($page, $pageSize, $status);
@@ -44,11 +44,11 @@ class ContributionController extends Controller
         ]);
     }
 
-    /**
-     * 投稿链路体检（v1.14.0 条目 28）：4 个 AND 条件通断 + 修复入口
-     *
-     * @return array
-     */
+ /**
+ * 投稿链路体检：4 个 AND 条件通断 + 异常处理入口
+ *
+ * @return array
+ */
     private function contributionHealth()
     {
         $checks = [];
@@ -135,9 +135,9 @@ class ContributionController extends Controller
         return $checks;
     }
 
-    /**
-     * 审核通过（发布）
-     */
+ /**
+ * 审核通过（发布）
+ */
     public function approve() {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(admin_url('Contribution'));
@@ -152,9 +152,9 @@ class ContributionController extends Controller
         redirect(admin_url('Contribution') . '&approved=1');
     }
 
-    /**
-     * 取消审核（隐藏）
-     */
+ /**
+ * 取消审核（隐藏）
+ */
     public function unapprove() {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(admin_url('Contribution'));
@@ -169,19 +169,19 @@ class ContributionController extends Controller
         redirect(admin_url('Contribution') . '&unapproved=1');
     }
 
-    /**
-     * 编辑投稿（跳转到文章编辑页）
-     */
+ /**
+ * 编辑投稿（跳转到文章编辑页）
+ */
     public function edit() {
         $id = (int)input('id', 0, 'get');
         redirect(admin_url('Article', 'edit', ['id' => $id]));
     }
 
-    /**
-     * 删除投稿
-     */
+ /**
+ * 删除投稿
+ */
     public function delete() {
-        // M1 修复：删除操作强制 POST，防止 CSRF 诱导
+ // 删除操作强制 POST，防止 CSRF 诱导
         if (PHP_SAPI !== 'cli' && $_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(admin_url('Contribution'));
         }

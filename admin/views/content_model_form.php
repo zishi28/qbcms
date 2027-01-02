@@ -3,14 +3,14 @@
  * 内容模型表单视图（新建 / 编辑共用）
  *
  * 接收变量：
- * @var string $action     create 或 edit
- * @var array  $model      编辑时为模型定义，新建时为空数组
- * @var array  $fields     字段定义集合（fname => 定义），新建时为空数组
- * @var array  $fieldTypes 字段类型白名单（Manifest::fieldTypes()）
- * @var array  $admin      管理员信息
+ * @var string $action create 或 edit
+ * @var array $model 编辑时为模型定义，新建时为空数组
+ * @var array $fields 字段定义集合（fname => 定义），新建时为空数组
+ * @var array $fieldTypes 字段类型白名单（Manifest::fieldTypes）
+ * @var array $admin 管理员信息
  *
  * 说明：模型标识与数据表名创建后不可更改（避免与已写入数据脱节），编辑态只读展示；
- *       移除某个字段只会把 model_fields.status 置 0 停用，历史列与数据不会丢失。
+ * 移除某个字段只会把 model_fields.status 置 0 停用，历史列与数据不会丢失。
  */
 
 $errorMsg = input('error', '', 'get');
@@ -280,17 +280,17 @@ foreach ($fieldTypes as $tName => $tDef) {
                 <table class="cm-field-table">
                     <thead>
                         <tr>
-                            <th style="width: 150px;">字段名</th>
-                            <th style="width: 140px;">显示名称</th>
-                            <th style="width: 130px;">类型</th>
-                            <th style="width: 100px;">长度</th>
-                            <th style="width: 60px;" class="cm-center">必填</th>
-                            <th style="width: 110px;">索引</th>
-                            <th style="width: 130px;">默认值</th>
+                            <th class="w-150">字段名</th>
+                            <th class="w-140">显示名称</th>
+                            <th class="w-130">类型</th>
+                            <th class="w-100">长度</th>
+                            <th class="cm-center w-60">必填</th>
+                            <th class="w-110">索引</th>
+                            <th class="w-130">默认值</th>
                             <th style="width: 190px;">选项</th>
-<th style="width: 70px;" class="cm-center">可搜索</th>
+<th class="cm-center w-70">可搜索</th>
                             <th style="width: 76px;" class="cm-center">排序</th>
-                            <th style="width: 70px;" class="cm-center">操作</th>
+                            <th class="cm-center w-70">操作</th>
                         </tr>
                     </thead>
                     <tbody id="cmFieldBody">
@@ -444,7 +444,7 @@ foreach ($fieldTypes as $tName => $tDef) {
     </div>
 
     <?php
-    // 前台投稿开关：模型级配置，内置模型与自定义模型都可用
+ // 前台投稿开关：模型级配置，内置模型与自定义模型都可用
     $modelPostOn    = \qbcms\Core\ModelRegistry::instance()->allowsMemberPost($modelName);
     $isArticleModel = ($modelName === 'article');
     ?>
@@ -522,9 +522,9 @@ foreach ($fieldTypes as $tName => $tDef) {
                     ?>
                     <?php if ($capKey === 'feature_comment'): ?>
                     <?php
-                    // 会员视角两档：游客及会员均可 / 限定角色。
-                    // 存量「仅登录会员」等价于「限定角色 + 未勾选角色」（不选表示任意登录会员），
-                    // 故一律按「是否 guest」二分显示，与前台放行判据 audienceAllows() 语义一致。
+ // 会员视角两档：游客及会员均可 / 限定角色。
+ // 存量「仅登录会员」等价于「限定角色 + 未勾选角色」（不选表示任意登录会员），
+ // 故一律按「是否 guest」二分显示，与前台放行判据 audienceAllows 语义一致。
                     $commentScopeGuest = ($capAudience === \qbcms\Core\ContentCapabilities::AUDIENCE_GUEST);
                     ?>
                     <div class="cm-scope" id="cmCommentScope" style="<?php echo $capChecked ? '' : 'display:none;'; ?>">
@@ -564,7 +564,7 @@ foreach ($fieldTypes as $tName => $tDef) {
                     </div>
                     <?php else: ?>
                     <label style="display:block;font-weight:normal;margin:2px 0 4px 24px;">
-                        <span style="color:var(--admin-text-secondary);">谁可以：</span>
+                        <span class="u-secondary">谁可以：</span>
                         <select name="<?php echo e($capDef['audienceKey']); ?>" style="padding:4px 8px;">
                             <?php foreach (\qbcms\Core\ContentCapabilities::audienceLabels() as $audVal => $audText): ?>
                             <option value="<?php echo e($audVal); ?>" <?php echo $capAudience === $audVal ? 'selected' : ''; ?>><?php echo e($audText); ?></option>
@@ -572,9 +572,9 @@ foreach ($fieldTypes as $tName => $tDef) {
                         </select>
                     </label>
                     <label style="display:block;font-weight:normal;margin:0 0 8px 24px;">
-                        <span style="color:var(--admin-text-secondary);">限定角色（仅当主体选「仅指定会员角色」时生效，可多选；不选表示任意登录会员）：</span>
+                        <span class="u-secondary">限定角色（仅当主体选「仅指定会员角色」时生效，可多选；不选表示任意登录会员）：</span>
                         <?php if (empty($roleList)): ?>
-                        <span style="color:var(--admin-text-muted);">暂无会员角色</span>
+                        <span class="u-muted">暂无会员角色</span>
                         <?php else: ?>
                         <select name="<?php echo e(\qbcms\Core\ContentCapabilities::audienceRolesKey($capKey)); ?>[]" multiple
                                 size="<?php echo min(4, max(2, count($roleList))); ?>" style="padding:4px 8px;min-width:220px;vertical-align:top;">
@@ -695,7 +695,7 @@ foreach ($fieldTypes as $tName => $tDef) {
     }
 
     function syncRow(tr) {
-        // 系统内置字段行：字段名/类型/长度/索引/选项均由系统维护，不做类型联动改写
+ // 系统内置字段行：字段名/类型/长度/索引/选项均由系统维护，不做类型联动改写
         if (tr.classList && tr.classList.contains('cm-locked')) { return; }
         var sel = tr.querySelector('.cm-type');
         if (!sel) { return; }
@@ -751,7 +751,7 @@ foreach ($fieldTypes as $tName => $tDef) {
                 var tr = e.target.closest('.cm-field-row');
                 if (!tr) { return; }
                 if (tr.classList && tr.classList.contains('cm-locked')) { return; }
-                if (!window.confirm('删除该字段后，其已有数据将不可恢复，确定删除？')) { return; }
+                if (!window.confirm('确定删除该字段吗？该字段已有数据将不可恢复。')) { return; }
                 var confirmInput = document.getElementById('cmFieldConfirm');
                 if (confirmInput) { confirmInput.value = '1'; }
                 tr.parentNode.removeChild(tr);
@@ -776,7 +776,7 @@ foreach ($fieldTypes as $tName => $tDef) {
 </script>
 
 <script>
-// ===== L3：新建模型能力预设 =====
+// ===== 新建模型能力预设 =====
 (function () {
     var btns = document.querySelectorAll('.cm-preset-btn');
     if (!btns.length) { return; }
@@ -785,7 +785,7 @@ foreach ($fieldTypes as $tName => $tDef) {
         if (el) { el.checked = !!on; }
     }
     function setAudience(value) {
-        // 会员视角两档为单选（guest / role）；若仍是旧式下拉则直接设值
+ // 会员视角两档为单选（guest / role）；若仍是旧式下拉则直接设值
         var el = document.querySelector('select[name="feature_comment_audience"]');
         if (el) {
             if (value === 'guest' || value === 'role' || value === 'member') { el.value = value; }
@@ -809,7 +809,7 @@ foreach ($fieldTypes as $tName => $tDef) {
             if (!cfg.hasOwnProperty(k)) { continue; }
             if (k === 'audience') { setAudience(cfg[k]); } else { setSwitch(k, cfg[k]); }
         }
-        // 「允许评论」被套用/取消后，评论权限范围要跟着显隐
+ // 「允许评论」被套用/取消后，评论权限范围要跟着显隐
         if (window.cmSyncCommentScope) { window.cmSyncCommentScope(); }
     }
     for (var i = 0; i < btns.length; i++) {
@@ -876,7 +876,7 @@ foreach ($fieldTypes as $tName => $tDef) {
         if (empty) { empty.style.display = count ? 'none' : 'block'; }
     }
 
-    // 初始化：记下每个字段行当前的字段名，并从服务端渲染的清单取初始勾选状态
+ // 初始化：记下每个字段行当前的字段名，并从服务端渲染的清单取初始勾选状态
     (function init() {
         var rows = body.querySelectorAll('.cm-field-row');
         for (var i = 0; i < rows.length; i++) {
@@ -1023,13 +1023,13 @@ textarea.cm-in { resize: vertical; line-height: 1.4; }
 .cm-field-actions { margin-top: 14px; display: flex; align-items: center; gap: 12px; }
 .cm-tip { font-size: 12px; color: var(--admin-text-muted); }
 
-.form-actions { display: flex; gap: 10px; align-items: center; padding-bottom: 30px; }
+
 
 .btn-mini, .btn-danger-mini { display: inline-block; padding: 3px 10px; font-size: 12px; border-radius: 3px; border: 1px solid var(--admin-border-light); color: var(--admin-text-secondary); background: var(--admin-surface); cursor: pointer; }
 .btn-mini:hover { border-color: var(--admin-primary); color: var(--admin-primary); }
 .btn-danger-mini:hover { background: var(--admin-danger-bg); }
 
-/* ===== L1/L3：能力预设、可展开说明、字段登录可见性清单 ===== */
+/* ===== /能力预设、可展开说明、字段登录可见性清单 ===== */
 .cm-presets { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 2px 0 10px; padding: 8px 12px; background: #f7f8fa; border: 1px dashed #dcdfe6; border-radius: 4px; }
 .cm-presets span { font-size: 13px; color: var(--admin-text-secondary); }
 .cm-presets-tip { font-size: 12px; color: var(--admin-text-muted); }
@@ -1048,7 +1048,7 @@ textarea.cm-in { resize: vertical; line-height: 1.4; }
 .cm-access-meta { font-size: 12px; color: var(--admin-text-muted); }
 .cm-access-switch { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--admin-text-secondary); cursor: pointer; white-space: nowrap; margin: 0; }
 .cm-access-switch input[type="checkbox"] { width: 15px; height: 15px; }
-/* 字段登录可见性：空清单提示（清单与字段定义实时同步，故不再要求「先保存再回来」） */
+/* 字段登录可见性：空清单提示（清单与字段定义实时同步，故不要求「先保存再回来」） */
 .cm-access-empty { padding: 18px 12px; text-align: center; color: var(--admin-text-muted); font-size: 13px; border: 1px dashed #e0e0e0; border-radius: 4px; }
 .cm-access-tip { font-size: 12px; color: var(--admin-text-muted); margin-top: 10px; line-height: 1.7; }
 

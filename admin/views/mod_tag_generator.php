@@ -1,27 +1,27 @@
 <?php
 /**
- * 标签生成器视图（L2）
+ * 标签生成器视图
  *
  * 交互流程：
  * 1. 下拉选标签 → 右侧显示标签说明（含分类徽章 + 可预览/不可预览标识）
  * 2. 下方显示该标签的参数配置表单（必填项带默认值，非必填留空=不使用）
  * 3. 点击「生成代码」→ 请求后端 → 显示代码块面板
  * 4. 代码块下方：
- *    - 可预览标签：显示「预览效果」按钮，点击后才展开预览面板
- *    - 不可预览标签：显示简要说明（如"此标签依赖模板变量，后台无法预览"）
+ * - 可预览标签：显示「预览效果」按钮，点击后才展开预览面板
+ * - 不可预览标签：显示简要说明（如"此标签依赖模板变量，后台无法预览"）
  *
  * 接收变量：
- * @var string $tagName   默认选中的标签名
- * @var array  $tagNames  全部可生成标签名
- * @var array  $registry  全部标签元数据（key => meta）
- * @var array  $admin     管理员信息
+ * @var string $tagName 默认选中的标签名
+ * @var array $tagNames 全部可生成标签名
+ * @var array $registry 全部标签元数据（key => meta）
+ * @var array $admin 管理员信息
  */
 ?>
 
 <div class="page-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
     <div>
         <h2 style="font-size:20px;color:var(--admin-text);margin-bottom:4px;">标签生成器</h2>
-        <p style="font-size:13px;color:var(--admin-text-muted);">选择标签 → 配置参数 → 生成标准代码 → 预览效果</p>
+        <p class="u-fs-13 u-muted">选择标签 → 配置参数 → 生成标准代码 → 预览效果</p>
     </div>
     <div style="display:flex;gap:8px;">
         <a href="<?php echo admin_url('TagGuide'); ?>" class="btn btn-default">📖 标签手册</a>
@@ -43,12 +43,12 @@
         </div>
 
         <!-- 第2步：参数配置 -->
-        <div id="paramsArea" style="margin-bottom:16px;"></div>
+        <div class="u-mb-16" id="paramsArea"></div>
 
         <!-- 第3步：生成代码 -->
         <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
             <button type="button" id="btnGenerate" class="btn btn-primary">生成代码</button>
-            <span id="statusText" style="font-size:12px;color:var(--admin-text-muted);"></span>
+            <span class="u-fs-12 u-muted" id="statusText"></span>
         </div>
     </div>
 </div>
@@ -102,7 +102,7 @@
         return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    // 渲染标签描述区（含分类、可预览状态）
+ // 渲染标签描述区（含分类、可预览状态）
     function renderDesc(name) {
         var meta = registry[name] || {};
         var cat = meta.category || '';
@@ -120,12 +120,12 @@
         descBox.innerHTML = html;
     }
 
-    // 渲染参数表单
+ // 渲染参数表单
     function renderParams(name) {
         var meta = registry[name] || {};
         var params = meta.params || [];
         if (!params.length) {
-            paramsArea.innerHTML = '<div style="font-size:13px;color:var(--admin-text-muted);">该标签无需参数</div>';
+            paramsArea.innerHTML = '<div class="u-fs-13 u-muted">该标签无需参数</div>';
             return;
         }
         var html = '<div style="font-size:12px;color:var(--admin-text-muted);margin-bottom:10px;">参数配置（不填写 = 不使用；带 <span style="color:#ff4d4f;">*</span> 的必填项已填好默认值）</div>';
@@ -146,7 +146,7 @@
         paramsArea.innerHTML = html;
     }
 
-    // 收集参数（只收集非空值）
+ // 收集参数（只收集非空值）
     function collectParams() {
         var params = {};
         paramsArea.querySelectorAll('.param-input').forEach(function(input){
@@ -159,7 +159,7 @@
         return params;
     }
 
-    // 渲染预览控制区（代码块下方的按钮或说明）
+ // 渲染预览控制区（代码块下方的按钮或说明）
     function renderPreviewControl(name) {
         var meta = registry[name] || {};
         var previewable = meta.previewable !== false;
@@ -168,11 +168,11 @@
             document.getElementById('btnPreview').addEventListener('click', showPreview);
         } else {
             var note = meta.previewNote || '此标签依赖模板上下文，后台预览环境缺少必要数据，建议在前台页面中直接使用查看效果。';
-            previewControl.innerHTML = '<span style="font-size:13px;color:var(--admin-text-muted);">📋 ' + escapeHtml(note) + '</span>';
+            previewControl.innerHTML = '<span class="u-fs-13 u-muted">📋 ' + escapeHtml(note) + '</span>';
         }
     }
 
-    // 执行生成代码请求
+ // 执行生成代码请求
     function doGenerate() {
         var tag = sel.value;
         var params = collectParams();
@@ -188,8 +188,8 @@
         var xhr = new XMLHttpRequest();
         xhr.open('POST', '<?php echo admin_url('TagGenerator', 'apiGenerate'); ?>', true);
         xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
-        // CSRF Token 由全局 inject_csrf_js() 自动注入，此处不要手动 setRequestHeader，
-        // 否则同名 header 会被浏览器拼接为 "token, token" 导致后端 hash_equals 校验失败返回 403
+ // CSRF Token 由全局 inject_csrf_js 自动注入，此处不要手动 setRequestHeader，
+ // 否则同名 header 会被浏览器拼接为 "token, token" 导致后端 hash_equals 校验失败返回 403
         xhr.onreadystatechange = function(){
             if (xhr.readyState !== 4) return;
             statusText.textContent = '';
@@ -223,7 +223,7 @@
         xhr.send(body);
     }
 
-    // 显示预览
+ // 显示预览
     function showPreview() {
         if (!cachedPreviewHtml) {
             previewError.textContent = '暂无预览内容，请先生成代码';
@@ -237,7 +237,7 @@
         previewArea.scrollIntoView({behavior: 'smooth', block: 'start'});
     }
 
-    // 标签切换事件
+ // 标签切换事件
     sel.addEventListener('change', function(){
         var name = this.value;
         renderDesc(name);
@@ -254,7 +254,7 @@
 
     btnGenerate.addEventListener('click', doGenerate);
 
-    // 初始化
+ // 初始化
     renderDesc(sel.value);
     renderParams(sel.value);
 })();

@@ -5,16 +5,16 @@ use qbcms\Core\Controller;
 
 /**
  * 前台标签控制器
- * URL: /tag/           (标签云)
- *      /tag/标签名/     (标签下文章列表)
- *      /index.php?c=Tag&a=cloud        (标签云回退)
- *      /index.php?c=Tag&a=list&name=xxx (标签列表回退)
+ * URL: /tag/ (标签云)
+ * /tag/标签名/ (标签下文章列表)
+ * /index.php?c=Tag&a=cloud (标签云回退)
+ * /index.php?c=Tag&a=list&name=xxx (标签列表回退)
  */
 class TagController extends Controller
 {
-    /**
-     * 标签云页面
-     */
+ /**
+ * 标签云页面
+ */
     public function cloud() {
         $catModel = $this->model('Category');
         $navCats = $catModel->getChildren(0);
@@ -22,7 +22,7 @@ class TagController extends Controller
         $tagModel = $this->model('Tag');
         $tags = $tagModel->getAll('count DESC, id DESC', 200);
 
-        // 计算字体大小（基于 count 值映射到 12px-32px）
+ // 计算字体大小（基于 count 值映射到 12px-32px）
         $maxCount = 0;
         foreach ($tags as $t) {
             if ((int)$t['count'] > $maxCount) {
@@ -57,7 +57,7 @@ class TagController extends Controller
             ['name' => '标签云', 'url' => tag_cloud_url()],
         ];
 
-        // 封面、SEO 与模板统一取自「标签云页设置」（单个标签的模板仍在标签编辑页）
+ // 封面、SEO 与模板统一取自「标签云页设置」（单个标签的模板仍在标签编辑页）
         $tcImage  = trim((string)site_config('tag_cloud_image', ''));
         $tcTitle  = trim((string)site_config('tag_cloud_seo_title', ''));
         $tcDesc   = trim((string)site_config('tag_cloud_seo_description', ''));
@@ -90,12 +90,12 @@ class TagController extends Controller
         ]);
     }
 
-    /**
-     * 标签下文章列表页（分页）
-     */
+ /**
+ * 标签下文章列表页（分页）
+ */
     public function lists() {
         $name = input('name', '', 'get');
-        // .htaccess RewriteRule 可能传入 URL 编码的标签名，需要解码
+ // .htaccess RewriteRule 可能传入 URL 编码的标签名，需要解码
         if (!empty($name) && preg_match('/%[0-9A-Fa-f]{2}/', $name)) {
             $name = urldecode($name);
         }
@@ -105,7 +105,7 @@ class TagController extends Controller
 
         $tagModel = $this->model('Tag');
 
-        // 优先用名称查找，回退到 ID
+ // 优先用名称查找，回退到 ID
         if ($id <= 0 && !empty($name)) {
             $tag = $tagModel->findByName($name);
         } elseif ($id > 0) {
@@ -121,7 +121,7 @@ class TagController extends Controller
         $pageSize = 15;
         $result = $tagModel->getArticles($tag['id'], $page, $pageSize);
 
-        // 格式化文章列表数据
+ // 格式化文章列表数据
         $listHtml = '';
         if (!empty($result['list'])) {
             foreach ($result['list'] as $row) {
@@ -148,7 +148,7 @@ class TagController extends Controller
             $listHtml = '<p style="text-align:center;color:#999;padding:40px 0;">该标签下暂无文章</p>';
         }
 
-        // 分页
+ // 分页
         $pagination = $this->renderPagination($result['page'], $result['totalPages'], $tag['name']);
 
         $catModel = $this->model('Category');
@@ -163,7 +163,7 @@ class TagController extends Controller
             ['name' => $tag['name'], 'url' => tag_url($tag['name'])],
         ];
 
-        // 确定模板（支持后台指定模板）
+ // 确定模板（支持后台指定模板）
         $template = !empty($tag['template']) ? $tag['template'] : 'tag_list';
 
         $this->display($template, [
@@ -177,9 +177,9 @@ class TagController extends Controller
         ]);
     }
 
-    /**
-     * 渲染分页 HTML
-     */
+ /**
+ * 渲染分页 HTML
+ */
     private function renderPagination($page, $totalPages, $tagName) {
         if ($totalPages <= 1) return '';
 
@@ -187,8 +187,8 @@ class TagController extends Controller
         $start = max(1, $page - 2);
         $end = min($totalPages, $page + 2);
 
-        // 动态模式下 tag_url() 返回的地址已带查询串（?c=Tag&a=lists&name=xxx），
-        // 直接再拼 '?page=' 会得到第二个问号，分页参数失效；这里按是否已有 ? 选择分隔符
+ // 动态模式下 tag_url 返回的地址已带查询串（?c=Tag&a=lists&name=xxx），
+ // 直接再拼 '?page=' 会得到第二个问号，分页参数失效；这里按是否已有 ? 选择分隔符
         $tagBase  = tag_url($tagName);
         $pageGlue = strpos($tagBase, '?') === false ? '?' : '&';
 

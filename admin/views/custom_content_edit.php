@@ -1,15 +1,15 @@
 <?php
 /**
- * 自定义内容（内容片段）编辑视图 · v1.9.1 条目 5；v1.10.1 重排为「主编辑区 + 右侧固定栏」
+ * 自定义内容（内容片段）编辑视图 · ；重排为「主编辑区 + 右侧固定栏」
  *
  * 与「自定义标签」并列的独立入口：不绑定数据源，后台只维护一段可随时修改的
  * HTML / 模板片段，前台用 {qbcms:custom name="标识"} 一行调用。
  *
  * 接收变量：
- * @var array|null $tag    标签数据（新增为 null）；失败回显时为数组
- * @var bool       $isEdit 是否编辑模式（兼容旧视图约定）
- * @var string     $error  错误信息
- * @var array      $admin  管理员信息
+ * @var array|null $tag 标签数据（新增为 null）；失败回显时为数组
+ * @var bool $isEdit 是否编辑模式（兼容旧视图约定）
+ * @var string $error 错误信息
+ * @var array $admin 管理员信息
  */
 
 $tag = $tag ?? null;
@@ -137,7 +137,7 @@ $callCode = '{qbcms:custom name="' . ($name !== '' ? $name : '标识') . '"}';
                                       placeholder="&lt;div class=&quot;notice&quot;&gt;这里写要显示的内容，可含 HTML 与 {qbcms:...} 标签&lt;/div&gt;"
                                       ><?php echo e($tag['tpl_content'] ?? ''); ?></textarea>
                             <div class="form-hint">
-                                可直接写 HTML；<strong style="color:var(--admin-text-secondary);">片段内支持系统标签</strong>（<code>{qbcms:arclist}</code>、<code>{qbcms:catlist}</code>、<code>{qbcms:slider}</code>、站点变量 <code>{qbcms:site_name}</code> 等）。<br>
+                                可直接写 HTML；<strong class="u-secondary">片段内支持系统标签</strong>（<code>{qbcms:arclist}</code>、<code>{qbcms:catlist}</code>、<code>{qbcms:slider}</code>、站点变量 <code>{qbcms:site_name}</code> 等）。<br>
                                 <code>{include:...}</code>、<code>{if}</code>、<code>{foreach}</code> 不能写进片段（保存时会提示）；片段互相嵌套最多 5 层，引用自身会被忽略。
                             </div>
                         </div>
@@ -169,7 +169,7 @@ $callCode = '{qbcms:custom name="' . ($name !== '' ? $name : '标识') . '"}';
                         <h3>预览效果</h3>
                         <span id="previewState" class="preview-state">未预览</span>
                     </div>
-                    <div class="panel-body" style="padding:0;">
+                    <div class="panel-body u-p0">
                         <div class="preview-toolbar">
                             <button type="button" class="btn btn-default btn-sm" id="btnPreviewSide">刷新预览</button>
                             <span class="cc-spacer"></span>
@@ -198,7 +198,7 @@ $callCode = '{qbcms:custom name="' . ($name !== '' ? $name : '标识') . '"}';
                         </div>
                         <div class="form-hint" style="margin-top:10px;">0 = 不缓存；建议 0~600。保存会自动清除该片段与页面输出缓存；开启静态化时一并清空静态页，需到「HTML 静态页」重建。</div>
                         <div style="display:flex;gap:8px;margin-top:14px;">
-                            <button type="submit" class="btn btn-primary" style="flex:1;">保存修改</button>
+                            <button type="submit" class="btn btn-primary u-grow">保存修改</button>
                             <button type="button" class="btn btn-default" id="btnPreviewBottom">预览</button>
                         </div>
                     </div>
@@ -261,7 +261,7 @@ $callCode = '{qbcms:custom name="' . ($name !== '' ? $name : '标识') . '"}';
     function render(force) {
         var code = box.value || '';
         if (code.trim() === '') {
-            frame.srcdoc = docWrap('<p style="color:var(--admin-text-muted)">内容为空</p>');
+            frame.srcdoc = docWrap('<p class="u-muted">内容为空</p>');
             setState('内容为空');
             lastKey = '';
             return;
@@ -285,7 +285,7 @@ $callCode = '{qbcms:custom name="' . ($name !== '' ? $name : '标识') . '"}';
                 setState('渲染失败', true);
                 return;
             }
-            frame.srcdoc = docWrap((data && data.html) ? data.html : '<p style="color:var(--admin-text-muted)">无输出内容</p>');
+            frame.srcdoc = docWrap((data && data.html) ? data.html : '<p class="u-muted">无输出内容</p>');
             setState('已渲染 ' + nowText());
         }).catch(function () {
             if (my !== seq) { return; }
@@ -299,10 +299,10 @@ $callCode = '{qbcms:custom name="' . ($name !== '' ? $name : '标识') . '"}';
         if (b) { b.addEventListener('click', function () { render(true); }); }
     });
 
-    // 编辑已有内容时先渲染一次，打开页面即可看到当前效果
+ // 编辑已有内容时先渲染一次，打开页面即可看到当前效果
     if (box.value.trim() !== '') { render(true); }
 
-    // Tab 键插入 4 个空格，便于缩进片段代码
+ // Tab 键插入 4 个空格，便于缩进片段代码
     box.addEventListener('keydown', function (e) {
         if (e.key === 'Tab') {
             e.preventDefault();
@@ -327,7 +327,7 @@ $callCode = '{qbcms:custom name="' . ($name !== '' ? $name : '标识') . '"}';
     }
     syncCallCode();
 
-    // 复制调用代码
+ // 复制调用代码
     var copyBtn = document.getElementById('btnCopyCall');
     if (copyBtn && callCode) {
         copyBtn.addEventListener('click', function () {

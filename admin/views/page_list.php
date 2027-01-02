@@ -3,8 +3,8 @@
  * 单页列表视图
  *
  * 接收变量：
- * @var array $pages   单页列表
- * @var array $admin   管理员信息
+ * @var array $pages 单页列表
+ * @var array $admin 管理员信息
  */
 
 $saved = (int)input('saved', 0, 'get');
@@ -36,30 +36,26 @@ $errorMsg = input('error', '', 'get');
     <div class="panel-header">
         <h3>单页列表</h3>
     </div>
-    <div class="panel-body" style="padding: 0;">
+    <div class="panel-body u-p0">
         <table class="data-table">
             <thead>
                 <tr>
-                    <th style="width: 60px;">ID</th>
+                    <th class="w-60">ID</th>
                     <th>单页名称</th>
-                    <th style="width: 180px;">别名 (URL)</th>
-                    <th style="width: 100px;">模板</th>
-                    <th style="width: 80px;">状态</th>
-                    <th style="width: 160px;">更新时间</th>
-                    <th style="width: 140px;">操作</th>
+                    <th class="w-180">别名 (URL)</th>
+                    <th class="w-100">模板</th>
+                    <th class="w-80">状态</th>
+                    <th class="w-160">更新时间</th>
+                    <th class="w-140">操作</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($pages)): ?>
-                <tr>
-                    <td colspan="7" style="text-align: center; padding: 40px; color: var(--admin-text-muted);">
-                        暂无单页，点击右上角"添加单页"创建第一个单页
-                    </td>
-                </tr>
+                <?php echo admin_empty_row(7, '暂无单页，点击右上角"添加单页"创建第一个单页'); ?>
                 <?php else: ?>
                     <?php foreach ($pages as $page): ?>
                     <tr>
-                        <td style="text-align: center;"><?php echo (int)$page['id']; ?></td>
+                        <td class="u-center"><?php echo (int)$page['id']; ?></td>
                         <td>
                             <a href="/page/<?php echo e($page['alias']); ?>.html" target="_blank" title="前台查看" class="cat-name" style="color: var(--admin-text);">
                                 <?php echo e($page['name']); ?>

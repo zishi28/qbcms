@@ -11,8 +11,8 @@ define('DB_TYPE', 'sqlite');
 define('DB_HOST', '127.0.0.1');
 define('DB_PORT', '3306');
 define('DB_NAME', 'qbcms');
-define('DB_USER', 'qbcms');
-define('DB_PASS', '123456');
+define('DB_USER', '');
+define('DB_PASS', '');
 define('DB_CHARSET', 'utf8mb4');
 
 // SQLite 配置
@@ -56,4 +56,4 @@ define('ROOT_PATH', __DIR__);
 define('STATIC_PATH', __DIR__ . '/static');
 
 // 当前版本号（语义化版本：主版本.次版本.修订号）
-define('QBCMS_VERSION', '1.15.1');
+define('QBCMS_VERSION', '2.0.0');

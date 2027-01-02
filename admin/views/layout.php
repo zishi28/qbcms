@@ -3,9 +3,9 @@
  * 后台布局模板（两级菜单版）
  *
  * 接收变量：
- * @var string $content  主内容（已渲染的视图 HTML）
- * @var array  $site      网站配置
- * @var array  $admin     当前管理员信息
+ * @var string $content 主内容（已渲染的视图 HTML）
+ * @var array $site 网站配置
+ * @var array $admin 当前管理员信息
  */
 
 // 当前控制器名和动作，用于菜单高亮
@@ -34,8 +34,8 @@ $hasPermExact = function($permKey) use ($adminPerms) {
 
 // 菜单项命中判定：控制器名 + 动作名 +（可选）params 逐项相等
 // 说明：动态内容模型的管理入口共用 ContentModel 控制器（action=content），仅靠控制器名无法区分
-//       具体模型，故当菜单项声明 params 时，必须与当前查询串逐项相等才算命中，
-//       避免进入 A 模型内容列表时 B 模型菜单项也被高亮。
+// 具体模型，故当菜单项声明 params 时，必须与当前查询串逐项相等才算命中，
+// 避免进入 A 模型内容列表时 B 模型菜单项也被高亮。
 $isMenuItemActive = function($item) use ($currentController, $currentAction) {
     if (empty($item['controller'])) return false;
     if (strcasecmp($currentController, $item['controller']) !== 0) return false;
@@ -49,7 +49,7 @@ $isMenuItemActive = function($item) use ($currentController, $currentAction) {
 };
 
 // 顶部缓存按钮：统计缓存文件数量、大小、最近文件
-// 统一走 Controller::getTplCacheStats()，与“清除缓存”接口回传的统计口径一致，
+// 统一走 Controller::getTplCacheStats，与“清除缓存”接口回传的统计口径一致，
 // 便于清除后就地刷新状态而不必刷新整页。
 $cacheStats = \qbcms\Core\Controller::getTplCacheStats(5);
 $cacheBtnLabel = $hasPerm('cache') ? '清除缓存' : '查看缓存';
@@ -62,8 +62,8 @@ $menu = [
         'name' => '系统设置', 'icon' => '&#9881;',
         'children' => [
             ['name' => '网站设置', 'controller' => 'Settings', 'perm' => 'settings', 'icon' => '&#9881;'],
-            // 低频的运维/开发/维护类工具统一收进「更多工具」聚合页：功能一个都没删，
-            // 入口与权限判定保持原样，只是不再平铺占满侧栏（清单见 ToolsController::entries()）。
+ // 低频的运维/开发/维护类工具统一收进「更多工具」聚合页：功能一个都没删，
+ // 入口与权限判定保持原样，只是不平铺占满侧栏（清单见 ToolsController::entries）。
             ['name' => '更多工具', 'controller' => 'Tools', 'perm' => '', 'icon' => '&#128295;'],
         ],
     ],
@@ -73,7 +73,7 @@ $menu = [
             ['name' => '内容模型', 'controller' => 'ContentModel', 'perm' => 'content_model', 'perm_exact' => true, 'icon' => '&#128230;'],
             ['name' => '栏目管理', 'controller' => 'Category', 'perm' => 'category', 'icon' => '&#128193;'],
             ['name' => '文章管理', 'controller' => 'Article', 'perm' => 'article', 'icon' => '&#128221;'],
-            // 自定义内容模型的内容管理统一由「栏目管理」进入（栏目绑定模型），此处不再平铺模型菜单。
+ // 自定义内容模型的内容管理统一由「栏目管理」进入（栏目绑定模型），此处不平铺模型菜单。
             ['name' => '专题管理', 'controller' => 'Topic', 'perm' => 'topic', 'icon' => '&#9733;'],
             ['name' => '单页管理', 'controller' => 'Page', 'perm' => 'page', 'icon' => '&#128196;'],
             ['name' => 'tags管理', 'controller' => 'Tag', 'perm' => 'tag', 'icon' => '&#127991;'],
@@ -86,31 +86,31 @@ $menu = [
             ['name' => '会员管理', 'controller' => 'Member', 'perm' => 'member', 'icon' => '&#128100;'],
             ['name' => '会员角色', 'controller' => 'MemberRole', 'perm' => 'member_role', 'icon' => '&#128101;'],
             ['name' => '评论管理', 'controller' => 'Comment', 'perm' => 'comment', 'icon' => '&#128172;'],
-            // 站内消息管理：查看/清理业务通知与广播，发送站内通知
+ // 站内消息管理：查看/清理业务通知与广播，发送站内通知
             ['name' => '消息管理', 'controller' => 'Message', 'perm' => 'message', 'icon' => '&#128232;'],
             ['name' => '留言管理', 'controller' => 'Guestbook', 'perm' => 'guestbook', 'icon' => '&#9993;'],
-            // 留言设置（封面图/SEO/模板）已并入「留言管理」页右上角「设置」，不占左侧菜单
+ // 留言设置（封面图/SEO/模板）已并入「留言管理」页右上角「设置」，不占左侧菜单
             ['name' => '留言类别', 'controller' => 'GuestbookCategory', 'action' => 'categoryList', 'perm' => 'guestbook_category', 'icon' => '&#128202;'],
-            // 会员投稿审核：内容归属会员互动（与评论、留言同属会员内容治理），权限键不变
+ // 会员投稿审核：内容归属会员互动（与评论、留言同属会员内容治理），权限键不变
             ['name' => '投稿审核', 'controller' => 'Contribution', 'perm' => 'contribution', 'icon' => '&#9998;'],
         ],
     ],
     [
         'name' => '业务中心', 'icon' => '&#128188;',
         'children' => [
-            // B1 业务化：会员提交的业务集中办理（待处理 / 处理中 / 通过 / 拒绝）
-            // 侧边栏宽度有限：菜单名取短名（分组已是「业务中心」），页面标题仍为「业务工作台」
+ // 业务化：会员提交的业务集中办理（待处理 / 处理中 / 通过 / 拒绝）
+ // 侧边栏宽度有限：菜单名取短名（分组已是「业务中心」），页面标题仍为「业务工作台」
             ['name' => '业务办理', 'controller' => 'Business', 'perm' => 'business', 'icon' => '&#128203;'],
-            // D15 附件汇总：全站业务资料（申请材料 + 环节资料）集中归档查看与下载
+ // D15 附件汇总：全站业务资料（申请材料 + 环节资料）集中归档查看与下载
             ['name' => '附件汇总', 'controller' => 'Attachment', 'perm' => 'attachment', 'icon' => '&#128206;'],
-            // B2+B3 业务配置：业务类型（真源）与表单定义合并为一个入口；
-            // 表单管理路由保留（/admin BusinessForm），从配置页内直达，避免同一能力两个并列菜单。
+ // + 业务配置：业务类型（真源）与表单定义合并为一个入口；
+ // 表单管理路由保留（/admin BusinessForm），从配置页内直达，避免同一能力两个并列菜单。
             ['name' => '业务配置', 'controller' => 'BusinessType', 'perm' => 'business_type', 'icon' => '&#128209;'],
-            // D19 办理环节：按业务类型配置环节（顺序/名称/材料/退回/通知/启停），业务受理时按此生成进度
+ // D19 办理环节：按业务类型配置环节（顺序/名称/材料/退回/通知/启停），业务受理时按此生成进度
             ['name' => '办理环节', 'controller' => 'StageDef', 'perm' => 'stage_def', 'icon' => '&#128260;'],
-            // P3 交易最小骨架：交易型业务的收款登记（人工确认，不接第三方支付）
+ // 交易最小骨架：交易型业务的收款登记（人工确认，不接第三方支付）
             ['name' => '交易记录', 'controller' => 'BusinessTrade', 'perm' => 'business_trade', 'icon' => '&#128179;'],
-            // 支付订单：按业务类型配置「先付费才受理」的订单，核对到账、发起退款与查询渠道结果
+ // 支付订单：按业务类型配置「先付费才受理」的订单，核对到账、发起退款与查询渠道结果
             ['name' => '支付订单', 'controller' => 'Payment', 'perm' => 'payment', 'icon' => '&#129534;'],
         ],
     ],
@@ -120,7 +120,7 @@ $menu = [
             ['name' => '轮播图管理', 'controller' => 'Slider', 'perm' => 'slider', 'icon' => '&#127910;'],
             ['name' => '友情链接', 'controller' => 'Link', 'perm' => 'link', 'icon' => '&#128279;'],
             ['name' => '链接分组', 'controller' => 'LinkGroup', 'perm' => 'link_group', 'icon' => '&#128194;'],
-            // 静态 HTML：站点对外呈现的静态产物与站点地图，归「站点展示」（权限键 static_html 不变）
+ // 静态 HTML：站点对外呈现的静态产物与站点地图，归「站点展示」（权限键 static_html 不变）
             ['name' => '静态 HTML', 'controller' => 'StaticHtml', 'perm' => 'static_html', 'icon' => '&#128196;'],
         ],
     ],
@@ -142,8 +142,8 @@ $menu = [
         ],
     ],
     [
-        // 应用中心：一级分组，固定放在最下；「官方应用」为首项并指向原应用中心，
-        // 插件产生的后台菜单统一追加到该分组内「官方应用」之后。
+ // 应用中心：一级分组，固定放在最下；「官方应用」为首项并指向原应用中心，
+ // 插件产生的后台菜单统一追加到该分组内「官方应用」之后。
         'name' => '应用中心', 'icon' => '&#128230;',
         'children' => [
             ['name' => '官方应用', 'controller' => 'Plugin', 'perm' => 'plugin', 'icon' => '&#128230;'],
@@ -160,7 +160,7 @@ if (defined('UPDATE_STATS_ENABLED') && UPDATE_STATS_ENABLED
     $statsMenuItem = ['name' => '统计分析', 'controller' => 'Stats', 'perm' => 'stats', 'icon' => '&#128200;'];
     $pluginMenuAt = null;
     foreach ($menu as $mi => $mg) {
-        // 应用中心现为一级分组，按组名定位；兼容旧结构（独立项 controller=Plugin）
+ // 应用中心现为一级分组，按组名定位；兼容旧结构（独立项 controller=Plugin）
         $isAppCenter = (isset($mg['name']) && (string)$mg['name'] === '应用中心')
             || (empty($mg['children']) && !empty($mg['controller'])
                 && strcasecmp($mg['controller'], 'Plugin') === 0);
@@ -179,12 +179,12 @@ if (defined('UPDATE_STATS_ENABLED') && UPDATE_STATS_ENABLED
 
 // ===== 动态追加：已被栏目绑定的自定义模型，生成「{模型名}管理」入口 =====
 // 说明：动态内容模型是「栏目的属性」——入口随「栏目绑定」自动出现，随模型停用或删除自动消失，
-//       故不写死在静态 $menu 中，而在运行时从 ModelRegistry 读取后插入「内容中心」分组内、紧接「文章管理」之后。
-//       仅列出实际被栏目引用的自定义模型（is_system=false 且 status=1）：
-//       建了模型但尚无任何栏目绑定时不生成入口；模型定义入口仍保留在「内容模型」。
-//       每个模型只保留一项「{模型名}管理」，新增内容的入口收在各管理页右上角，菜单不再平铺「新增XX」。
+// 故不写死在静态 $menu 中，而在运行时从 ModelRegistry 读取后插入「内容中心」分组内、紧接「文章管理」之后。
+// 仅列出实际被栏目引用的自定义模型（is_system=false 且 status=1）：
+// 建了模型但尚无任何栏目绑定时不生成入口；模型定义入口仍保留在「内容模型」。
+// 每个模型只保留一项「{模型名}管理」，新增内容的入口收在各管理页右上角，菜单不平铺「新增XX」。
 try {
-    // 1) 收集被栏目引用的模型标识（只读查询；旧库无 model 列时视为无绑定）
+ // 1) 收集被栏目引用的模型标识（只读查询；旧库无 model 列时视为无绑定）
     $boundModels = [];
     try {
         $menuDb = \qbcms\Core\Database::getInstance();
@@ -199,7 +199,7 @@ try {
         $boundModels = [];
     }
 
-    // 2) 生成菜单项：只保留「已被栏目绑定」的自定义模型
+ // 2) 生成菜单项：只保留「已被栏目绑定」的自定义模型
     $modelItems = [];
     if (!empty($boundModels)) {
         foreach (\qbcms\Core\ModelRegistry::instance()->all(true) as $mName => $mDef) {
@@ -216,14 +216,14 @@ try {
                 'action'      => 'content',
                 'perm'        => 'content_model_' . $mName,
                 'perm_parent' => 'content_model',
-                // 自定义模型的内容管理用「拼图」图标：与「内容模型」定义入口（&#128230; 包箱）区分开
+ // 自定义模型的内容管理用「拼图」图标：与「内容模型」定义入口（&#128230; 包箱）区分开
                 'icon'        => '&#129513;',
                 'params'      => ['name' => $mName],
             ];
         }
     }
 
-    // 3) 定位「内容中心」分组：以内置项「内容模型」为锚点，不依赖分组下标
+ // 3) 定位「内容中心」分组：以内置项「内容模型」为锚点，不依赖分组下标
     if (!empty($modelItems)) {
         $anchorIndex = null;
         foreach ($menu as $gi => $g) {
@@ -239,10 +239,10 @@ try {
             }
         }
         if ($anchorIndex === null) {
-            // 兜底：内容中心分组被裁剪时新建一组承载模型入口
+ // 兜底：内容中心分组被裁剪时新建一组承载模型入口
             $menu[] = ['name' => '内容中心', 'icon' => '&#128221;', 'children' => $modelItems];
         } else {
-            // 插入点：紧接「文章管理」（Article 列表项）之后；找不到时退到「栏目管理」之后，再不行追加到末尾
+ // 插入点：紧接「文章管理」（Article 列表项）之后；找不到时退到「栏目管理」之后，再不行追加到末尾
             $insertAt = null;
             foreach ($menu[$anchorIndex]['children'] as $ci => $child) {
                 if (!is_array($child) || empty($child['controller'])) {
@@ -285,15 +285,15 @@ unset($group);
 $menu = array_filter(array_map(function($group) use ($hasPerm, $hasPermExact) {
     if (isset($group['children'])) {
         $group['children'] = array_values(array_filter($group['children'], function($item) use ($hasPerm, $hasPermExact) {
-            // perm 为空 = 无需权限（如「更多工具」聚合页：页面内逐项按权限显示可用性）
+ // perm 为空 = 无需权限（如「更多工具」聚合页：页面内逐项按权限显示可用性）
             if (!isset($item['perm']) || $item['perm'] === '') {
                 return true;
             }
-            // 精确匹配项（如「内容模型」定义入口）：只认父键本身，不被模型子键继承
+ // 精确匹配项（如「内容模型」定义入口）：只认父键本身，不被模型子键继承
             if (!empty($item['perm_exact'])) {
                 return $hasPermExact($item['perm']);
             }
-            // 带父键的项（如「{模型名}管理」）：持自身子键或父键均可见
+ // 带父键的项（如「{模型名}管理」）：持自身子键或父键均可见
             if (!empty($item['perm_parent'])) {
                 return $hasPerm($item['perm']) || $hasPermExact($item['perm_parent']);
             }
@@ -307,22 +307,22 @@ $menu = array_filter(array_map(function($group) use ($hasPerm, $hasPermExact) {
     return $hasPerm($group['perm']) ? $group : null;
 }, $menu));
 // ===== 合并已启用插件的菜单 =====
-// 插件菜单统一挂到「应用中心 → 官方应用」下，不再为每个插件单独生成一级分组：
+// 插件菜单统一挂到「应用中心 → 官方应用」下，不为每个插件单独生成一级分组：
 // 官方应用始终是分组的首项，插件菜单按启用顺序追加在其后；插件内部控制器与权限键保持不变。
 // 插件启用状态以数据库 plugins.enabled 为准（PluginManager::getAdminMenus），
-// 菜单声明来自各插件 Plugin::adminMenus() 的结构化配置（title/controller/action/perm/icon）。
+// 菜单声明来自各插件 Plugin::adminMenus 的结构化配置（title/controller/action/perm/icon）。
 try {
     $pluginManager = new \qbcms\Core\PluginManager();
     $pluginMenus = $pluginManager->getAdminMenus();
 
-    // 定位应用中心分组；前面的权限过滤可能已移除该分组，此时按需重建
+ // 定位应用中心分组；前面的权限过滤可能已移除该分组，此时按需重建
     $appCenterIndex = null;
     foreach ($menu as $mi => $mg) {
         if (!isset($mg['name']) || (string)$mg['name'] !== '应用中心') {
             continue;
         }
         if (!isset($mg['children'])) {
-            // 兼容旧结构：应用中心仍是独立的 Plugin 入口，就地转为分组
+ // 兼容旧结构：应用中心仍是独立的 Plugin 入口，就地转为分组
             $menu[$mi] = [
                 'name'     => '应用中心',
                 'icon'     => $mg['icon'] ?? '&#128230;',
@@ -350,7 +350,7 @@ try {
                 'icon'       => $pluginItem['icon'] ?? '&#128248;',
             ];
         }
-        // 权限过滤后无菜单项则该插件不产生入口
+ // 权限过滤后无菜单项则该插件不产生入口
         if (empty($children)) {
             continue;
         }
@@ -376,12 +376,12 @@ $menu = array_values(array_filter($menu));
 $activeGroupIndex = -1;
 foreach ($menu as $idx => $group) {
     if (!isset($group['children'])) {
-        // 单页面直接匹配控制器
+ // 单页面直接匹配控制器
         if (strcasecmp($currentController, $group['controller']) === 0) {
             $activeGroupIndex = $idx;
         }
     } else {
-        // 有子菜单：控制器名相同即视为同一组
+ // 有子菜单：控制器名相同即视为同一组
         foreach ($group['children'] as $item) {
             if (!is_array($item) || empty($item['controller'])) continue;
             if (strcasecmp($currentController, $item['controller']) === 0) {
@@ -406,8 +406,8 @@ foreach ($menu as $group) {
         }
         continue;
     }
-    // 优先命中「带 params 且精确匹配」的动态模型项（如「产品管理」），
-    // 未命中时回退到原有「控制器名匹配」（如「内容模型」在模型编辑/新建时）
+ // 优先命中「带 params 且精确匹配」的动态模型项（如「产品管理」），
+ // 未命中时回退到原有「控制器名匹配」（如「内容模型」在模型编辑/新建时）
     $matchedItem = null;
     foreach ($group['children'] as $item) {
         if (!is_array($item) || empty($item['controller'])) {
@@ -417,7 +417,7 @@ foreach ($menu as $group) {
             continue;
         }
         if (!empty($item['params'])) {
-            // 动态模型项必须精确命中，避免用「产品管理」描述无关页面
+ // 动态模型项必须精确命中，避免用「产品管理」描述无关页面
             if ($isMenuItemActive($item)) {
                 $matchedItem = $item;
                 break;
@@ -443,8 +443,8 @@ foreach ($menu as $group) {
 <title><?php echo e($siteName); ?> 管理后台</title>
 <link rel="stylesheet" href="assets/admin.css?v=<?php echo defined('QBCMS_VERSION') ? QBCMS_VERSION : '1.13.0'; ?>">
 <?php
-// 后台换肤：内置主题（dark=明澈 / compact）走固定 CSS 路径随核心发布，不依赖插件表启用状态；
-// 第三方主题走插件钩子 adminAssets()，由 getAdminAssets() 按 admin_theme 单选注入。
+// 后台换肤：内置主题（dark=明澈，配色取自前台 Lumen / compact=紧凑）走固定 CSS 路径随核心发布，不依赖插件表启用状态；
+// 第三方主题走插件钩子 adminAssets，由 getAdminAssets 按 admin_theme 单选注入。
 // 主题 CSS 注入到 body 末尾（content 之后），晚于所有视图 <style>，同权重下胜出。
 $adminTheme = 'default';
 try {
@@ -459,21 +459,18 @@ if (!in_array($adminTheme, ['default', 'dark', 'compact'], true)
     $adminTheme = 'default';
 }
 // 顶栏/设置页共用的主题选项：内置三项 + 已启用的第三方主题插件
-$adminThemeOptions = [
-    'default' => '默认',
-    'dark'    => '明澈',
-    'compact' => '紧凑',
-];
+// 顶栏空间紧，用短名（默认 / 明澈 / 紧凑）；设置页下拉用 admin_theme_labels() 的「中文（英文标识）」
+$adminThemeOptions = admin_theme_labels(false);
 if (isset($pluginManager)) {
     try {
         foreach ($pluginManager->getEnabled() as $pn => $pmeta) {
             $pf = APP_PATH . '/plugins/' . $pn . '/Plugin.php';
             if (is_file($pf) && strpos(file_get_contents($pf), 'function adminAssets') !== false) {
-                $adminThemeOptions[$pn] = (string)($pmeta['title'] ?? $pn);
+                $adminThemeOptions[$pn] = admin_theme_label($pn, (string)($pmeta['title'] ?? ''), false);
             }
         }
     } catch (\Throwable $e) {
-        // 扫描失败仅保留内置主题
+ // 扫描失败仅保留内置主题
     }
 }
 if (!isset($adminThemeOptions[$adminTheme])) {
@@ -494,7 +491,7 @@ if (!isset($adminThemeOptions[$adminTheme])) {
         </div>
         <div class="menu">
             <?php
-            // 待处理退款申请计数：有申请时在「支付订单」旁显示红点，提醒管理员处理
+ // 待处理退款申请计数：有申请时在「支付订单」旁显示红点，提醒管理员处理
             $payRefundBadge = 0;
             try {
                 $__payDb  = \qbcms\Core\Database::getInstance();
@@ -504,7 +501,7 @@ if (!isset($adminThemeOptions[$adminTheme])) {
                 $payRefundBadge = 0;
             }
 
-            // 待处理业务计数：仅当当前管理员能看到「业务工作台」时统计，避免无权限也查库
+ // 待处理业务计数：仅当当前管理员能看到「业务工作台」时统计，避免无权限也查库
             $hasBusinessMenu    = false;
             $pendingBusinessBadge = 0;
             $myBusinessBadge      = 0;
@@ -528,7 +525,7 @@ if (!isset($adminThemeOptions[$adminTheme])) {
                     $__bizDb  = \qbcms\Core\Database::getInstance();
                     $__bizRow = $__bizDb->fetch('SELECT COUNT(*) AS c FROM ' . $__bizDb->table('business') . ' WHERE status = 0');
                     $pendingBusinessBadge = $__bizRow ? (int)$__bizRow['c'] : 0;
-                    // 指派给当前管理员的未办结业务：登录后侧边栏直接可见自己的待办
+ // 指派给当前管理员的未办结业务：登录后侧边栏直接可见自己的待办
                     $__myId = isset($admin['id']) ? (int)$admin['id'] : 0;
                     if ($__myId > 0) {
                         $__myRow = $__bizDb->fetch(
@@ -543,7 +540,7 @@ if (!isset($adminThemeOptions[$adminTheme])) {
                     $myBusinessBadge = 0;
                 }
             }
-            // 侧边栏位置有限，只放一个数字：优先显示「指派给我的」，没有指派时回退全局待处理
+ // 侧边栏位置有限，只放一个数字：优先显示「指派给我的」，没有指派时回退全局待处理
             $businessBadge     = $myBusinessBadge > 0 ? $myBusinessBadge : $pendingBusinessBadge;
             $businessBadgeMine = $myBusinessBadge > 0;
             ?>
@@ -584,14 +581,14 @@ if (!isset($adminThemeOptions[$adminTheme])) {
             <?php endforeach; ?>
         </div>
         <div class="sidebar-footer">
-            <?php // v1.14.0：版本号直达系统更新页，方便随时检测更新；无 update 权限时保持纯文本 ?>
+            <?php // 版本号直达系统更新页，方便随时检测更新；无 update 权限时保持纯文本 ?>
             <?php if ($hasPerm('update')): ?>
             <a class="version" href="<?php echo admin_url('Update', 'index'); ?>" title="前往系统更新，检查新版本">QBCMS v<?php echo defined('QBCMS_VERSION') ? QBCMS_VERSION : '1.0.0'; ?></a>
             <?php else: ?>
             <span class="version">QBCMS v<?php echo defined('QBCMS_VERSION') ? QBCMS_VERSION : '1.0.0'; ?></span>
             <?php endif; ?>
             <?php
-            // 新版本提示：读取缓存的检测结果（不联网），有更新时在版本号旁显示红色“新”标记
+ // 新版本提示：读取缓存的检测结果（不联网），有更新时在版本号旁显示红色“新”标记
             $hasNewVersion = false;
             $newVersionNo  = '';
             if ($hasPerm('update')) {
@@ -615,7 +612,7 @@ if (!isset($adminThemeOptions[$adminTheme])) {
     <div class="admin-main" id="adminMain">
 
         <?php
-        // P0 安全告警：调试模式或模拟支付误开时，在所有后台页面顶部提示
+ // 安全告警：调试模式或模拟支付误开时，在所有后台页面顶部提示
         $__p0Warns = [];
         if (defined('DEBUG_MODE') && DEBUG_MODE) {
             $__p0Warns[] = 'DEBUG_MODE 已开启，错误详情可能暴露给访客';
@@ -673,7 +670,7 @@ if (!isset($adminThemeOptions[$adminTheme])) {
                     </div>
                 </span>
                 <?php
-                // 顶栏显示名：昵称优先、空回退用户名；老会话没有昵称时回查一次，保证改了昵称立即生效
+ // 顶栏显示名：昵称优先、空回退用户名；老会话没有昵称时回查一次，保证改了昵称立即生效
                 $__meDisplay = admin_display_name($admin, '管理员');
                 if (!empty($admin['id'])) {
                     try {
@@ -682,13 +679,13 @@ if (!isset($adminThemeOptions[$adminTheme])) {
                             $__meDisplay = admin_display_name($__meRow, $__meDisplay);
                         }
                     } catch (\Throwable $e) {
-                        // 查询失败按会话显示名展示
+ // 查询失败按会话显示名展示
                     }
                 }
                 ?>
                 <select id="adminThemeQuick" class="btn-topbar btn-topbar-select" title="切换后台外观主题" onchange="quickSwitchAdminTheme()">
                     <?php foreach ($adminThemeOptions as $tid => $tlabel): ?>
-                    <option value="<?php echo e($tid); ?>" <?php echo $tid === $adminTheme ? 'selected' : ''; ?>><?php echo e($tlabel); ?></option>
+                    <option value="<?php echo e($tid); ?>" title="<?php echo e('admin_theme=' . $tid); ?>" <?php echo $tid === $adminTheme ? 'selected' : ''; ?>><?php echo e($tlabel); ?></option>
                     <?php endforeach; ?>
                 </select>
                 <a class="user-name" href="<?php echo admin_url('AdminProfile', 'index'); ?>" title="<?php echo e('个人信息 · 用户名：' . ($admin['username'] ?? '')); ?>" style="text-decoration:none;"><?php echo e($__meDisplay); ?></a>
@@ -710,10 +707,10 @@ if (!isset($adminThemeOptions[$adminTheme])) {
 // ===== 后台换肤主题 CSS 注入（body 末尾，晚于视图 <style>，同权重胜出）=====
 $themeCssUrl = '';
 if (in_array($adminTheme, ['dark', 'compact'], true)) {
-    // 内置主题：随核心发布的固定路径
+ // 内置主题：随核心发布的固定路径
     $themeCssUrl = 'assets/themes/' . $adminTheme . '.css?v=' . (defined('QBCMS_VERSION') ? QBCMS_VERSION : '1.13.0');
 } elseif ($adminTheme !== 'default' && isset($pluginManager)) {
-    // 第三方主题：插件钩子，按 admin_theme 单选
+ // 第三方主题：插件钩子，按 admin_theme 单选
     $themeAssets = $pluginManager->getAdminAssets($adminTheme);
     foreach ($themeAssets['css'] as $themeAssetUrl) {
         echo '<link rel="stylesheet" href="' . e($themeAssetUrl) . '">' . "\n";
@@ -730,13 +727,13 @@ if ($themeCssUrl !== '') {
 }
 ?>
 <script>
-// 顶栏快速切换后台主题（v1.13.0）
+// 顶栏快速切换后台主题
 function quickSwitchAdminTheme() {
     var sel = document.getElementById('adminThemeQuick');
     if (!sel) return;
     var fd = new FormData();
     fd.append('admin_theme', sel.value);
-    // CSRF 由全局 inject_csrf_js 拦截 XHR 自动加 X-CSRF-Token 头
+ // CSRF 由全局 inject_csrf_js 拦截 XHR 自动加 X-CSRF-Token 头
     var xhr = new XMLHttpRequest();
     xhr.open('POST', '<?php echo admin_url("Settings", "saveAdminTheme"); ?>');
     xhr.onload = function() {
@@ -758,12 +755,12 @@ function quickSwitchAdminTheme() {
 </script>
 
 <script>
-// M1 修复：删除/清空/恢复/彻底删除类链接统一转为 POST 提交（防 CSRF）
+// 删除/清空/恢复/彻底删除类链接统一转为 POST 提交（防 CSRF）
 // 捕获阶段事件委托拦截所有指向 delete/clear/clearAll/restore/destroy 动作的 <a>：
-//   1) e.preventDefault() 阻止原生 GET 导航（服务端各 delete 动作要求 POST）；
-//   2) 接管原生 onclick confirm：以原文案弹窗一次，用户取消则不提交（并恢复 onclick 供下次点击）；
-//   3) 构造表单：action 保留完整 href（含 c/a 路由参数），id 等同时放 POST body，
-//      _token 仅 POST 附加（注意 form.method 读取值恒为小写 'post'，不能与 'POST' 全等比较）。
+// 1) e.preventDefault 阻止原生 GET 导航（服务端各 delete 动作要求 POST）；
+// 2) 接管原生 onclick confirm：以原文案弹窗一次，用户取消则不提交（并恢复 onclick 供下次点击）；
+// 3) 构造表单：action 保留完整 href（含 c/a 路由参数），id 等同时放 POST body，
+// _token 仅 POST 附加（注意 form.method 读取值恒为小写 'post'，不能与 'POST' 全等比较）。
 (function() {
     var POST_ACTIONS = { 'delete': 1, 'clear': 1, 'clearAll': 1, 'restore': 1, 'destroy': 1 };
     document.addEventListener('click', function(e) {
@@ -774,9 +771,9 @@ function quickSwitchAdminTheme() {
         if (!m) return;
         var action = decodeURIComponent(m[1]);
         if (!POST_ACTIONS[action]) return;
-        // 阻止原生导航（GET）
+ // 阻止原生导航（GET）
         e.preventDefault();
-        // 接管原生 onclick confirm：抑制目标阶段重复弹窗，用原文案自行确认
+ // 接管原生 onclick confirm：抑制目标阶段重复弹窗，用原文案自行确认
         var nativeOnclick = el.getAttribute('onclick');
         if (nativeOnclick !== null) {
             var msgMatch = nativeOnclick.match(/confirm\(\s*['"]([^'"]*)['"]\s*\)/);
@@ -784,13 +781,13 @@ function quickSwitchAdminTheme() {
             el.onclick = function() { return true; }; // 覆盖内联 handler，避免目标阶段再次弹窗
             el.removeAttribute('onclick');
             if (!window.confirm(msg)) {
-                // 用户取消：恢复原生 onclick，下次点击仍会有确认
+ // 用户取消：恢复原生 onclick，下次点击仍会有确认
                 el.setAttribute('onclick', nativeOnclick);
                 el.onclick = new Function('event', nativeOnclick);
                 return;
             }
         }
-        // data-method="GET" 的链接保持原生导航（无 body，无需表单）
+ // data-method="GET" 的链接保持原生导航（无 body，无需表单）
         if ((el.getAttribute('data-method') || '').toUpperCase() === 'GET') {
             window.location.href = href;
             return;
@@ -799,7 +796,7 @@ function quickSwitchAdminTheme() {
         form.method = 'POST';
         form.action = href; // 保留完整查询串（c/a/id），保证服务端路由正确
         form.style.display = 'none';
-        // 查询参数转为隐藏域：c/a 已在 action 中无需再传，id 等以 POST body 传递
+ // 查询参数转为隐藏域：c/a 已在 action 中无需再传，id 等以 POST body 传递
         var qs = href.indexOf('?') >= 0 ? href.split('?')[1] : '';
         qs.split('&').forEach(function(pair) {
             if (!pair) return;
@@ -812,7 +809,7 @@ function quickSwitchAdminTheme() {
             inp.value = decodeURIComponent(kv[1] || '');
             form.appendChild(inp);
         });
-        // POST 时附加 CSRF token（点击发生时 QBCMS_CSRF 已注入完成）
+ // POST 时附加 CSRF token（点击发生时 QBCMS_CSRF 已注入完成）
         if (typeof window.QBCMS_CSRF !== 'undefined') {
             var inp = document.createElement('input');
             inp.type = 'hidden';
@@ -831,11 +828,11 @@ function toggleSidebar() {
 function toggleMenuGroup(el) {
     var group = el.parentElement;
     var willExpand = !group.classList.contains('expanded');
-    // 手风琴：收起所有一级菜单
+ // 手风琴：收起所有一级菜单
     document.querySelectorAll('.menu-group.expanded').forEach(function(g) {
         g.classList.remove('expanded');
     });
-    // 若原未展开则展开当前，否则保持收起（即点击已展开的一级会收起它）
+ // 若原未展开则展开当前，否则保持收起（即点击已展开的一级会收起它）
     if (willExpand) {
         group.classList.add('expanded');
     }
@@ -849,7 +846,7 @@ function toggleMenuGroup(el) {
         e.stopPropagation();
         var show = menu.style.display === 'block';
         menu.style.display = show ? 'none' : 'block';
-        // 重新打开时清空上一次的清除结果、恢复按钮，避免残留过期提示被误当成当前状态
+ // 重新打开时清空上一次的清除结果、恢复按钮，避免残留过期提示被误当成当前状态
         if (!show) {
             var msg = document.getElementById('cacheQuickMsg');
             if (msg) msg.textContent = '';
@@ -913,7 +910,7 @@ function clearTplCacheQuick() {
                 try {
                     var res = JSON.parse(xhr.responseText);
                     if (res.success) {
-                        // 清除后立即用接口回传的实时统计刷新状态（当前剩余文件数与体积）
+ // 清除后立即用接口回传的实时统计刷新状态（当前剩余文件数与体积）
                         renderCacheStats(res.stats);
                         msg.textContent = '已清除 ' + res.cleared + ' 个文件'
                             + (res.stats ? '（当前 ' + (parseInt(res.stats.count, 10) || 0) + ' 个文件 / ' + (res.stats.size || '0 B') + '）' : '');
@@ -944,6 +941,74 @@ document.querySelectorAll('.menu-item, .menu-group.single').forEach(function(ite
         }
     });
 });
+
+/* 筛选下拉「选中即生效」：列表页筛选栏里的下拉一改就提交，不用再点「筛选」。
+   1) 覆盖两种写法：<form class="filter-bar"> 与 <div class="filter-bar"><form>；
+   2) 已经有自己的 onchange（如页大小、主题切换）不接管，避免重复提交；
+   3) 个别下拉想手动提交，加 data-manual-submit 即可退出这套规则；
+   4) 文本框仍然靠「筛选」按钮或回车提交，方便一次输入多个条件。 */
+(function () {
+    var selects = document.querySelectorAll('form.filter-bar select, .filter-bar form select');
+    selects.forEach(function (sel) {
+        if (sel.hasAttribute('onchange') || sel.hasAttribute('data-manual-submit')) return;
+        if (sel.disabled || sel.multiple || !sel.form) return;
+        sel.addEventListener('change', function () {
+            if (this.form) { this.form.submit(); }
+        });
+    });
+})();
+
+/* 表格批量选择：全后台一套实现，列表页不再各写一遍。
+   约定（各页现有结构已符合）：批量栏 .batch-bar，计数在 .batch-count 里的 <strong>，
+   行复选框 .row-check / .row-checkbox，批量表单里隐藏域 name="ids"。
+   行为：勾一行即出批量栏、计数、把选中 id 写进本栏所有 name="ids" 隐藏域；
+   表头全选框（#checkAll / #cmCheckAll / #selectAll / #selectAllHeader）双向同步。
+   各页自己的 confirmBatch()、导出、栏目选择器等按下提交的交互不受影响。 */
+(function () {
+    var bar = document.querySelector('.batch-bar');
+    if (!bar) return;
+    var rows = document.querySelectorAll('.row-check, .row-checkbox');
+    if (!rows.length) return;
+    var heads = document.querySelectorAll('#checkAll, #cmCheckAll, #selectAll, #selectAllHeader');
+    var counter = bar.querySelector('.batch-count strong');
+
+    function selected() {
+        var ids = [];
+        Array.prototype.forEach.call(rows, function (cb) {
+            if (cb.checked) ids.push(cb.value);
+        });
+        return ids;
+    }
+
+    function refresh() {
+        var ids = selected();
+        var value = ids.join(',');
+        Array.prototype.forEach.call(bar.querySelectorAll('input[type="hidden"][name="ids"]'), function (inp) {
+            inp.value = value;
+        });
+        if (counter) counter.textContent = ids.length;
+        bar.style.display = ids.length ? 'flex' : 'none';
+        Array.prototype.forEach.call(heads, function (h) {
+            h.checked = ids.length > 0 && ids.length === rows.length;
+            h.indeterminate = ids.length > 0 && ids.length < rows.length;
+        });
+    }
+
+    document.addEventListener('change', function (e) {
+        var t = e.target;
+        if (!t || t.type !== 'checkbox') return;
+        if (Array.prototype.indexOf.call(heads, t) >= 0) {
+            Array.prototype.forEach.call(rows, function (cb) { cb.checked = t.checked; });
+            refresh();
+            return;
+        }
+        if (t.classList && (t.classList.contains('row-check') || t.classList.contains('row-checkbox'))) {
+            refresh();
+        }
+    }, true);
+
+    refresh();
+})();
 </script>
 </body>
 </html>

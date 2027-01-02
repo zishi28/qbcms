@@ -4,9 +4,9 @@
  * 上传/文件处理辅助函数
  *
  * 提供全局统一的上传类型池与允许类型读取：
- * - upload_type_pool()       预置安全类型池（管理员只能勾选，不能自定义输入）
- * - upload_allowed_types()   读取站点配置的允许类型（分类 => 扩展名数组），已与安全池求交集
- * - upload_allowed_exts()    展平为一维扩展名数组
+ * - upload_type_pool 预置安全类型池（管理员只能勾选，不能自定义输入）
+ * - upload_allowed_types 读取站点配置的允许类型（分类 => 扩展名数组），已与安全池求交集
+ * - upload_allowed_exts 展平为一维扩展名数组
  */
 
 /**
@@ -37,7 +37,7 @@ function upload_type_pool() {
 function upload_allowed_types() {
     $pool = upload_type_pool();
 
-    // 如果 site_config() 尚不可用（如独立安装脚本/外部脚本），尝试自动加载配置与助手
+ // 如果 site_config 尚不可用（如独立安装脚本/外部脚本），尝试自动加载配置与助手
     if (!function_exists('site_config')) {
         $candidateRoots = [
             realpath(__DIR__ . '/../../..') . '/',
@@ -57,7 +57,7 @@ function upload_allowed_types() {
         try {
             $raw = site_config('upload_allowed_types', '');
         } catch (\Throwable $e) {
-            // 数据库未就绪或类加载失败时静默降级
+ // 数据库未就绪或类加载失败时静默降级
             $raw = '';
         }
     }
@@ -74,14 +74,14 @@ function upload_allowed_types() {
                     $result[$category] = $selected;
                 }
             }
-            // 至少保留图片类，避免全关导致系统不可用（编辑器图片上传兜底）
+ // 至少保留图片类，避免全关导致系统不可用（编辑器图片上传兜底）
             if (!isset($result['image'])) {
                 $result['image'] = $pool['image'];
             }
             return $result;
         }
     }
-    // 默认：仅允许图片
+ // 默认：仅允许图片
     return ['image' => $pool['image']];
 }
 

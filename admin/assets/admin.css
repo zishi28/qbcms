@@ -1,9 +1,9 @@
-/* ===== QBCMS 后台设计令牌（v1.13.0）=====
+/* ===== QBCMS 后台设计令牌=====
  * 主题插件只需覆盖 :root 变量即可换肤；默认值 = 原硬编码值，保证默认主题视觉一致。
  * 颜色大小写不敏感：原主色为大写 #4A6CF7，令牌统一使用小写值。
  */
 :root {
-    /* 品牌与文字 */
+ /* 品牌与文字 */
     --admin-primary: #4a6cf7;
     --admin-primary-hover: #3a5ef0;
     --admin-primary-light: #f5f8ff;
@@ -13,14 +13,14 @@
     --admin-text-muted: #94a3b8;
     --admin-heading: #334155;
 
-    /* 表面与边框 */
+ /* 表面与边框 */
     --admin-bg: #f5f6fa;
     --admin-surface: #ffffff;
     --admin-surface-alt: #f9fafb;
     --admin-border: #e2e8f0;
     --admin-border-light: #cbd5e1;
 
-    /* 语义色 */
+ /* 语义色 */
     --admin-danger: #dc2626;
     --admin-danger-hover: #ef4444;
     --admin-success: #16a34a;
@@ -30,14 +30,29 @@
     --admin-success-bg: #f0fff0;
     --admin-info-bg: #e6f7ff;
 
-    /* 圆角 */
+ /* 提示条（.alert-warning / .alert-info）专用：warning=需要留意，tip=中性说明
+    主题只覆盖这三个/九个值即可换色，不必改 .alert-* 规则本身 */
+    --admin-warning: #ad6800;
+    --admin-warning-bg: #fff7e6;
+    --admin-warning-border: #ffd591;
+    --admin-tip: #1a5fb4;
+    --admin-tip-bg: #f0f7ff;
+    --admin-tip-border: #cfe3ff;
+
+ /* 圆角 */
     --admin-radius-sm: 3px;
     --admin-radius: 4px;
     --admin-radius-md: 6px;
     --admin-radius-lg: 8px;
     --admin-radius-xl: 10px;
 
-    /* 字体与布局 */
+ /* 容器层次：面板描边 / 面板头底色 / 阴影（主题可覆盖，见 themes/*.css） */
+    --admin-panel-border: var(--admin-border);
+    --admin-panel-header-bg: #f7f9fc;
+    --admin-shadow-sm: 0 1px 2px rgba(15, 23, 42, .06);
+    --admin-shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 6px 16px rgba(15, 23, 42, .07);
+
+ /* 字体与布局 */
     --admin-font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
     --admin-font-size: 14px;
     --admin-line-height: 1.6;
@@ -183,7 +198,7 @@ a:hover { color: var(--admin-primary-hover); text-decoration: underline; }
     flex: 1;
     padding: 8px 0;
     overflow-y: auto;
-    /* 侧栏内滚动条收细并与深色底融合：Firefox */
+ /* 侧栏内滚动条收细并与深色底融合：Firefox */
     scrollbar-width: thin;
     scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
 }
@@ -213,7 +228,7 @@ a:hover { color: var(--admin-primary-hover); text-decoration: underline; }
     color: var(--admin-text-muted);
     letter-spacing: 0.5px;
 }
-/* v1.14.0：版本号链接到系统更新页，保持原字号/颜色，悬停才提亮并加下划线 */
+/* 版本号链接到系统更新页，保持原字号/颜色，悬停才提亮并加下划线 */
 .admin-sidebar .sidebar-footer a.version {
     text-decoration: none;
     cursor: pointer;
@@ -455,7 +470,7 @@ a:hover { color: var(--admin-primary-hover); text-decoration: underline; }
 /* 顶栏外观主题下拉：与其他 .btn-topbar 完全统一尺寸与外观。
  * 原生 select 自带白底/箭头/内边距，且主题 CSS 的 input,select 兜底（body 末尾注入）
  * 会把它刷成白卡色 —— 这里用更高权重的选择器 + appearance:none 抹平差异。
- * 白色半透明描边在默认蓝色顶栏与「明澈」墨色顶栏上都可读。 */
+ * 白色半透明描边在默认蓝色顶栏与「明澈」墨绿顶栏上都可读。 */
 .admin-topbar .user-info select.btn-topbar-select {
     -webkit-appearance: none;
     -moz-appearance: none;
@@ -514,23 +529,24 @@ a:hover { color: var(--admin-primary-hover); text-decoration: underline; }
 
 /* 面板 */
 .panel {
-    background: #fff;
+    background: var(--admin-surface);
+    border: 1px solid var(--admin-panel-border);
     border-radius: 8px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    box-shadow: var(--admin-shadow);
     margin-bottom: 20px;
 }
 .panel-header {
     padding: 12px 20px;
-    border-bottom: 1px solid #f0f0f0;
+    border-bottom: 1px solid var(--admin-panel-border);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: var(--admin-surface-alt);
+    background: var(--admin-panel-header-bg);
 }
 .panel-header h3 {
     font-size: 15px;
     font-weight: 500;
-    color: #333;
+    color: var(--admin-heading);
 }
 .panel-body {
     padding: 20px;
@@ -597,8 +613,8 @@ a:hover { color: var(--admin-primary-hover); text-decoration: underline; }
 }
 .btn:hover { background: var(--admin-primary-hover); text-decoration: none !important; opacity: 0.9; }
 /* 主按钮（.btn-primary，蓝底白字）在悬停/聚焦时固定白字：
-   全局 a:hover 的链接色（var(--admin-primary-hover)，非 !important）会在悬停时盖过按钮自身白字，
-   与按钮悬停底色接近甚至相同，导致文字几乎看不见——内容模型列表右上角「+ 新增…」链接按钮即此情况。 */
+ 全局 a:hover 的链接色（var(--admin-primary-hover)，非 !important）会在悬停时盖过按钮自身白字，
+ 与按钮悬停底色接近甚至相同，导致文字几乎看不见——内容模型列表右上角「+ 新增…」链接按钮即此情况。 */
 .btn-primary:hover,
 .btn-primary:focus {
     color: var(--admin-on-primary) !important;
@@ -780,17 +796,17 @@ a:hover { color: var(--admin-primary-hover); text-decoration: underline; }
     align-items: center;
     gap: 8px;
     padding: 10px 12px;
-    background: #f7f9fc;
-    border-bottom: 1px solid #e8e8e8;
+    background: var(--admin-surface-alt);
+    border-bottom: 1px solid var(--admin-border);
     flex-wrap: wrap;
 }
 .batch-bar .batch-count {
     font-size: 13px;
-    color: #666;
+    color: var(--admin-text-secondary);
     margin-right: 8px;
 }
 .batch-form { display: inline; }
-/* 批量按钮（各列表页共用，不再逐页复制） */
+/* 批量按钮（各列表页共用，不逐页复制） */
 .btn-batch {
     display: inline-flex;
     align-items: center;
@@ -993,10 +1009,10 @@ a:hover { color: var(--admin-primary-hover); text-decoration: underline; }
 
 /* ===== 移动端适配（<= 768px） ===== */
 @media (max-width: 768px) {
-    /* 显示 toggle 按钮 */
+ /* 显示 toggle 按钮 */
     .sidebar-toggle { display: inline-flex; align-items: center; justify-content: center; }
 
-    /* 顶栏左侧布局调整 */
+ /* 顶栏左侧布局调整 */
     .admin-topbar {
         padding: 0 12px;
     }
@@ -1010,7 +1026,7 @@ a:hover { color: var(--admin-primary-hover); text-decoration: underline; }
     .admin-topbar .user-info span { display: none; } /* 隐藏欢迎文本 */
     .admin-topbar .user-info { gap: 10px; }
 
-    /* 侧边栏：移动端宽度缩小，默认隐藏到屏幕左侧 */
+ /* 侧边栏：移动端宽度缩小，默认隐藏到屏幕左侧 */
     .admin-sidebar {
         width: 220px;
         transform: translateX(-100%);
@@ -1025,17 +1041,17 @@ a:hover { color: var(--admin-primary-hover); text-decoration: underline; }
     .menu-group.single { padding: 12px 14px; font-size: 14px; }
     .menu-item { padding: 9px 14px 9px 36px; font-size: 13px; }
 
-    /* 主内容区：占满全宽 */
+ /* 主内容区：占满全宽 */
     .admin-main {
         margin-left: 0;
     }
 
-    /* 内容区减少内边距 */
+ /* 内容区减少内边距 */
     .admin-content {
         padding: 12px;
     }
 
-    /* ===== 侧边栏展开状态 ===== */
+ /* ===== 侧边栏展开状态 ===== */
     .sidebar-open .admin-sidebar {
         transform: translateX(0);
     }
@@ -1044,7 +1060,7 @@ a:hover { color: var(--admin-primary-hover); text-decoration: underline; }
         opacity: 1;
     }
 
-    /* 表格横向滚动 */
+ /* 表格横向滚动 */
     .data-table {
         display: block;
         overflow-x: auto;
@@ -1052,32 +1068,32 @@ a:hover { color: var(--admin-primary-hover); text-decoration: underline; }
     }
     .data-table table { min-width: 600px; }
 
-    /* 移动端追加：页面标题区堆叠 */
+ /* 移动端追加：页面标题区堆叠 */
     .page-header { flex-direction: column; align-items: flex-start; gap: 8px; }
     .page-header-right { width: 100%; justify-content: flex-start; gap: 6px; flex-wrap: wrap; }
     .filter-bar { flex-direction: column; align-items: flex-start; gap: 8px; }
     .filter-bar form { width: 100%; }
-    /* 表单输入占满宽度 */
+ /* 表单输入占满宽度 */
     .form-group input,
     .form-group select,
     .form-group textarea { max-width: 100%; width: 100%; }
-    /* 按钮触控优化 */
+ /* 按钮触控优化 */
     .btn { padding: 10px 16px; font-size: 15px; }
     .btn-sm { padding: 6px 12px; font-size: 13px; }
-    /* 统计卡片单列 */
+ /* 统计卡片单列 */
     .stat-grid { grid-template-columns: 1fr; }
-    /* 搜索框与下拉占满 */
+ /* 搜索框与下拉占满 */
     .search-input,
     .form-select-inline { max-width: 100%; width: 100%; }
-    /* 批量栏堆叠 */
+ /* 批量栏堆叠 */
     .batch-bar { flex-direction: column; align-items: flex-start; gap: 6px; }
-    /* 分页换行 */
+ /* 分页换行 */
     .pagination { flex-wrap: wrap; gap: 6px; }
     .page-link { padding: 8px 10px; font-size: 13px; }
     .page-info { margin-left: 0; width: 100%; text-align: center; margin-top: 8px; }
-    /* 操作列不换行 */
+ /* 操作列不换行 */
     .td-actions { white-space: nowrap; }
-    /* 面板头部堆叠 */
+ /* 面板头部堆叠 */
     .panel-header { flex-direction: column; align-items: flex-start; gap: 6px; }
 }
 
@@ -1210,8 +1226,8 @@ a:hover { color: var(--admin-primary-hover); text-decoration: underline; }
 }
 
 /* 独立使用的主按钮：部分页面直接写 class="btn-primary"（未叠加 .btn），这里补齐基础样式。
-   v1.13.0 尺寸统一：与 .btn 完全一致（8px 20px / var(--admin-radius)），
-   消除历史上 9px22px/6px 与 8px20px/4px 两套尺寸并存导致的按钮外观不一致。 */
+ 尺寸统一：与 .btn 完全一致（8px 20px / var(--admin-radius)），
+ 消除历史上 9px22px/6px 与 8px20px/4px 两套尺寸并存导致的按钮外观不一致。 */
 .btn-primary {
     display: inline-block;
     padding: 8px 20px;
@@ -1301,7 +1317,7 @@ a:hover { color: var(--admin-primary-hover); text-decoration: underline; }
 .badge-info { background: var(--admin-info-bg); color: #1890ff; border: 1px solid #91d5ff; }
 
 /* 按钮文字一律单行：后台按钮文字短，折行只发生在被 flex 挤压或容器过窄时，
-   统一 nowrap 兜底，避免「上传文件」这类两字以上按钮竖排成两行（2026-12-09）。 */
+ 统一 nowrap 兜底，避免「上传文件」这类两字以上按钮竖排成两行（2026-12-09）。 */
 .btn,
 .btn-primary,
 .btn-secondary,
@@ -1322,7 +1338,7 @@ a:hover { color: var(--admin-primary-hover); text-decoration: underline; }
     white-space: nowrap;
 }
 
-/* ===== 表格内联表单控件（v1.13.0：统一无 class 的 input/select）=====
+/* ===== 表格内联表单控件（统一无 class 的 input/select）=====
  * 覆盖列表页 inline 编辑框（权限点、支付、业务等），使其与 .form-group 控件一致。
  * 仅命中 text/number/search/email/url/password/select，排除 checkbox/hidden。
  */
@@ -1355,7 +1371,7 @@ a:hover { color: var(--admin-primary-hover); text-decoration: underline; }
     box-shadow: 0 0 0 2px var(--admin-primary-light);
 }
 
-/* ===== 栏目树统一呈现（v1.13.0）=====
+/* ===== 栏目树统一呈现=====
  * 栏目管理列表、会员角色投稿权限弹窗共用同一套节点结构；
  * 各处栏目 <select> 的 option 文本由 Helper/Category.php 统一生成，
  * 视觉口径：顶级文件夹图标 + 「顶级」徽标，子级按层级缩进 + └─ 引导线。
@@ -1383,13 +1399,13 @@ a:hover { color: var(--admin-primary-hover); text-decoration: underline; }
 .cat-row.is-disabled .cat-tree-node .badge { opacity: .55; }
 .cat-row.is-disabled .cat-tree-node .cat-name { color: inherit; font-weight: 400; }
 /* 栏目树下拉：只统一字体族，保证 option 内全角缩进与 └─ 引导线对齐；
-   边框/圆角/内边距沿用各页原有表单控件风格，不破坏表单统一性。 */
+ 边框/圆角/内边距沿用各页原有表单控件风格，不破坏表单统一性。 */
 .cat-tree-select { font-family: var(--admin-font-family); }
 
-/* ===== 投稿栏目授权 · 选中结果分组展示（v1.13.0）=====
+/* ===== 投稿栏目授权 · 选中结果分组展示=====
  * 只呈现「选中后的结果」：按顶级父栏目分组、横向网格排列，
  * 复用 .cat-tree-icon / .cat-tree-elbow / .badge-top 层次符号，令牌化以跟随换肤。
- * 由 Helper/Category.php 的 category_selected_groups_html() 生成结构。 */
+ * 由 Helper/Category.php 的 category_selected_groups_html 生成结构。 */
 .cat-result-grid {
     display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
     gap: 12px; align-items: start;
@@ -1455,3 +1471,62 @@ a:hover { color: var(--admin-primary-hover); text-decoration: underline; }
 .access-policy select { width: 100%; max-width: 360px; }
 .access-nocat-tip { margin-top: 10px; padding: 8px 12px; border: 1px solid var(--admin-border-light); background: var(--admin-danger-bg); border-radius: var(--admin-radius); font-size: 12px; color: var(--admin-danger); line-height: 1.6; }
 .access-post { display: flex; align-items: center; gap: 6px; margin-top: 12px; font-size: 13px; color: var(--admin-text); cursor: pointer; font-weight: 400; }
+
+/* ===== 列表页公共片段（由 app/Core/Helper/AdminUi.php 输出） ===== */
+/* 「每页 N 条」：.page-size 用于筛选栏内嵌，.page-size-row 用于独立右对齐一行 */
+.page-size { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--admin-text-secondary); }
+.page-size label { font-size: 13px; color: inherit; }
+.page-size-row { justify-content: flex-end; margin-bottom: 12px; }
+
+/* 表格空数据行 */
+.empty-cell { text-align: center; padding: 40px 16px; color: var(--admin-text-muted); font-size: 13px; }
+.empty-action { margin-top: 12px; }
+
+/* ===== 表单底部操作区：保存/提交类按钮统一居中 =====
+   原先后台各页有左对齐、136px 缩进、居中三套写法，这里收成一套；
+   各视图内联的 .form-actions 定义已删除，避免再各写一遍。 */
+.form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 24px;
+    padding: 4px 0 8px;
+}
+.form-actions > form { margin: 0; }
+
+/* 提示条补充变体：与 .alert-success / .alert-error 同一套尺寸，只换配色
+   配色走令牌（--admin-warning-* / --admin-tip-*），三套主题自动跟随，不必逐主题复制 */
+.alert-warning { background: var(--admin-warning-bg); border: 1px solid var(--admin-warning-border); color: var(--admin-warning); }
+.alert-info    { background: var(--admin-tip-bg);     border: 1px solid var(--admin-tip-border);     color: var(--admin-tip); }
+
+/* ===== 工具类（纯结构，不含业务）=====
+   后台视图过去把对齐/宽度/小字灰提示写在内联 style 上，一套写死的是默认主题的色值，
+   明澈(dark)、紧凑(compact) 的 :root 变量覆盖对它们不生效，同一页在两套主题下会不一致。
+   这里收成类名：视图只写 class，配色统一走令牌，主题自动跟随。
+   命中范围：text-align / width / flex / 字号+色 / margin，均与既有组件不冲突。 */
+.u-center   { text-align: center; }
+.u-right    { text-align: right; }
+.u-muted    { color: var(--admin-text-muted); }
+.u-secondary{ color: var(--admin-text-secondary); }
+.u-hint     { font-size: 12px; color: var(--admin-text-muted); }   /* 小号灰字提示 */
+.u-sub      { font-size: 13px; color: var(--admin-text-secondary); } /* 次级说明 */
+.u-grow     { flex: 1; }
+.u-m0       { margin: 0; }
+.u-mb-20    { margin-bottom: 20px; }
+.w-80       { width: 80px; }
+.w-100      { width: 100px; }
+.w-120      { width: 120px; }
+.w-150      { width: 150px; }
+/* 宽度档位（表格列宽最常用，按 10px 一档，只列实际用到的） */
+.w-50  { width: 50px; }   .w-60  { width: 60px; }   .w-70  { width: 70px; }
+.w-90  { width: 90px; }   .w-110 { width: 110px; }  .w-130 { width: 130px; }
+.w-140 { width: 140px; }  .w-160 { width: 160px; }  .w-180 { width: 180px; }
+.w-200 { width: 200px; }
+/* 其他纯结构 */
+.u-p0   { padding: 0; }
+.u-fs-12{ font-size: 12px; }
+.u-mb-16{ margin-bottom: 16px; }
+.u-mb-6 { margin-bottom: 6px; }
+.u-fs-13{ font-size: 13px; }

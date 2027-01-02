@@ -1,27 +1,27 @@
 <?php
 /**
- * QBCMS 升级迁移脚本：1.12.0 · 文章别名（slug）数据层
+ * QBCMS 升级迁移脚本：文章别名（slug）数据层
  *
  * 作用（A 批，无行为变化）：
- *   1. 为 articles 幂等补 alias 列（SQLite TEXT / MySQL VARCHAR(80)，均可空），并建立唯一索引；
- *   2. 新建内核历史表 article_alias_history（旧 slug 永久保留供 301 解析，alias 全站唯一）。
- *   本脚本只改表结构，不改任何 URL / 路由 / 出链逻辑，不等价于开启功能。
- *   功能开关 article_alias_enabled 缺省按关闭运行，旧站无需补设置行。
+ * 1. 为 articles 幂等补 alias 列（SQLite TEXT / MySQL VARCHAR(80)，均可空），并建立唯一索引；
+ * 2. 新建内核历史表 article_alias_history（旧 slug 永久保留供 301 解析，alias 全站唯一）。
+ * 本脚本只改表结构，不改任何 URL / 路由 / 出链逻辑，不等价于开启功能。
+ * 功能开关 article_alias_enabled 缺省按关闭运行，已有站点无需补设置行。
  *
  * 重要说明：
- *   1. install/ 属受保护前缀，只随「全量包」分发，升级包不会携带本脚本。
- *      无法运行脚本的站点可手工执行等价 SQL（各语句先判断不存在再执行，此处省略判断）：
- *       SQLite:  ALTER TABLE {PREFIX}articles ADD COLUMN alias TEXT NULL;
- *                CREATE UNIQUE INDEX {PREFIX}articles_alias_idx ON {PREFIX}articles(alias);
- *       MySQL:   ALTER TABLE `{PREFIX}articles` ADD COLUMN `alias` VARCHAR(80) NULL DEFAULT NULL;
- *                CREATE UNIQUE INDEX `{PREFIX}articles_alias_idx` ON `{PREFIX}articles`(`alias`);
- *       + 建 article_alias_history 表及唯一索引（结构见下方 $historyDdl）。
- *   2. 必须在站点根目录（web/）执行：
- *        php install/upgrade/1.12.0_article_alias.php
- *        php install/upgrade/1.12.0_article_alias.php --dry-run
- *   3. 幂等：列 / 索引 / 表已存在时跳过，重复执行不报错、不破坏数据。
- *      多个 NULL 别名在 SQLite / MySQL 均可共存，唯一索引只约束非 NULL 值。
- *   4. 输出 JSON 报告。
+ * 1. install/ 属受保护前缀，只随「全量包」分发，升级包不会携带本脚本。
+ * 无法运行脚本的站点可手工执行等价 SQL（各语句先判断不存在再执行，此处省略判断）：
+ * SQLite: ALTER TABLE {PREFIX}articles ADD COLUMN alias TEXT NULL;
+ * CREATE UNIQUE INDEX {PREFIX}articles_alias_idx ON {PREFIX}articles(alias);
+ * MySQL: ALTER TABLE `{PREFIX}articles` ADD COLUMN `alias` VARCHAR(80) NULL DEFAULT NULL;
+ * CREATE UNIQUE INDEX `{PREFIX}articles_alias_idx` ON `{PREFIX}articles`(`alias`);
+ * + 建 article_alias_history 表及唯一索引（结构见下方 $historyDdl）。
+ * 2. 必须在站点根目录（web/）执行：
+ * php install/upgrade/1.12.0_article_alias.php
+ * php install/upgrade/1.12.0_article_alias.php --dry-run
+ * 3. 幂等：列 / 索引 / 表已存在时跳过，重复执行不报错、不破坏数据。
+ * 多个 NULL 别名在 SQLite / MySQL 均可共存，唯一索引只约束非 NULL 值。
+ * 4. 输出 JSON 报告。
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -58,7 +58,7 @@ try {
     $ddl  = new \qbcms\Core\Db\DDL($db);
     $pdo  = $db->getPdo();
 
-    // ---- 1. articles.alias 列 + 唯一索引 ----
+ // ---- 1. articles.alias 列 + 唯一索引 ----
     if (!$ddl->hasTable('articles')) {
         $report['ok']    = false;
         $report['error'] = '未找到 articles 表，无法升级。';
@@ -66,7 +66,7 @@ try {
         exit(1);
     }
 
-    // DDL::addColumn 用 sql 逃生口精确控制：SQLite TEXT / MySQL VARCHAR(80)，均可空
+ // DDL::addColumn 用 sql 逃生口精确控制：SQLite TEXT / MySQL VARCHAR(80)，均可空
     $aliasDef = [
         'sql' => DB_TYPE === 'sqlite' ? 'TEXT NULL' : 'VARCHAR(80) NULL DEFAULT NULL',
     ];
@@ -90,7 +90,7 @@ try {
         $report['actions'][] = $dryRun ? 'would create articles.alias 唯一索引' : 'created articles.alias 唯一索引';
     }
 
-    // ---- 2. article_alias_history 历史表 ----
+ // ---- 2. article_alias_history 历史表 ----
     $historyTable = 'article_alias_history';
     if ($ddl->hasTable($historyTable)) {
         $report['actions'][] = 'article_alias_history 表已存在，跳过';

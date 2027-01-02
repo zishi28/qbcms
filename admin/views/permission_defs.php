@@ -2,9 +2,9 @@
 /**
  * 权限点管理视图
  *
- * @var array  $rows  权限点
+ * @var array $rows 权限点
  * @var string $scope admin / member
- * @var int    $saved
+ * @var int $saved
  * @var string $error
  */
 ?>
@@ -55,7 +55,7 @@
                     <input type="number" name="sort_order" value="0">
                 </div>
             </div>
-            <div class="form-actions" style="text-align:left;">
+            <div class="form-actions">
                 <button type="submit" class="btn-primary">新增权限点</button>
             </div>
         </form>
@@ -73,9 +73,9 @@
                     <tr>
                         <th style="width:220px;">权限键</th>
                         <th style="width:220px;">显示名称</th>
-                        <th style="width:140px;">分组</th>
-                        <th style="width:90px;">排序</th>
-                        <th style="width:90px;">状态</th>
+                        <th class="w-140">分组</th>
+                        <th class="w-90">排序</th>
+                        <th class="w-90">状态</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -98,7 +98,7 @@
                     <?php endforeach; ?>
                 </tbody>
             </table>
-            <div class="form-actions" style="text-align:left;padding-top:12px;">
+            <div class="form-actions">
                 <button type="submit" class="btn-primary">保存全部</button>
             </div>
         </form>

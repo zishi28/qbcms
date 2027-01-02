@@ -3,10 +3,10 @@
  * 专题表单视图（创建/编辑共用）
  *
  * 接收变量：
- * @var string $action    create 或 edit
- * @var array  $topic     编辑时为专题数据，创建时为空数组
- * @var array  $templates 可用模板列表
- * @var array  $admin     管理员信息
+ * @var string $action create 或 edit
+ * @var array $topic 编辑时为专题数据，创建时为空数组
+ * @var array $templates 可用模板列表
+ * @var array $admin 管理员信息
  */
 
 if (!function_exists('topic_val')) {
@@ -182,7 +182,7 @@ $formAction = ($action === 'edit')
 .settings-form .checkbox-group label { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; cursor: pointer; }
 .settings-form .checkbox-group input[type="checkbox"] { width: 16px; height: 16px; }
 
-.form-actions { text-align: center; padding: 20px 0; }
+
 .form-actions .btn { margin: 0 6px; }
 
 /* 封面图区域样式 */

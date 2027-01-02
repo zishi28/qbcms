@@ -3,13 +3,13 @@
  * 投稿审核列表视图
  *
  * 接收变量：
- * @var array $list       投稿列表
- * @var int   $total      总数
- * @var int   $totalPages 总页数
- * @var int   $page       当前页
- * @var int   $pageSize   每页条数
- * @var int   $status     状态筛选：-1全部 0待审核 1已发布
- * @var array $admin      管理员信息
+ * @var array $list 投稿列表
+ * @var int $total 总数
+ * @var int $totalPages 总页数
+ * @var int $page 当前页
+ * @var int $pageSize 每页条数
+ * @var int $status 状态筛选：-1全部 0待审核 1已发布
+ * @var array $admin 管理员信息
  */
 
 $approved   = (int)input('approved', 0, 'get');
@@ -60,7 +60,7 @@ if (!function_exists('contrib_page_url')) {
         <div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--admin-border-light);">
             <span style="color:<?php echo !empty($h['ok']) ? 'var(--admin-primary)' : 'var(--admin-danger)'; ?>;font-weight:700;"><?php echo !empty($h['ok']) ? '✓' : '✗'; ?></span>
             <strong style="color:var(--admin-text);"><?php echo e($h['label']); ?></strong>
-            <span style="color:var(--admin-text-muted);"><?php echo e($h['tip']); ?></span>
+            <span class="u-muted"><?php echo e($h['tip']); ?></span>
             <?php if (empty($h['ok'])): ?>
             <a href="<?php echo e($h['url']); ?>" style="margin-left:auto;color:var(--admin-primary);text-decoration:underline;white-space:nowrap;"><?php echo e($h['link']); ?> &raquo;</a>
             <?php endif; ?>
@@ -90,46 +90,42 @@ if (!function_exists('contrib_page_url')) {
 </div>
 
 <div class="panel">
-    <div class="panel-body" style="padding: 0;">
+    <div class="panel-body u-p0">
         <table class="data-table">
             <thead>
                 <tr>
-                    <th style="width: 50px;">ID</th>
+                    <th class="w-50">ID</th>
                     <th>标题</th>
-                    <th style="width: 100px;">栏目</th>
-                    <th style="width: 120px;">投稿人</th>
-                    <th style="width: 120px;">时间</th>
-                    <th style="width: 80px;">状态</th>
-                    <th style="width: 160px;">操作</th>
+                    <th class="w-100">栏目</th>
+                    <th class="w-120">投稿人</th>
+                    <th class="w-120">时间</th>
+                    <th class="w-80">状态</th>
+                    <th class="w-160">操作</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($list)): ?>
-                <tr>
-                    <td colspan="7" style="text-align: center; padding: 40px; color: var(--admin-text-muted);">
-                        暂无投稿
-                    </td>
-                </tr>
+                <?php echo admin_empty_row(7, '暂无投稿'); ?>
                 <?php else: ?>
                     <?php foreach ($list as $row): ?>
                     <tr>
-                        <td style="text-align: center;"><?php echo (int)$row['id']; ?></td>
+                        <td class="u-center"><?php echo (int)$row['id']; ?></td>
                         <td>
                             <a href="<?php echo article_url($row['id']); ?>" target="_blank" title="<?php echo e($row['title']); ?>">
                                 <?php echo e(mb_substr($row['title'], 0, 35)); ?><?php echo mb_strlen($row['title']) > 35 ? '...' : ''; ?>
                             </a>
                         </td>
-                        <td style="font-size: 12px;"><?php echo e($row['category_name'] ?: '-'); ?></td>
+                        <td class="u-fs-12"><?php echo e($row['category_name'] ?: '-'); ?></td>
                         <td>
                             <?php if (!empty($row['member_username'])): ?>
                             <a href="<?php echo admin_url('Member', 'edit', ['id' => $row['member_id']]); ?>" title="编辑该会员">
                                 <?php echo e($row['member_display_name'] ?: $row['member_username']); ?>
                             </a>
                             <?php else: ?>
-                            <span style="color: var(--admin-text-muted);">会员已删除</span>
+                            <span class="u-muted">会员已删除</span>
                             <?php endif; ?>
                         </td>
-                        <td style="font-size: 12px; color: var(--admin-text-muted);">
+                        <td class="u-fs-12 u-muted">
                             <?php echo !empty($row['create_time']) ? date('Y-m-d H:i', $row['create_time']) : '-'; ?>
                         </td>
                         <td>
@@ -164,29 +160,8 @@ if (!function_exists('contrib_page_url')) {
     </div>
 </div>
 
-<?php if ($totalPages > 1): ?>
-<div class="pagination">
-    <?php if ($page > 1): ?>
-    <a href="<?php echo contrib_page_url(1, $status, $pageSize); ?>" class="page-link">首页</a>
-    <a href="<?php echo contrib_page_url($page - 1, $status, $pageSize); ?>" class="page-link">上一页</a>
-    <?php endif; ?>
 
-    <?php
-    $start = max(1, $page - 3);
-    $end = min($totalPages, $page + 3);
-    for ($i = $start; $i <= $end; $i++):
-    ?>
-    <a href="<?php echo contrib_page_url($i, $status, $pageSize); ?>"
-       class="page-link <?php echo $i === $page ? 'active' : ''; ?>"><?php echo $i; ?></a>
-    <?php endfor; ?>
-
-    <?php if ($page < $totalPages): ?>
-    <a href="<?php echo contrib_page_url($page + 1, $status, $pageSize); ?>" class="page-link">下一页</a>
-    <a href="<?php echo contrib_page_url($totalPages, $status, $pageSize); ?>" class="page-link">末页</a>
-    <?php endif; ?>
-    <span class="page-info">第 <?php echo $page; ?> / <?php echo $totalPages; ?> 页</span>
-</div>
-<?php endif; ?>
+<?php echo admin_pagination($page, $totalPages, function ($p) use ($status, $pageSize) { return contrib_page_url($p, $status, $pageSize); }); ?>
 
 <style>
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }

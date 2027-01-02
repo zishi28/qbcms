@@ -29,8 +29,8 @@ $roles = isset($roles) && is_array($roles) ? $roles : [];
     box-shadow: 0 0 0 3px rgba(74, 108, 247, .10);
 }
 .msg-target input[type="radio"] { margin: 0; accent-color: var(--admin-primary); }
-.msg-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.msg-actions .hint-inline { font-size: 12px; color: var(--admin-text-muted); }
+
+.form-actions .hint-inline { font-size: 12px; color: var(--admin-text-muted); }
 </style>
 
 <div class="page-header">
@@ -84,7 +84,7 @@ $roles = isset($roles) && is_array($roles) ? $roles : [];
             <label>接收人数预览</label>
             <div style="display:flex;align-items:center;gap:10px;">
                 <button type="button" class="btn-mini" id="previewBtn">计算接收人数</button>
-                <span id="previewText" style="font-size:13px;color:var(--admin-text-secondary);">发送前建议先预览影响范围</span>
+                <span class="u-fs-13 u-secondary" id="previewText">发送前建议先预览影响范围</span>
             </div>
         </div>
 
@@ -101,7 +101,7 @@ $roles = isset($roles) && is_array($roles) ? $roles : [];
         </div>
 
         <div class="form-group">
-            <div class="msg-actions">
+            <div class="form-actions">
                 <button type="submit" class="btn-primary" id="sendBtn">发送消息</button>
                 <span class="hint-inline">发送后不可撤回，但可在「消息管理」按批次整批删除。</span>
             </div>
@@ -159,7 +159,7 @@ $roles = isset($roles) && is_array($roles) ? $roles : [];
         var who = t === 'member'
             ? ('会员 #' + (document.getElementById('memberId').value || '?'))
             : ('等级「' + document.getElementById('roleId').selectedOptions[0].text + '」');
-        if (!window.confirm('确认向 ' + who + ' 发送这条消息？')) {
+        if (!window.confirm('确定向 ' + who + ' 发送这条消息吗？')) {
             e.preventDefault();
         }
     });

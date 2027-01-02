@@ -13,16 +13,16 @@ class MessageModel extends Model
 {
     protected $table = 'message';
 
-    /**
-     * 推送一条站内信
-     *
-     * @param int    $memberId
-     * @param int    $businessId 关联业务记录 ID，0 表示与具体业务无关
-     * @param string $bizType    业务类型（便于按业务过滤/跳转）
-     * @param string $title
-     * @param string $content
-     * @return int 新消息 ID；member_id 非法时返回 0
-     */
+ /**
+ * 推送一条站内信
+ *
+ * @param int $memberId
+ * @param int $businessId 关联业务记录 ID，0 表示与具体业务无关
+ * @param string $bizType 业务类型（便于按业务过滤/跳转）
+ * @param string $title
+ * @param string $content
+ * @return int 新消息 ID；member_id 非法时返回 0
+ */
     public function notify($memberId, $businessId, $bizType, $title, $content, $type = 'business', $senderId = 0, $batchId = '')
     {
         $memberId = (int)$memberId;
@@ -45,9 +45,9 @@ class MessageModel extends Model
         return (int)$id;
     }
 
-    /**
-     * 会员的站内信列表
-     */
+ /**
+ * 会员的站内信列表
+ */
     public function listForMember($memberId, $onlyUnread = false, $limit = 50, $offset = 0)
     {
         $where = 'member_id = ?';
@@ -58,17 +58,17 @@ class MessageModel extends Model
         return $this->findAll('*', $where, $params, 'id DESC', (int)$limit, (int)$offset);
     }
 
-    /**
-     * 未读数
-     */
+ /**
+ * 未读数
+ */
     public function unreadCount($memberId)
     {
         return (int)$this->count('member_id = ? AND is_read = 0', [(int)$memberId]);
     }
 
-    /**
-     * 标记已读（仅限本人的消息）
-     */
+ /**
+ * 标记已读（仅限本人的消息）
+ */
     public function markRead($id, $memberId)
     {
         return $this->update(
@@ -78,25 +78,25 @@ class MessageModel extends Model
         );
     }
 
-    /**
-     * 全部标记已读
-     */
+ /**
+ * 全部标记已读
+ */
     public function markAllRead($memberId)
     {
         return $this->update(['is_read' => 1], 'member_id = ? AND is_read = 0', [(int)$memberId]);
     }
 
 // ================================================================
-    // 后台消息管理（列表 / 筛选 / 批量操作 / 广播）
-    // ================================================================
+ // 后台消息管理（列表 / 筛选 / 批量操作 / 广播）
+ // ================================================================
 
-    /**
-     * 组装后台筛选条件
-     *
-     * @param array $f q/type/is_read/member_id/from/to/batch_id
-     * @param array $params 出参：绑定参数
-     * @return string WHERE 子句（不含 WHERE）
-     */
+ /**
+ * 组装后台筛选条件
+ *
+ * @param array $f q/type/is_read/member_id/from/to/batch_id
+ * @param array $params 出参：绑定参数
+ * @return string WHERE 子句（不含 WHERE）
+ */
     private function adminWhere(array $f, array &$params)
     {
         $where = '1=1';
@@ -148,9 +148,9 @@ class MessageModel extends Model
         return $where;
     }
 
-    /**
-     * 后台消息列表（带会员账号与角色）
-     */
+ /**
+ * 后台消息列表（带会员账号与角色）
+ */
     public function listForAdmin(array $f, $limit = 30, $offset = 0)
     {
         $params = [];
@@ -167,9 +167,9 @@ class MessageModel extends Model
         }
     }
 
-    /**
-     * 后台消息总数
-     */
+ /**
+ * 后台消息总数
+ */
     public function countForAdmin(array $f)
     {
         $params = [];
@@ -185,9 +185,9 @@ class MessageModel extends Model
         }
     }
 
-    /**
-     * 汇总：总数 / 未读 / 各类型数量
-     */
+ /**
+ * 汇总：总数 / 未读 / 各类型数量
+ */
     public function adminStats()
     {
         $out = ['total' => 0, 'unread' => 0, 'business' => 0, 'system' => 0, 'broadcast' => 0];
@@ -204,14 +204,14 @@ class MessageModel extends Model
                 }
             }
         } catch (\Throwable $e) {
-            // 表缺失时返回空汇总
+ // 表缺失时返回空汇总
         }
         return $out;
     }
 
-    /**
-     * 按 ID 批量删除
-     */
+ /**
+ * 按 ID 批量删除
+ */
     public function deleteByIds(array $ids)
     {
         $ids = array_values(array_filter(array_map('intval', $ids), function ($v) { return $v > 0; }));
@@ -226,9 +226,9 @@ class MessageModel extends Model
         return $done;
     }
 
-    /**
-     * 按 ID 批量标记已读/未读
-     */
+ /**
+ * 按 ID 批量标记已读/未读
+ */
     public function markReadByIds(array $ids, $read = 1)
     {
         $ids = array_values(array_filter(array_map('intval', $ids), function ($v) { return $v > 0; }));
@@ -244,17 +244,17 @@ class MessageModel extends Model
         return $done;
     }
 
-    /**
-     * 广播/单人通知：给一批会员各写一条消息
-     *
-     * @param array  $memberIds
-     * @param string $title
-     * @param string $content
-     * @param int    $senderId 发送管理员
-     * @param string $type     broadcast 或 system
-     * @param string $batchId  批次号（广播时统一）
-     * @return array ['sent'=>int,'batch_id'=>string]
-     */
+ /**
+ * 广播/单人通知：给一批会员各写一条消息
+ *
+ * @param array $memberIds
+ * @param string $title
+ * @param string $content
+ * @param int $senderId 发送管理员
+ * @param string $type broadcast 或 system
+ * @param string $batchId 批次号（广播时统一）
+ * @return array ['sent'=>int,'batch_id'=>string]
+ */
     public function sendToMembers(array $memberIds, $title, $content, $senderId = 0, $type = 'broadcast', $batchId = '')
     {
         $memberIds = array_values(array_unique(array_filter(array_map('intval', $memberIds), function ($v) { return $v > 0; })));
@@ -266,7 +266,7 @@ class MessageModel extends Model
         $sent = 0;
         $now = time();
         foreach ($memberIds as $mid) {
-            // 逐条写入：单条失败不影响其余会员，返回值只统计成功条数
+ // 逐条写入：单条失败不影响其余会员，返回值只统计成功条数
             try {
                 $this->insert([
                     'member_id'   => (int)$mid,
@@ -282,7 +282,7 @@ class MessageModel extends Model
                 ]);
                 $sent++;
             } catch (\Throwable $e) {
-                // 跳过失败条目
+ // 跳过失败条目
             }
         }
         return ['sent' => $sent, 'batch_id' => (string)$batchId];

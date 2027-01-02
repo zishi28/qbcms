@@ -5,30 +5,30 @@ use qbcms\Core\Model;
 use qbcms\Core\Db\BusinessSchema;
 
 /**
- * 交易记录模型（P3 最小交易骨架）
+ * 交易记录模型（ 最小交易骨架）
  *
  * 定位：交易型业务（业务类型 trade=1）在受理时生成一条交易记录，
  * 金额/数量从提交快照中取值；收款与退款由后台人工登记，不接第三方支付。
  *
  * 边界：
- *   - 不自动改变业务状态（业务办结仍由工作台审核决定）；
- *   - 一条业务记录对应一条交易（business_id 唯一），重复提交不会产生第二笔；
- *   - 金额一律以「分」为单位存整数，展示时再转元。
+ * - 不自动改变业务状态（业务办结仍由工作台审核决定）；
+ * - 一条业务记录对应一条交易（business_id 唯一），重复提交不会产生第二笔；
+ * - 金额一律以「分」为单位存整数，展示时再转元。
  */
 class TradeModel extends Model
 {
     protected $table = 'business_trade';
 
-    /** 视为金额的字段名（按顺序取第一个有值的数字） */
+ /** 视为金额的字段名（按顺序取第一个有值的数字） */
     const AMOUNT_FIELDS = ['amount', 'price', 'fee', 'cost', 'total'];
 
-    /** 视为数量的字段名 */
+ /** 视为数量的字段名 */
     const QUANTITY_FIELDS = ['quantity', 'people', 'count', 'num', 'qty'];
 
-    /**
-     * 收款状态文案
-     * @return array<int,string>
-     */
+ /**
+ * 收款状态文案
+ * @return array<int,string>
+ */
     public static function payLabels()
     {
         return BusinessSchema::payStatusLabels();
@@ -41,17 +41,17 @@ class TradeModel extends Model
         return isset($labels[$status]) ? $labels[$status] : '未知';
     }
 
-    /**
-     * 分 → 元（保留两位小数，不四舍五入到整数）
-     */
+ /**
+ * 分 → 元（保留两位小数，不四舍五入到整数）
+ */
     public static function yuan($fen)
     {
         return number_format(((int)$fen) / 100, 2, '.', '');
     }
 
-    /**
-     * 元 → 分（容错解析：允许 ¥、空格、千分位）
-     */
+ /**
+ * 元 → 分（容错解析：允许 ¥、空格、千分位）
+ */
     public static function toFen($yuan)
     {
         $s = trim((string)$yuan);
@@ -65,12 +65,12 @@ class TradeModel extends Model
         return (int)round(((float)$s) * 100);
     }
 
-    /**
-     * 从业务快照中解析金额与数量
-     *
-     * @param array $items BusinessModel::decodePayload 的结果（[{name,label,value}]）
-     * @return array ['amount'=>int(分),'quantity'=>int]
-     */
+ /**
+ * 从业务快照中解析金额与数量
+ *
+ * @param array $items BusinessModel::decodePayload 的结果（[{name,label,value}]）
+ * @return array ['amount'=>int(分),'quantity'=>int]
+ */
     public static function parseAmount(array $items)
     {
         $map = [];
@@ -106,13 +106,13 @@ class TradeModel extends Model
         return ['amount' => $amount, 'quantity' => $quantity];
     }
 
-    /**
-     * 解析产品费率文本为百分数数值
-     * 支持 "1%"、"1.5 %"、"0.8"；无法解析返回 0
-     *
-     * @param string $text
-     * @return float 百分数（1 表示 1%）
-     */
+ /**
+ * 解析产品费率文本为百分数数值
+ * 支持 "1%"、"1.5 %"、"0.8"；无法解析返回 0
+ *
+ * @param string $text
+ * @return float 百分数（1 表示 1%）
+ */
     public static function parseRate($text)
     {
         $s = str_replace(['％', '%', ' ', '年'], '', trim((string)$text));
@@ -123,13 +123,13 @@ class TradeModel extends Model
         return $v > 0 ? $v : 0.0;
     }
 
-    /**
-     * 解析期限文本为年数
-     * 支持 "1 年"、"3年"、"6 个月"、"18个月"、"1.5 年"；无法解析返回 0
-     *
-     * @param string $text
-     * @return float 年数
-     */
+ /**
+ * 解析期限文本为年数
+ * 支持 "1 年"、"3年"、"6 个月"、"18个月"、"1.5 年"；无法解析返回 0
+ *
+ * @param string $text
+ * @return float 年数
+ */
     public static function parseTermYears($text)
     {
         $s = trim((string)$text);
@@ -151,18 +151,18 @@ class TradeModel extends Model
         return 0.0;
     }
 
-    /**
-     * 按目标产品费率估算应收费用（分）
-     *
-     * 三态返回：
-     *   null                        目标模型无 rate 字段 → 调用方沿用快照取值的旧口径
-     *   ['status'=>'manual', ...]   有 rate 字段但无法可靠估算（阶梯/多档费率、未标费率、期限不可识别）
-     *                               → 不估金额（amount=0），交由工作人员核定
-     *   ['status'=>'ok', ...]       可估算：申请金额（万元）× 10000 × 年费率% ÷ 100 × 期限年数
-     *
-     * @param array $business business 记录
-     * @return array|null
-     */
+ /**
+ * 按目标产品费率估算应收费用（分）
+ *
+ * 三态返回：
+ * null 目标模型无 rate 字段 → 调用方沿用快照取值的旧口径
+ * ['status'=>'manual', ...] 有 rate 字段但无法可靠估算（阶梯/多档费率、未标费率、期限不可识别）
+ * → 不估金额（amount=0），交由工作人员核定
+ * ['status'=>'ok', ...] 可估算：申请金额（万元）× 10000 × 年费率% ÷ 100 × 期限年数
+ *
+ * @param array $business business 记录
+ * @return array|null
+ */
     public static function estimateFee(array $business)
     {
         $model    = strtolower(trim((string)(isset($business['model']) ? $business['model'] : '')));
@@ -235,12 +235,12 @@ class TradeModel extends Model
         ];
     }
 
-    /**
-     * 按业务记录建一条交易（幂等：同一 business_id 只建一次）
-     *
-     * @param array $business business 记录
-     * @return int 交易 ID；未建成返回 0
-     */
+ /**
+ * 按业务记录建一条交易（幂等：同一 business_id 只建一次）
+ *
+ * @param array $business business 记录
+ * @return int 交易 ID；未建成返回 0
+ */
     public function createForBusiness(array $business)
     {
         $businessId = isset($business['id']) ? (int)$business['id'] : 0;
@@ -253,7 +253,7 @@ class TradeModel extends Model
         }
         $items = \model\BusinessModel::decodePayload(isset($business['payload']) ? (string)$business['payload'] : '');
         $parsed = self::parseAmount($items);
-        // 三态：可估算→自动金额；有费率但不可靠→金额置 0 待核定；无费率字段→沿用快照取值
+ // 三态：可估算→自动金额；有费率但不可靠→金额置 0 待核定；无费率字段→沿用快照取值
         $feeNote  = '';
         $estimate = self::estimateFee($business);
         if ($estimate !== null && isset($estimate['status']) && $estimate['status'] === 'ok') {
@@ -279,27 +279,27 @@ class TradeModel extends Model
                 'update_time' => $now,
             ]);
         } catch (\Throwable $e) {
-            // 交易表缺失或唯一键冲突时静默跳过，不影响业务提交
+ // 交易表缺失或唯一键冲突时静默跳过，不影响业务提交
             return 0;
         }
     }
 
-    /**
-     * 按业务记录 ID 取交易
-     */
+ /**
+ * 按业务记录 ID 取交易
+ */
     public function findByBusiness($businessId)
     {
         return $this->find('business_id = ?', [(int)$businessId]);
     }
 
-    /**
-     * 业务状态对应的交易动作
-     *
-     * 拒绝(3)/取消(4) → 'void'；待处理(0)/处理中(1) → 'restore'；其余状态不动作
-     *
-     * @param int $status 业务状态
-     * @return string '' / 'void' / 'restore'
-     */
+ /**
+ * 业务状态对应的交易动作
+ *
+ * 拒绝(3)/取消(4) → 'void'；待处理(0)/处理中(1) → 'restore'；其余状态不动作
+ *
+ * @param int $status 业务状态
+ * @return string '' / 'void' / 'restore'
+ */
     public static function statusEffect($status)
     {
         $status = (int)$status;
@@ -312,17 +312,17 @@ class TradeModel extends Model
         return '';
     }
 
-    /**
-     * 业务状态变化后同步交易记录
-     *
-     * 拒绝/取消：待收款 → 已作废，避免后台留下无法闭环的应收；
-     * 重提/恢复受理：已作废 → 待收款；
-     * 已收款、已退款一律不动（退款仍由人工登记）。
-     *
-     * @param int $businessId
-     * @param int $status 业务最新状态
-     * @return string '' / 'voided' / 'restored'
-     */
+ /**
+ * 业务状态变化后同步交易记录
+ *
+ * 拒绝/取消：待收款 → 已作废，避免后台留下无法闭环的应收；
+ * 重提/恢复受理：已作废 → 待收款；
+ * 已收款、已退款一律不动（退款仍由人工登记）。
+ *
+ * @param int $businessId
+ * @param int $status 业务最新状态
+ * @return string '' / 'voided' / 'restored'
+ */
     public function syncForBusinessStatus($businessId, $status)
     {
         $effect = self::statusEffect($status);
@@ -344,27 +344,27 @@ class TradeModel extends Model
         return '';
     }
 
-    /**
-     * 作废待收款交易（业务拒绝/取消时自动调用，也可后台手工操作）
-     */
+ /**
+ * 作废待收款交易（业务拒绝/取消时自动调用，也可后台手工操作）
+ */
     public function void($id, $operatorId = 0, $note = '')
     {
         return $this->changePayStatus((int)$id, BusinessSchema::PAY_VOID, $operatorId, $note, '应收作废');
     }
 
-    /**
-     * 恢复已作废交易为待收款（业务重提或恢复受理）
-     */
+ /**
+ * 恢复已作废交易为待收款（业务重提或恢复受理）
+ */
     public function restore($id, $operatorId = 0, $note = '')
     {
         return $this->changePayStatus((int)$id, BusinessSchema::PAY_PENDING, $operatorId, $note, '恢复待收款');
     }
 
-    /**
-     * 收款状态迁移（只允许 待收款↔已作废，条件更新防并发；已收/已退不可迁）
-     *
-     * @return array ['ok'=>bool,'reason'=>string,'row'=>array|null]
-     */
+ /**
+ * 收款状态迁移（只允许 待收款↔已作废，条件更新防并发；已收/已退不可迁）
+ *
+ * @return array ['ok'=>bool,'reason'=>string,'row'=>array|null]
+ */
     private function changePayStatus($id, $to, $operatorId, $note, $label)
     {
         $row = $this->findById((int)$id);
@@ -401,11 +401,11 @@ class TradeModel extends Model
         return ['ok' => true, 'reason' => '', 'row' => $row];
     }
 
-    /**
-     * 修改应收金额（条件更新：只有「待收款」可改，金额以分存储）
-     *
-     * @return array ['ok'=>bool,'reason'=>string,'row'=>array|null]
-     */
+ /**
+ * 修改应收金额（条件更新：只有「待收款」可改，金额以分存储）
+ *
+ * @return array ['ok'=>bool,'reason'=>string,'row'=>array|null]
+ */
     public function setAmount($id, $fen, $operatorId = 0, $note = '')
     {
         $row = $this->findById((int)$id);
@@ -447,11 +447,11 @@ class TradeModel extends Model
         return ['ok' => true, 'reason' => '', 'row' => $row];
     }
 
-    /**
-     * 确认收款（条件更新：只有「待收款」能被确认，重复点击安全返回）
-     *
-     * @return array ['ok'=>bool,'reason'=>string,'row'=>array|null]
-     */
+ /**
+ * 确认收款（条件更新：只有「待收款」能被确认，重复点击安全返回）
+ *
+ * @return array ['ok'=>bool,'reason'=>string,'row'=>array|null]
+ */
     public function confirmPaid($id, $operatorId = 0, $note = '')
     {
         $row = $this->findById((int)$id);
@@ -474,7 +474,7 @@ class TradeModel extends Model
         if (trim((string)$note) !== '') {
             $data['note'] = mb_substr((string)$note, 0, 2000);
         }
-        // 资金事实来源标记：人工确认线下收款；老库缺列时容错不影响主流程
+ // 资金事实来源标记：人工确认线下收款；老库缺列时容错不影响主流程
         try {
             if ((new \qbcms\Core\Db\DDL())->hasColumn('business_trade', 'pay_source')) {
                 $data['pay_source'] = 'manual';
@@ -491,14 +491,14 @@ class TradeModel extends Model
         return ['ok' => true, 'reason' => '', 'row' => $row];
     }
 
-    /**
-     * 在线支付回调汇入唯一资金事实（条件更新，幂等）
-     *
-     * 与 confirmPaid() 的区别：不依赖后台会话/操作人，金额核对由 PaymentFlow 在调用前完成；
-     * 写入 pay_source=online 与渠道交易号，使「线上钱到账」与「交易记录已收款」是同一事实。
-     *
-     * @return array ['ok'=>bool,'reason'=>string,'row'=>array|null]
-     */
+ /**
+ * 在线支付回调汇入唯一资金事实（条件更新，幂等）
+ *
+ * 与 confirmPaid 的区别：不依赖后台会话/操作人，金额核对由 PaymentFlow 在调用前完成；
+ * 写入 pay_source=online 与渠道交易号，使「线上钱到账」与「交易记录已收款」是同一事实。
+ *
+ * @return array ['ok'=>bool,'reason'=>string,'row'=>array|null]
+ */
     public function confirmPaidOnline($id, $channelTradeNo = '', $note = '')
     {
         $row = $this->findById((int)$id);
@@ -533,11 +533,11 @@ class TradeModel extends Model
         return ['ok' => true, 'reason' => '', 'row' => $row];
     }
 
-    /**
-     * 登记退款（条件更新：只有「已收款」能退款）
-     *
-     * @return array ['ok'=>bool,'reason'=>string,'row'=>array|null]
-     */
+ /**
+ * 登记退款（条件更新：只有「已收款」能退款）
+ *
+ * @return array ['ok'=>bool,'reason'=>string,'row'=>array|null]
+ */
     public function refund($id, $operatorId = 0, $note = '')
     {
         $row = $this->findById((int)$id);

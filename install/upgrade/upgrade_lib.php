@@ -1,11 +1,11 @@
 <?php
 /**
- * QBCMS 1.12.0 数据库结构升级共享库（安装向导 / CLI / 运行期自愈共用）
+ * QBCMS 数据库结构升级共享库（安装向导 / CLI / 运行期自愈共用）
  *
  * 只做幂等结构补齐，不改写、不清空既有数据：
- *   - articles.alias 列 + 唯一索引
- *   - article_alias_history 历史别名表 + 索引
- *   - member_role_categories 角色投稿栏目表 + 索引
+ * - articles.alias 列 + 唯一索引
+ * - article_alias_history 历史别名表 + 索引
+ * - member_role_categories 角色投稿栏目表 + 索引
  *
  * 支持 SQLite / MySQL；每一步先查存在性再执行，重复调用安全。
  * 被 install/index.php 在「覆盖升级」场景调用（解压全量包后直接走安装程序即可升级）。
@@ -101,7 +101,7 @@ function qbcms_up_create_index(PDO $pdo, $dbType, $table, array $columns, $uniqu
 }
 
 /**
- * 执行 1.12.0 结构升级
+ * 执行 结构升级
  * @return array ['ok'=>bool, 'actions'=>array, 'errors'=>array]
  */
 function qbcms_upgrade_schema_1_12_0(PDO $pdo, $prefix, $dbType)
@@ -129,7 +129,7 @@ function qbcms_upgrade_schema_1_12_0(PDO $pdo, $prefix, $dbType)
         return $report;
     }
 
-    // 1) articles.alias
+ // 1) articles.alias
     try {
         if (qbcms_up_column_exists($pdo, $dbType, $articles, 'alias')) {
             $report['actions'][] = 'articles.alias 已存在，跳过';
@@ -145,7 +145,7 @@ function qbcms_upgrade_schema_1_12_0(PDO $pdo, $prefix, $dbType)
         $report['errors'][] = 'articles.alias：' . $e->getMessage();
     }
 
-    // 2) article_alias_history
+ // 2) article_alias_history
     try {
         if (!qbcms_up_table_exists($pdo, $dbType, $history)) {
             if ($dbType === 'sqlite') {
@@ -171,7 +171,7 @@ function qbcms_upgrade_schema_1_12_0(PDO $pdo, $prefix, $dbType)
         $report['errors'][] = 'article_alias_history：' . $e->getMessage();
     }
 
-    // 3) member_role_categories
+ // 3) member_role_categories
     try {
         if (!qbcms_up_table_exists($pdo, $dbType, $roleCat)) {
             if ($dbType === 'sqlite') {
@@ -205,8 +205,8 @@ function qbcms_upgrade_schema_1_12_0(PDO $pdo, $prefix, $dbType)
  * 执行 1.14.0 结构升级（栏目承载类型 + 文章角色白名单）
  *
  * 只做幂等补列，不改写、不清空既有数据：
- *   - categories.carry_type VARCHAR(16) NOT NULL DEFAULT 'list'（默认列表型，老站零回归）
- *   - articles.member_roles VARCHAR(200)/TEXT NOT NULL DEFAULT ''（空 = 任意登录会员）
+ * - categories.carry_type VARCHAR(16) NOT NULL DEFAULT 'list'（默认列表型，老站零回归）
+ * - articles.member_roles VARCHAR(200)/TEXT NOT NULL DEFAULT ''（空 = 任意登录会员）
  *
  * 支持 SQLite / MySQL；每一步先查存在性再执行，重复调用安全。
  */
@@ -230,7 +230,7 @@ function qbcms_upgrade_schema_1_14_0(PDO $pdo, $prefix, $dbType)
         return $report;
     }
 
-    // 1) categories.carry_type
+ // 1) categories.carry_type
     try {
         if (qbcms_up_column_exists($pdo, $dbType, $categories, 'carry_type')) {
             $report['actions'][] = 'categories.carry_type 已存在，跳过';
@@ -245,7 +245,7 @@ function qbcms_upgrade_schema_1_14_0(PDO $pdo, $prefix, $dbType)
         $report['errors'][] = 'categories.carry_type：' . $e->getMessage();
     }
 
-    // 2) articles.member_roles
+ // 2) articles.member_roles
     try {
         if (qbcms_up_column_exists($pdo, $dbType, $articles, 'member_roles')) {
             $report['actions'][] = 'articles.member_roles 已存在，跳过';
@@ -260,8 +260,8 @@ function qbcms_upgrade_schema_1_14_0(PDO $pdo, $prefix, $dbType)
         $report['errors'][] = 'articles.member_roles：' . $e->getMessage();
     }
 
-    // 3) 业务基线收款门槛：stage_def.pay_gate 与 business_trade 的资金事实标记
-    //    两张表都由运行期自愈创建，全新站点可能尚未建表，缺表只跳过、不判失败。
+ // 3) 业务基线收款门槛：stage_def.pay_gate 与 business_trade 的资金事实标记
+ // 两张表都由运行期自愈创建，全新站点可能尚未建表，缺表只跳过、不判失败。
     $extra = [
         'stage_def' => [
             'pay_gate' => ['sqlite' => 'INTEGER NOT NULL DEFAULT 0', 'mysql' => 'INT NOT NULL DEFAULT 0'],

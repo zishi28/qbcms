@@ -7,36 +7,36 @@ use qbcms\Core\Controller;
  * 数据库备份与恢复控制器（支持 SQLite / MySQL）
  *
  * 功能：
- * - index:   备份列表页（显示已有备份，支持下载/删除/恢复）
- * - create:  执行备份（Ajax/POST）
+ * - index: 备份列表页（显示已有备份，支持下载/删除/恢复）
+ * - create: 执行备份（Ajax/POST）
  * - restore: 执行恢复（POST，带二次确认）
- * - delete:  删除指定备份文件（POST）
+ * - delete: 删除指定备份文件（POST）
  * - download:下载备份文件
  */
 class DatabaseBackupController extends Controller
 {
-    /** 数据库源文件路径（SQLite 用） */
+ /** 数据库源文件路径（SQLite 用） */
     private $dbPath;
-    /** 备份文件存放目录 */
+ /** 备份文件存放目录 */
     private $backupDir;
-    /** 保留最大备份数量 */
+ /** 保留最大备份数量 */
     private $maxBackups = 10;
-    /** 当前数据库类型 sqlite / mysql */
+ /** 当前数据库类型 sqlite / mysql */
     private $dbType;
 
     public function __construct() {
         parent::__construct();
         $this->checkAdminLogin();
-        // 不依赖 ROOT_PATH 常量，避免未定义警告；直接通过 __DIR__ 计算项目根目录
+ // 不依赖 ROOT_PATH 常量，避免未定义警告；直接通过 __DIR__ 计算项目根目录
         $root = dirname(__DIR__, 2);
         $this->dbType    = defined('DB_TYPE') ? DB_TYPE : 'sqlite';
         $this->dbPath    = defined('DB_SQLITE_PATH') ? DB_SQLITE_PATH : $this->normalizePath($root . DIRECTORY_SEPARATOR . 'data' . DIRECTORY_SEPARATOR . 'qbcms.db');
         $this->backupDir = $this->normalizePath($root . DIRECTORY_SEPARATOR . 'data' . DIRECTORY_SEPARATOR . 'backup');
     }
 
-    /**
-     * 备份列表页
-     */
+ /**
+ * 备份列表页
+ */
     public function index() {
         if (!$this->hasPermission('database_backup')) {
             $this->adminDisplay('no_permission', ['admin' => $this->getAdmin()]);
@@ -55,9 +55,9 @@ class DatabaseBackupController extends Controller
         ]);
     }
 
-    /**
-     * 执行备份（POST / Ajax）
-     */
+ /**
+ * 执行备份（POST / Ajax）
+ */
     public function create() {
         if (!$this->hasPermission('database_backup')) {
             $this->json(['success' => false, 'message' => '无权限执行备份操作']);
@@ -69,7 +69,7 @@ class DatabaseBackupController extends Controller
             return;
         }
 
-        // 确保备份目录存在
+ // 确保备份目录存在
         if (!is_dir($this->backupDir)) {
             if (!mkdir($this->backupDir, 0755, true)) {
                 $this->json(['success' => false, 'message' => '创建备份目录失败']);
@@ -90,9 +90,9 @@ class DatabaseBackupController extends Controller
         $this->json($result);
     }
 
-    /**
-     * 执行恢复（POST）
-     */
+ /**
+ * 执行恢复（POST）
+ */
     public function restore() {
         if (!$this->hasPermission('database_backup')) {
             $this->json(['success' => false, 'message' => '无权限执行恢复操作']);
@@ -125,9 +125,9 @@ class DatabaseBackupController extends Controller
         $this->json($result);
     }
 
-    /**
-     * 删除备份文件（POST）
-     */
+ /**
+ * 删除备份文件（POST）
+ */
     public function delete() {
         if (!$this->hasPermission('database_backup')) {
             $this->json(['success' => false, 'message' => '无权限执行删除操作']);
@@ -155,9 +155,9 @@ class DatabaseBackupController extends Controller
         $this->json(['success' => true, 'message' => '删除成功']);
     }
 
-    /**
-     * 下载备份文件
-     */
+ /**
+ * 下载备份文件
+ */
     public function download() {
         if (!$this->hasPermission('database_backup')) {
             $this->adminDisplay('no_permission', ['admin' => $this->getAdmin()]);
@@ -182,30 +182,30 @@ class DatabaseBackupController extends Controller
         exit;
     }
 
-    /* ==================== 私有方法 ==================== */
+ /* ==================== 私有方法 ==================== */
 
-    /**
-     * 统一路径分隔符为当前系统风格，避免 Windows 下混用 `/`
-     */
+ /**
+ * 统一路径分隔符为当前系统风格，避免 Windows 下混用 `/`
+ */
     private function normalizePath($path) {
         return str_replace('/', DIRECTORY_SEPARATOR, $path);
     }
 
-    /**
-     * 路径转为页面显示格式：截断项目根目录前缀，保留 Windows 反斜杠风格
-     * 不在页面暴露服务器完整物理路径
-     */
+ /**
+ * 路径转为页面显示格式：截断项目根目录前缀，保留 Windows 反斜杠风格
+ * 不在页面暴露服务器完整物理路径
+ */
     private function displayPath($path) {
         $root = dirname(__DIR__, 2);
-        // 先把混用的正斜杠统一为反斜杠，再截断根目录前缀
+ // 先把混用的正斜杠统一为反斜杠，再截断根目录前缀
         $normalized = str_replace('/', '\\', $path);
         $display = str_replace($root . '\\', '', $normalized);
         return $display;
     }
 
-    /**
-     * 获取当前数据库信息（视图展示用）
-     */
+ /**
+ * 获取当前数据库信息（视图展示用）
+ */
     private function getDbInfo() {
         if ($this->dbType === 'sqlite') {
             return [
@@ -225,11 +225,11 @@ class DatabaseBackupController extends Controller
         ];
     }
 
-    /**
-     * SQLite 备份：复制 .db 文件
-     */
+ /**
+ * SQLite 备份：复制 .db 文件
+ */
     private function backupSQLite() {
-        // 验证源文件存在
+ // 验证源文件存在
         if (!file_exists($this->dbPath)) {
             return ['success' => false, 'message' => '数据库文件不存在'];
         }
@@ -250,9 +250,9 @@ class DatabaseBackupController extends Controller
         ];
     }
 
-    /**
-     * MySQL 备份：纯 PHP 实现（兼容 disable_functions 禁用 exec/shell_exec 的环境）
-     */
+ /**
+ * MySQL 备份：纯 PHP 实现（兼容 disable_functions 禁用 exec/shell_exec 的环境）
+ */
     private function backupMySQL() {
         $dbname = defined('DB_NAME') ? DB_NAME : '';
         if (empty($dbname)) {
@@ -263,7 +263,7 @@ class DatabaseBackupController extends Controller
         $backupPath = $this->backupDir . DIRECTORY_SEPARATOR . $filename;
 
         try {
-            // 获取独立 PDO 实例用于 quote()
+ // 获取独立 PDO 实例用于 quote
             $dsn = sprintf(
                 'mysql:host=%s;port=%s;dbname=%s;charset=%s',
                 defined('DB_HOST') ? DB_HOST : '127.0.0.1',
@@ -279,14 +279,14 @@ class DatabaseBackupController extends Controller
                 return ['success' => false, 'message' => '无法创建备份文件（目录不可写）'];
             }
 
-            // 文件头
+ // 文件头
             fwrite($fp, "-- qbcms MySQL Backup\n");
             fwrite($fp, "-- Generated: " . date('Y-m-d H:i:s') . "\n");
             fwrite($fp, "-- Database: {$dbname}\n\n");
             fwrite($fp, "SET FOREIGN_KEY_CHECKS=0;\n");
             fwrite($fp, "SET NAMES utf8mb4;\n\n");
 
-            // 获取所有表
+ // 获取所有表
             $tablesStmt = $pdo->query("SHOW TABLES");
             $tables = $tablesStmt->fetchAll(\PDO::FETCH_NUM);
             $keyIdx = 0; // SHOW TABLES 只返回一列
@@ -294,7 +294,7 @@ class DatabaseBackupController extends Controller
             foreach ($tables as $tableRow) {
                 $tableName = $tableRow[$keyIdx];
 
-                // CREATE TABLE
+ // CREATE TABLE
                 $createStmt = $pdo->query("SHOW CREATE TABLE `{$tableName}`");
                 $createRow  = $createStmt->fetch(\PDO::FETCH_ASSOC);
                 $createSql  = $createRow['Create Table'] ?? '';
@@ -304,7 +304,7 @@ class DatabaseBackupController extends Controller
                     fwrite($fp, $createSql . ";\n\n");
                 }
 
-                // 表数据
+ // 表数据
                 $dataStmt = $pdo->query("SELECT * FROM `{$tableName}`");
                 $rows     = $dataStmt->fetchAll(\PDO::FETCH_ASSOC);
 
@@ -352,9 +352,9 @@ class DatabaseBackupController extends Controller
         }
     }
 
-    /**
-     * SQLite 恢复：文件替换
-     */
+ /**
+ * SQLite 恢复：文件替换
+ */
     private function restoreSQLite($filePath) {
         $tmpBackup = $this->dbPath . '.restore_' . time() . '.bak';
         if (!copy($this->dbPath, $tmpBackup)) {
@@ -371,9 +371,9 @@ class DatabaseBackupController extends Controller
         return ['success' => true, 'message' => '数据库恢复成功，模板缓存已清除'];
     }
 
-    /**
-     * MySQL 恢复：纯 PHP 逐行执行 SQL（兼容 disable_functions 禁用 exec 的环境）
-     */
+ /**
+ * MySQL 恢复：纯 PHP 逐行执行 SQL（兼容 disable_functions 禁用 exec 的环境）
+ */
     private function restoreMySQL($filePath) {
         $dbname = defined('DB_NAME') ? DB_NAME : '';
         if (empty($dbname)) {
@@ -396,8 +396,8 @@ class DatabaseBackupController extends Controller
                 return ['success' => false, 'message' => '无法读取备份文件'];
             }
 
-            // M-03：复用插件安装器的 SQL 切分器（识别引号、注释与 MySQL 条件注释，
-            // 避免字符串/注释里的分号把一条语句截断导致恢复中断）
+ // 复用插件安装器的 SQL 切分器（识别引号、注释与 MySQL 条件注释，
+ // 避免字符串/注释里的分号把一条语句截断导致恢复中断）
             $lines = \qbcms\Core\PluginManager::splitSqlStatements($sql);
             foreach ($lines as $stmt) {
                 $stmt = trim($stmt);
@@ -413,9 +413,9 @@ class DatabaseBackupController extends Controller
         }
     }
 
-    /**
-     * 获取备份文件列表（按时间倒序）
-     */
+ /**
+ * 获取备份文件列表（按时间倒序）
+ */
     private function getBackupList() {
         if (!is_dir($this->backupDir)) {
             return [];
@@ -450,9 +450,9 @@ class DatabaseBackupController extends Controller
         return $files;
     }
 
-    /**
-     * 清理超期备份，保留最近 N 个
-     */
+ /**
+ * 清理超期备份，保留最近 N 个
+ */
     private function cleanupOldBackups() {
         $backups = $this->getBackupList();
         if (count($backups) <= $this->maxBackups) {
@@ -465,9 +465,9 @@ class DatabaseBackupController extends Controller
         }
     }
 
-    /**
-     * 验证并解析备份文件路径（防目录遍历）
-     */
+ /**
+ * 验证并解析备份文件路径（防目录遍历）
+ */
     private function resolveBackupPath($filename) {
         if (empty($filename)) {
             return false;
@@ -484,7 +484,7 @@ class DatabaseBackupController extends Controller
             return false;
         }
         $realBackupDir = realpath($this->backupDir);
-        // L5 修复：严格前缀匹配（含分隔符），防止目录穿越
+ // 严格前缀匹配（含分隔符），防止目录穿越
         if ($realBackupDir === false || ($path !== $realBackupDir && strpos($path, $realBackupDir . DIRECTORY_SEPARATOR) !== 0)) {
             return false;
         }
@@ -494,9 +494,9 @@ class DatabaseBackupController extends Controller
         return $path;
     }
 
-    /**
-     * 格式化文件大小
-     */
+ /**
+ * 格式化文件大小
+ */
     private function formatSize($bytes) {
         if ($bytes >= 1048576) {
             return round($bytes / 1048576, 2) . ' MB';
@@ -507,9 +507,9 @@ class DatabaseBackupController extends Controller
         return $bytes . ' B';
     }
 
-    /**
-     * 清除模板缓存
-     */
+ /**
+ * 清除模板缓存
+ */
     private function clearTemplateCache() {
         $cacheDir = defined('CACHE_PATH') ? CACHE_PATH : (dirname(__DIR__, 2) . '/cache');
         if (!is_dir($cacheDir)) return;

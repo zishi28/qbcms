@@ -1,6 +1,6 @@
 <?php
 /**
- * 自定义标签导入（v1.11.0）
+ * 自定义标签导入
  *
  * 变量：$result 导入结果数组|null，$error 错误提示，$sources 数据源清单
  */
@@ -49,7 +49,7 @@ $okCount = $c['created'] + $c['updated'] + $c['renamed'];
             <span style="color:#52c41a;">新建 <?php echo (int)$c['created']; ?></span>
             <span style="color:var(--admin-primary);">覆盖 <?php echo (int)$c['updated']; ?></span>
             <span style="color:#fa8c16;">改名新建 <?php echo (int)$c['renamed']; ?></span>
-            <span style="color:var(--admin-text-muted);">跳过 <?php echo (int)$c['skipped']; ?></span>
+            <span class="u-muted">跳过 <?php echo (int)$c['skipped']; ?></span>
             <span style="color:#f5222d;">失败 <?php echo (int)$c['failed']; ?></span>
         </div>
         <?php if ($okCount > 0 && !empty($result['static_on'])): ?>
@@ -69,9 +69,9 @@ $okCount = $c['created'] + $c['updated'] + $c['renamed'];
         <table class="table">
             <thead>
                 <tr>
-                    <th style="width:60px;text-align:center;">#</th>
+                    <th class="w-60 u-center">#</th>
                     <th style="width:240px;">标签标识</th>
-                    <th style="width:100px;text-align:center;">结果</th>
+                    <th class="w-100 u-center">结果</th>
                     <th>说明</th>
                 </tr>
             </thead>
@@ -79,10 +79,10 @@ $okCount = $c['created'] + $c['updated'] + $c['renamed'];
                 <?php foreach ($result['rows'] as $i => $row): ?>
                 <?php $meta = $actionLabels[$row['action']] ?? [$row['action'], '#555']; ?>
                 <tr>
-                    <td style="text-align:center;"><?php echo $i + 1; ?></td>
+                    <td class="u-center"><?php echo $i + 1; ?></td>
                     <td><code style="background:#eef2ff;color:var(--admin-primary);padding:2px 8px;border-radius:3px;font-size:13px;"><?php echo e($row['name']); ?></code></td>
                     <td style="text-align:center;color:<?php echo $meta[1]; ?>;"><?php echo e($meta[0]); ?></td>
-                    <td style="color:var(--admin-text-secondary);font-size:13px;"><?php echo e($row['message']); ?></td>
+                    <td class="u-secondary u-fs-13"><?php echo e($row['message']); ?></td>
                 </tr>
                 <?php endforeach; ?>
             </tbody>
@@ -128,7 +128,7 @@ $okCount = $c['created'] + $c['updated'] + $c['renamed'];
                 </div>
             </div>
 
-            <div style="margin-top:22px;display:flex;gap:10px;">
+            <div class="form-actions">
                 <button type="submit" class="btn btn-primary">开始导入</button>
                 <a href="<?php echo admin_url('CustomTag', 'index'); ?>" class="btn btn-default">取消</a>
             </div>

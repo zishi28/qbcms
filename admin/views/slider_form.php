@@ -2,11 +2,11 @@
 /**
  * 轮播图添加/编辑表单视图
  *
- * @var array  $slider
- * @var array  $items
- * @var array  $categories
- * @var bool   $isEdit
- * @var array  $admin
+ * @var array $slider
+ * @var array $items
+ * @var array $categories
+ * @var bool $isEdit
+ * @var array $admin
  */
 $title = $isEdit ? '编辑轮播' : '添加轮播';
 $sliderType = $slider['type'] ?? 'custom';
@@ -17,8 +17,8 @@ $isCustom = $sliderType === 'custom';
  * 生成一行图片选择入口（MediaPicker：本地选择 + 上传 + 文件库浏览）
  * 替代原 KindEditor imageDialog / filemanagerDialog 弹窗。
  *
- * @param int|string $index   行序号（动态新增行模板传 __IDX__）
- * @param bool       $isTemplate 是否生成模板（仅用于 JS 动态新增行）
+ * @param int|string $index 行序号（动态新增行模板传 __IDX__）
+ * @param bool $isTemplate 是否生成模板（仅用于 JS 动态新增行）
  * @return string
  */
 $mkPicker = function ($index, $isTemplate = false) {
@@ -52,7 +52,7 @@ $pickerTpl = $mkPicker(0, true);
             <input type="hidden" name="id" value="<?php echo (int)($slider['id'] ?? 0); ?>">
 
             <div class="form-row">
-                <div class="form-group" style="flex: 1;">
+                <div class="form-group u-grow">
                     <label for="sname">轮播名称 <span class="required">*</span></label>
                     <input type="text" id="sname" name="name" value="<?php echo e($slider['name'] ?? ''); ?>" required maxlength="50" placeholder="如：首页Banner">
                     <p class="field-hint">前台标签调用：<br>
@@ -60,7 +60,7 @@ $pickerTpl = $mkPicker(0, true);
                         <code>{qbcms:slider id="<?php echo (int)($slider['id'] ?? 1); ?>"}</code>
                     </p>
                 </div>
-                <div class="form-group" style="flex: 1;">
+                <div class="form-group u-grow">
                     <label for="stype">轮播类型</label>
                     <select id="stype" name="type" onchange="toggleType(this.value)">
                         <option value="custom" <?php echo $isCustom ? 'selected' : ''; ?>>独立轮播</option>
@@ -70,15 +70,15 @@ $pickerTpl = $mkPicker(0, true);
             </div>
 
             <div class="form-row">
-                <div class="form-group" style="flex: 1;">
+                <div class="form-group u-grow">
                     <label for="swidth">宽度 (px)</label>
                     <input type="number" id="swidth" name="width" value="<?php echo (int)($slider['width'] ?? 0); ?>" min="0" placeholder="0=自适应">
                 </div>
-                <div class="form-group" style="flex: 1;">
+                <div class="form-group u-grow">
                     <label for="sheight">高度 (px) <span class="required">*</span></label>
                     <input type="number" id="sheight" name="height" value="<?php echo (int)($slider['height'] ?? 400); ?>" required min="50" max="2000">
                 </div>
-                <div class="form-group" style="flex: 1;">
+                <div class="form-group u-grow">
                     <label for="snum">数量上限</label>
                     <input type="number" id="snum" name="num" value="<?php echo (int)($slider['num'] ?? 5); ?>" min="1" max="20">
                     <p class="field-hint">独立轮播：实际添加几张就显示几张（不超过上限）；文章轮播：截取文章数量</p>
@@ -86,7 +86,7 @@ $pickerTpl = $mkPicker(0, true);
             </div>
 
             <div class="form-row">
-                <div class="form-group" style="flex: 1;">
+                <div class="form-group u-grow">
                     <label for="seffect">切换效果</label>
                     <select id="seffect" name="effect">
                         <option value="slide" <?php echo ($slider['effect'] ?? 'slide') === 'slide' ? 'selected' : ''; ?>>滑动</option>
@@ -94,14 +94,14 @@ $pickerTpl = $mkPicker(0, true);
                         <option value="cube" <?php echo ($slider['effect'] ?? '') === 'cube' ? 'selected' : ''; ?>>立方体</option>
                     </select>
                 </div>
-                <div class="form-group" style="flex: 1;">
+                <div class="form-group u-grow">
                     <label for="sautoplay">自动播放</label>
                     <select id="sautoplay" name="autoplay">
                         <option value="1" <?php echo (($slider['autoplay'] ?? 1) == 1) ? 'selected' : ''; ?>>启用</option>
                         <option value="0" <?php echo (($slider['autoplay'] ?? 1) == 0) ? 'selected' : ''; ?>>禁用</option>
                     </select>
                 </div>
-                <div class="form-group" style="flex: 1;">
+                <div class="form-group u-grow">
                     <label for="sstatus">状态</label>
                     <select id="sstatus" name="status">
                         <option value="1" <?php echo (($slider['status'] ?? 1) == 1) ? 'selected' : ''; ?>>启用</option>
@@ -131,15 +131,15 @@ $pickerTpl = $mkPicker(0, true);
                                     <?php endif; ?>
                                 </div>
                             </div>
-                            <div style="flex:1;">
+                            <div class="u-grow">
                                 <label style="font-size:12px;color:var(--admin-text-secondary);margin-bottom:4px;display:block;">标题（可选）</label>
                                 <input type="text" name="items[<?php echo $index; ?>][title]" value="<?php echo e($item['title'] ?? ''); ?>" class="input-full" placeholder="显示标题" style="width:100%;">
                             </div>
-                            <div style="flex:1;">
+                            <div class="u-grow">
                                 <label style="font-size:12px;color:var(--admin-text-secondary);margin-bottom:4px;display:block;">跳转链接</label>
                                 <input type="text" name="items[<?php echo $index; ?>][link]" value="<?php echo e($item['link'] ?? ''); ?>" class="input-full" placeholder="https://..." style="width:100%;">
                             </div>
-                            <div style="width:80px;">
+                            <div class="w-80">
                                 <label style="font-size:12px;color:var(--admin-text-secondary);margin-bottom:4px;display:block;">排序</label>
                                 <input type="number" name="items[<?php echo $index; ?>][sort_order]" value="<?php echo (int)($item['sort_order'] ?? $index); ?>" style="width:60px;">
                             </div>
@@ -173,7 +173,7 @@ $pickerTpl = $mkPicker(0, true);
                     </div>
 
                     <div class="form-row" style="margin-top:15px;">
-                        <div class="form-group" style="flex: 1;">
+                        <div class="form-group u-grow">
                             <label for="afilter">文章属性</label>
                             <select id="afilter" name="filter">
                                 <option value="all" <?php echo ($config['filter'] ?? 'all') === 'all' ? 'selected' : ''; ?>>全部文章</option>
@@ -181,7 +181,7 @@ $pickerTpl = $mkPicker(0, true);
                                 <option value="top" <?php echo ($config['filter'] ?? '') === 'top' ? 'selected' : ''; ?>>置顶文章</option>
                             </select>
                         </div>
-                        <div class="form-group" style="flex: 1;">
+                        <div class="form-group u-grow">
                             <label for="aorder">排序方式</label>
                             <select id="aorder" name="order">
                                 <option value="time" <?php echo ($config['order'] ?? 'time') === 'time' ? 'selected' : ''; ?>>发布时间</option>
@@ -193,7 +193,7 @@ $pickerTpl = $mkPicker(0, true);
                 </div>
             </div>
 
-            <div class="form-actions" style="margin-top: 20px;">
+            <div class="form-actions">
                 <button type="submit" class="btn btn-primary">保存</button>
                 <a href="<?php echo admin_url('Slider'); ?>" class="btn btn-secondary">取消</a>
             </div>
@@ -233,15 +233,15 @@ function addSliderItem() {
         sliderPickerTpl.replace(/__IDX__/g, itemIndex) +
         '</div>' +
         '<div class="slider-thumb" id="slider-prev-' + itemIndex + '" style="margin-top:4px;"></div></div>' +
-        '<div style="flex:1;"><label style="font-size:12px;color:var(--admin-text-secondary);margin-bottom:4px;display:block;">标题（可选）</label>' +
+        '<div class="u-grow"><label style="font-size:12px;color:var(--admin-text-secondary);margin-bottom:4px;display:block;">标题（可选）</label>' +
         '<input type="text" name="items[' + itemIndex + '][title]" class="input-full" placeholder="显示标题" style="width:100%;"></div>' +
-        '<div style="flex:1;"><label style="font-size:12px;color:var(--admin-text-secondary);margin-bottom:4px;display:block;">跳转链接</label>' +
+        '<div class="u-grow"><label style="font-size:12px;color:var(--admin-text-secondary);margin-bottom:4px;display:block;">跳转链接</label>' +
         '<input type="text" name="items[' + itemIndex + '][link]" class="input-full" placeholder="https://..." style="width:100%;"></div>' +
-        '<div style="width:80px;"><label style="font-size:12px;color:var(--admin-text-secondary);margin-bottom:4px;display:block;">排序</label>' +
-        '<input type="number" name="items[' + itemIndex + '][sort_order]" value="' + itemIndex + '" style="width:60px;"></div>' +
+        '<div class="w-80"><label style="font-size:12px;color:var(--admin-text-secondary);margin-bottom:4px;display:block;">排序</label>' +
+        '<input class="w-60" type="number" name="items[' + itemIndex + '][sort_order]" value="' + itemIndex + '"></div>' +
         '<button type="button" class="btn btn-sm btn-danger" onclick="this.closest(\'.slider-item-row\').remove()">删除</button>';
     container.appendChild(div);
-    // 动态新增的 MediaPicker 需要重新绑定（bind 幂等，可重复调用）
+ // 动态新增的 MediaPicker 需要重新绑定（bind 幂等，可重复调用）
     if (typeof window.qbcmsMediaPickerRefresh === 'function') { window.qbcmsMediaPickerRefresh(); }
     itemIndex++;
 }

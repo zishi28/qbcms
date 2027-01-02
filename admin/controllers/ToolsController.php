@@ -7,11 +7,11 @@ use qbcms\Core\Controller;
  * 「更多工具」聚合页
  *
  * 定位：把日常运营不常点开的运维/开发类工具收在一页，左侧菜单只保留一个入口，
- *       避免侧栏被低频功能占满。功能本身都在——每项都能从这里进入，原页面、
- *       原权限判定完全不变；唯一例外是「统计分析」（官网版专有模块，入口见侧栏菜单）。
+ * 避免侧栏被低频功能占满。功能本身都在——每项都能从这里进入，原页面、
+ * 原权限判定完全不变；唯一例外是「统计分析」（官网版专有模块，入口见侧栏菜单）。
  *
  * 权限：本页自身不设权限点（任何已登录管理员可打开），页面内逐项按各自的权限键
- *       判定可用性；无权限的项会明确标注「无访问权限」而不是隐藏，便于排查授权。
+ * 判定可用性；无权限的项会明确标注「无访问权限」而不是隐藏，便于排查授权。
  */
 class ToolsController extends Controller
 {
@@ -20,11 +20,11 @@ class ToolsController extends Controller
         $this->checkAdminLogin();
     }
 
-    /**
-     * 工具入口清单
-     *
-     * @return array 每项：name / controller / desc / perm / icon / official_only
-     */
+ /**
+ * 工具入口清单
+ *
+ * @return array 每项：name / controller / desc / perm / icon / official_only
+ */
     public static function entries() {
         return [
             [
@@ -56,6 +56,41 @@ class ToolsController extends Controller
                 'icon'       => '&#128194;',
             ],
             [
+                'name'       => '站点体检',
+                'controller' => 'ToolsHealth',
+                'desc'       => '运行环境、伪静态与静态化、目录权限、备份与接口配置的一次性只读巡检',
+                'perm'       => 'tools_health',
+                'icon'       => '&#129658;',
+            ],
+            [
+                'name'       => '安全扫描',
+                'controller' => 'ToolsSecurity',
+                'desc'       => '上传目录脚本混入、源码后门特征、敏感文件暴露与后台加固项检查',
+                'perm'       => 'tools_security',
+                'icon'       => '&#128737;',
+            ],
+            [
+                'name'       => '孤儿文件清理',
+                'controller' => 'ToolsOrphan',
+                'desc'       => '找出 uploads 下没被任何内容引用的文件，预览后勾选删除（删前自动备份）',
+                'perm'       => 'tools_orphan',
+                'icon'       => '&#128465;',
+            ],
+            [
+                'name'       => 'API 调试台',
+                'controller' => 'ToolsApiDebug',
+                'desc'       => '按网关规范生成签名材料，可实发请求并查看状态码、响应与等价 curl',
+                'perm'       => 'tools_api_debug',
+                'icon'       => '&#128268;',
+            ],
+            [
+                'name'       => 'Webhook 订阅',
+                'controller' => 'ToolsWebhook',
+                'desc'       => '内容发布 / 更新 / 下线 / 删除时推送给前端站点或第三方，含签名、重试与投递日志',
+                'perm'       => 'tools_webhook',
+                'icon'       => '&#128225;',
+            ],
+            [
                 'name'       => '接口应用',
                 'controller' => 'ApiApp',
                 'desc'       => '开放接口的应用、密钥与调用范围管理',
@@ -69,15 +104,15 @@ class ToolsController extends Controller
                 'perm'       => 'update',
                 'icon'       => '&#128260;',
             ],
-            // 说明：「统计分析」属官网版专有模块（标准版 / 公共版不含 admin/controllers/StatsController.php
-            // 与 admin/views/stats/），故**不列入本聚合页**——公共版若列出该入口，点开只会 404。
-            // 官网版保留入口，改由侧栏菜单提供（见 admin/views/layout.php 中按模块存在性追加的菜单项）。
+ // 说明：「统计分析」属官网版专有模块（标准版 / 公共版不含 admin/controllers/StatsController.php
+ // 与 admin/views/stats/），故**不列入本聚合页**——公共版若列出该入口，点开只会 404。
+ // 官网版保留入口，改由侧栏菜单提供（见 admin/views/layout.php 中按模块存在性追加的菜单项）。
         ];
     }
 
-    /**
-     * 工具聚合页
-     */
+ /**
+ * 工具聚合页
+ */
     public function index() {
         $entries = [];
         foreach (self::entries() as $item) {

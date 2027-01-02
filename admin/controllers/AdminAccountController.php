@@ -16,9 +16,9 @@ class AdminAccountController extends Controller
         $this->checkAdminLogin();
     }
 
-    /**
-     * 管理员列表
-     */
+ /**
+ * 管理员列表
+ */
     public function index() {
         $error = input('error', '', 'get');
         $success = input('success', 0, 'get');
@@ -37,9 +37,9 @@ class AdminAccountController extends Controller
         ]);
     }
 
-    /**
-     * 创建/编辑管理员表单
-     */
+ /**
+ * 创建/编辑管理员表单
+ */
     public function form() {
         $id = (int)input('id', 0, 'get');
         $error = input('error', '', 'get');
@@ -54,7 +54,7 @@ class AdminAccountController extends Controller
             if (!$editAdmin) {
                 redirect(admin_url('AdminAccount'));
             }
-            // M1 修复：非超管不得查看/编辑超管账号
+ // 非超管不得查看/编辑超管账号
             if ((int)$editAdmin['role_id'] === 1) {
                 $currentPerms = $_SESSION['admin_permissions'] ?? [];
                 if (!in_array('*', $currentPerms)) {
@@ -71,11 +71,11 @@ class AdminAccountController extends Controller
         ]);
     }
 
-    /**
-     * 保存管理员（创建或更新）
-     */
+ /**
+ * 保存管理员（创建或更新）
+ */
     public function save() {
-        // 方法级权限校验（与控制器级拦截形成防御纵深）
+ // 方法级权限校验（与控制器级拦截形成防御纵深）
         if (!$this->hasPermission('admin_account')) {
             $this->adminDisplay('no_permission', ['admin' => $this->getAdmin()]);
             return;
@@ -88,7 +88,7 @@ class AdminAccountController extends Controller
         $username = trim(input('username', '', 'post'));
         $password = input('password', '', 'post');
         $roleId = (int)input('role_id', 0, 'post');
-        // 中文昵称：仅用于后台显示，登录仍用 username；留空则回退显示用户名
+ // 中文昵称：仅用于后台显示，登录仍用 username；留空则回退显示用户名
         $nickname = normalize_admin_nickname(input('nickname', '', 'post'));
         $currentAdminId = (int)($_SESSION['admin_id'] ?? 0);
 
@@ -103,8 +103,8 @@ class AdminAccountController extends Controller
         $adminModel = $this->model('Admin');
         $roleModel = new AdminRoleModel();
 
-        // 统一口径：超级管理员（id=1）的用户名不可修改，与个人信息页一致
-        // （表单对该账号已 readonly，正常提交回传原值；此处仅对篡改请求做归一化兜底）
+ // 统一口径：超级管理员（id=1）的用户名不可修改，与个人信息页一致
+ // （表单对该账号已 readonly，正常提交回传原值；此处仅对篡改请求做归一化兜底）
         if ($id === 1) {
             $superRow = $adminModel->getById(1);
             if ($superRow) {
@@ -112,35 +112,35 @@ class AdminAccountController extends Controller
             }
         }
 
-        // 检查用户名唯一性
+ // 检查用户名唯一性
         $existing = $adminModel->findByUsername($username);
         if ($existing && (int)$existing['id'] !== $id) {
             redirect(admin_url('AdminAccount', 'form', ['id' => $id, 'error' => ('用户名已存在')]));
         }
 
-        // 确保角色存在且启用
+ // 确保角色存在且启用
         $role = $roleModel->getById($roleId);
         if (!$role) {
             redirect(admin_url('AdminAccount', 'form', ['id' => $id, 'error' => ('角色不存在')]));
         }
 
-        // M1 修复：仅超管可分配超管角色或编辑超管账号
+ // 仅超管可分配超管角色或编辑超管账号
         $currentPerms = $_SESSION['admin_permissions'] ?? [];
         if (($roleId == 1 || $id == 1) && !in_array('*', $currentPerms)) {
             redirect(admin_url('AdminAccount', 'index', ['error' => ('无权限操作超管账号')]));
         }
 
         if ($id > 0) {
-            // ===== 编辑 =====
+ // ===== 编辑 =====
             $isSuperAdmin = ($id === 1);
             $isSelfEdit = ($id === $currentAdminId);
 
-            // 超级管理员的角色不可更改
+ // 超级管理员的角色不可更改
             if ($isSuperAdmin) {
                 $roleId = 1;
             }
 
-            // 不能更改自己的角色（防止锁死自己）
+ // 不能更改自己的角色（防止锁死自己）
             if ($isSelfEdit && !$isSuperAdmin) {
                 $currentAdmin = $adminModel->getById($currentAdminId);
                 if ($currentAdmin && (int)$currentAdmin['role_id'] !== $roleId) {
@@ -154,7 +154,7 @@ class AdminAccountController extends Controller
                 'role_id'  => $roleId,
             ];
 
-            // 密码为空则不修改，有值则更新（L4 修复：增加密码强度校验）
+ // 密码为空则不修改，有值则更新（增加密码强度校验）
             if (!empty($password)) {
                 $strength = validate_password_strength($password);
                 if (!$strength['valid']) {
@@ -165,18 +165,18 @@ class AdminAccountController extends Controller
 
             $adminModel->updateById($id, $data);
 
-            // 如果编辑的是当前管理员，同步更新 session 权限
+ // 如果编辑的是当前管理员，同步更新 session 权限
             if ($isSelfEdit) {
                 $_SESSION['admin_role_id'] = $roleId;
                 $_SESSION['admin_permissions'] = AdminRoleModel::parsePermissions($role['permissions']);
-                // 自己改了自己的昵称：同步会话，顶栏立即生效
+ // 自己改了自己的昵称：同步会话，顶栏立即生效
                 $_SESSION['admin_nickname'] = $nickname;
             }
 
             Log::record('admin', 'edit', $id, $username);
             redirect(admin_url('AdminAccount') . '&success=1');
         } else {
-            // ===== 创建 =====
+ // ===== 创建 =====
             if (empty($password)) {
                 redirect(admin_url('AdminAccount', 'form', ['error' => ('请设置密码')]));
             }
@@ -200,16 +200,16 @@ class AdminAccountController extends Controller
         }
     }
 
-    /**
-     * 删除管理员
-     */
+ /**
+ * 删除管理员
+ */
     public function delete() {
-        // 方法级权限校验（与控制器级拦截形成防御纵深）
+ // 方法级权限校验（与控制器级拦截形成防御纵深）
         if (!$this->hasPermission('admin_account')) {
             $this->adminDisplay('no_permission', ['admin' => $this->getAdmin()]);
             return;
         }
-        // M1 修复：删除操作强制 POST，防止 CSRF 诱导
+ // 删除操作强制 POST，防止 CSRF 诱导
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(admin_url('AdminAccount'));
         }
@@ -220,19 +220,19 @@ class AdminAccountController extends Controller
 
         $currentAdminId = (int)($_SESSION['admin_id'] ?? 0);
 
-        // 不能删除自己
+ // 不能删除自己
         if ($id === $currentAdminId) {
             redirect(admin_url('AdminAccount', 'index', ['error' => ('不能删除自己')]));
         }
 
-        // 超级管理员不可删除
+ // 超级管理员不可删除
         if ($id === 1) {
             redirect(admin_url('AdminAccount', 'index', ['error' => ('超级管理员不可删除')]));
         }
 
         $adminModel = $this->model('Admin');
 
-        // 检查是否是最后一个超级管理员
+ // 检查是否是最后一个超级管理员
         $target = $adminModel->getById($id);
         if ($target && (int)$target['role_id'] === 1) {
             $superCount = $adminModel->countByRole(1);

@@ -3,11 +3,11 @@
  * ThemeChannel - QBCMS 主题在线通道（应用中心 · 主题市场）
  *
  * 职责：
- *   1. 接口地址：读取/保存主题清单接口（settings.theme_server_url；留空即关闭在线通道）
- *   2. 检查：按节流间隔请求远端主题清单，缓存清单与检查时间
- *   3. 合并：远端清单 + 本地已装主题 → 标注可安装 / 可升级 / 已最新
- *   4. 下载：仅 https（本机调试放行 localhost），按清单声明的 size/sha256 校验
- *   5. 安装/升级：下载校验通过后交 ThemeManager（保留签名/白名单/结构校验，不降低强度）
+ * 1. 接口地址：读取/保存主题清单接口（settings.theme_server_url；留空即关闭在线通道）
+ * 2. 检查：按节流间隔请求远端主题清单，缓存清单与检查时间
+ * 3. 合并：远端清单 + 本地已装主题 → 标注可安装 / 可升级 / 已最新
+ * 4. 下载：仅 https（本机调试放行 localhost），按清单声明的 size/sha256 校验
+ * 5. 安装/升级：下载校验通过后交 ThemeManager（保留签名/白名单/结构校验，不降低强度）
  *
  * 不新建数据表，只读写 settings 键值；下载产物落 cache/theme_channel/，属可清除缓存。
  *
@@ -19,7 +19,7 @@ use qbcms\Core\ThemeManager;
 
 class ThemeChannel
 {
-    /** 默认主题清单接口地址（留空时不使用；界面以占位提示给出） */
+ /** 默认主题清单接口地址（留空时不使用；界面以占位提示给出） */
     const DEFAULT_SOURCE_URL = 'https://update.qbcms.com/api/theme_list.php';
 
     const SETTING_SOURCE         = 'theme_server_url';
@@ -27,13 +27,13 @@ class ThemeChannel
     const SETTING_CHECK_INTERVAL = 'theme_check_interval';
     const SETTING_LATEST_INFO    = 'theme_latest_info';
 
-    /** @var string 站点根 */
+ /** @var string 站点根 */
     private $root;
 
-    /** @var string 下载工作目录 */
+ /** @var string 下载工作目录 */
     private $workDir;
 
-    /** @var string 最近一次错误 */
+ /** @var string 最近一次错误 */
     private $lastError = '';
 
     public function __construct()
@@ -48,14 +48,14 @@ class ThemeChannel
         return $this->lastError;
     }
 
-    /* ================================================================
-     * 一、接口地址
-     * ================================================================ */
+ /* ================================================================
+ * 一、接口地址
+ * ================================================================ */
 
-    /**
-     * 接口地址：从未配置时返回官方默认地址；显式保存为空串表示关闭在线通道
-     * @return string
-     */
+ /**
+ * 接口地址：从未配置时返回官方默认地址；显式保存为空串表示关闭在线通道
+ * @return string
+ */
     public function getSourceUrl()
     {
         $raw = $this->readSetting(self::SETTING_SOURCE, null);
@@ -65,11 +65,11 @@ class ThemeChannel
         return trim((string)$raw);
     }
 
-    /**
-     * 保存接口地址（仅接受 http/https；空串表示关闭在线通道）
-     * @param string $url
-     * @return array ['success'=>bool,'message'=>string]
-     */
+ /**
+ * 保存接口地址（仅接受 http/https；空串表示关闭在线通道）
+ * @param string $url
+ * @return array ['success'=>bool,'message'=>string]
+ */
     public function setSourceUrl($url)
     {
         $url = trim((string)$url);
@@ -88,16 +88,16 @@ class ThemeChannel
         return $this->getSourceUrl() !== '';
     }
 
-    /* ================================================================
-     * 二、检查远端清单
-     * ================================================================ */
+ /* ================================================================
+ * 二、检查远端清单
+ * ================================================================ */
 
-    /**
-     * 检查远端主题清单（节流 + 缓存）
-     *
-     * @param bool $force 强制刷新
-     * @return array ['success'=>bool,'cached'=>bool,'message'=>string,'data'=>array]
-     */
+ /**
+ * 检查远端主题清单（节流 + 缓存）
+ *
+ * @param bool $force 强制刷新
+ * @return array ['success'=>bool,'cached'=>bool,'message'=>string,'data'=>array]
+ */
     public function check($force = false)
     {
         $this->lastError = '';
@@ -165,19 +165,19 @@ class ThemeChannel
         return ['ok' => false, 'checked' => false, 'themes' => []];
     }
 
-    /* ================================================================
-     * 三、规范化与合并
-     * ================================================================ */
+ /* ================================================================
+ * 三、规范化与合并
+ * ================================================================ */
 
-    /**
-     * 规范化远端主题清单：返回 [name => entry]
-     *
-     * entry: name/title/description/author/official/parent/latest_version/versions/latest
-     * 版本号非法、缺下载地址或缺 sha256 的条目会被剔除。
-     *
-     * @param array $info check()/getCachedInfo() 返回的数据
-     * @return array
-     */
+ /**
+ * 规范化远端主题清单：返回 [name => entry]
+ *
+ * entry: name/title/description/author/official/parent/latest_version/versions/latest
+ * 版本号非法、缺下载地址或缺 sha256 的条目会被剔除。
+ *
+ * @param array $info check/getCachedInfo 返回的数据
+ * @return array
+ */
     public static function normalizeRemote($info)
     {
         $out = [];
@@ -232,22 +232,22 @@ class ThemeChannel
         return $out;
     }
 
-    /**
-     * 读取远端主题（读缓存，不联网）
-     * @return array
-     */
+ /**
+ * 读取远端主题（读缓存，不联网）
+ * @return array
+ */
     public function getRemoteThemes()
     {
         return self::normalizeRemote($this->getCachedInfo());
     }
 
-    /**
-     * 本地主题 + 远端清单合并
-     *
-     * @param array $remote normalizeRemote 的结果
-     * @param array $local  ThemeManager::getThemes() 的结果
-     * @return array 主题行数组（本地优先，追加仅在远端出现的主题）
-     */
+ /**
+ * 本地主题 + 远端清单合并
+ *
+ * @param array $remote normalizeRemote 的结果
+ * @param array $local ThemeManager::getThemes 的结果
+ * @return array 主题行数组（本地优先，追加仅在远端出现的主题）
+ */
     public static function mergeStatus($remote, $local)
     {
         $rows = [];
@@ -262,8 +262,8 @@ class ThemeChannel
             $row['remote_status'] = 'none';
             $row['remote_version'] = '';
 
-            // v1.11.1：来源与作者（与插件列表口径一致）
-            //   内置主题 → builtin；远端清单同名且 official → official；其余带清单的本地主题 → contribution
+ // 来源与作者（与插件列表口径一致）
+ // 内置主题 → builtin；远端清单同名且 official → official；其余带清单的本地主题 → contribution
             $remoteEntry = isset($remote[$name]) ? $remote[$name] : null;
             $author = isset($theme['author']) ? (string)$theme['author'] : '';
             if ($author === '' && $remoteEntry !== null && isset($remoteEntry['author'])) {
@@ -329,17 +329,17 @@ class ThemeChannel
         return $rows;
     }
 
-    /* ================================================================
-     * 四、下载
-     * ================================================================ */
+ /* ================================================================
+ * 四、下载
+ * ================================================================ */
 
-    /**
-     * 下载主题包并按清单校验完整性
-     *
-     * @param string $name
-     * @param string $version 空则取最新
-     * @return array ['success'=>bool,'message'=>string,'path'=>string,'entry'=>array|null]
-     */
+ /**
+ * 下载主题包并按清单校验完整性
+ *
+ * @param string $name
+ * @param string $version 空则取最新
+ * @return array ['success'=>bool,'message'=>string,'path'=>string,'entry'=>array|null]
+ */
     public function download($name, $version = '')
     {
         $this->lastError = '';
@@ -390,13 +390,13 @@ class ThemeChannel
         return ['success' => true, 'message' => '下载完成', 'path' => $target, 'entry' => $entry];
     }
 
-    /* ================================================================
-     * 五、在线安装 / 在线升级
-     * ================================================================ */
+ /* ================================================================
+ * 五、在线安装 / 在线升级
+ * ================================================================ */
 
-    /**
-     * 在线安装主题：下载校验 → 登记白名单 themes 段 → 走 ThemeManager ZIP 安装（不自动启用）
-     */
+ /**
+ * 在线安装主题：下载校验 → 登记白名单 themes 段 → 走 ThemeManager ZIP 安装（不自动启用）
+ */
     public function installOnline($name, $version = '')
     {
         $dl = $this->download($name, $version);
@@ -416,9 +416,9 @@ class ThemeChannel
         return $result;
     }
 
-    /**
-     * 在线升级主题：下载校验 → 登记白名单 → ThemeManager 备份后覆盖，失败自动回滚
-     */
+ /**
+ * 在线升级主题：下载校验 → 登记白名单 → ThemeManager 备份后覆盖，失败自动回滚
+ */
     public function upgradeOnline($name, $version = '')
     {
         $dl = $this->download($name, $version);
@@ -438,9 +438,9 @@ class ThemeChannel
         return $result;
     }
 
-    /* ================================================================
-     * 六、内部工具
-     * ================================================================ */
+ /* ================================================================
+ * 六、内部工具
+ * ================================================================ */
 
     private function readSetting($name, $default = '')
     {
@@ -461,7 +461,7 @@ class ThemeChannel
             $settings = new \model\SettingsModel();
             $settings->set($name, (string)$value);
         } catch (\Throwable $e) {
-            // 设置写入失败不阻断主流程
+ // 设置写入失败不阻断主流程
         }
     }
 

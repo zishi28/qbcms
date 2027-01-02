@@ -1,36 +1,36 @@
 <?php
 /**
- * QBCMS 升级迁移脚本：1.12.0 · 会员投稿栏目「按角色批量授权」
+ * QBCMS 升级迁移脚本： · 会员投稿栏目「按角色批量授权」
  *
  * 作用：
- *   1. 新建 member_role_categories 表（role_id, category_id），并对 (role_id, category_id) 建唯一索引；
- *      会员最终可投栏目 = 本表的角色授权栏目 ∪ member_categories 的个人追加栏目。
- *   2. 不改既有 member_categories 数据（继续作为个人追加授权），不改 member_roles 表结构。
+ * 1. 新建 member_role_categories 表（role_id, category_id），并对 (role_id, category_id) 建唯一索引；
+ * 会员最终可投栏目 = 本表的角色授权栏目 ∪ member_categories 的个人追加栏目。
+ * 2. 不改既有 member_categories 数据（继续作为个人追加授权），不改 member_roles 表结构。
  *
  * 重要说明：
- *   1. install/ 属受保护前缀，只随「全量包」分发，升级包不会携带本脚本。
- *      无法运行脚本的站点可手工执行等价 SQL（各语句先判断不存在再执行，此处省略判断）：
- *       SQLite:  CREATE TABLE {PREFIX}member_role_categories (
- *                   id INTEGER PRIMARY KEY AUTOINCREMENT,
- *                   role_id INTEGER DEFAULT 0,
- *                   category_id INTEGER DEFAULT 0
- *                );
- *                CREATE UNIQUE INDEX {PREFIX}member_role_categories_role_cat_idx
- *                   ON {PREFIX}member_role_categories(role_id, category_id);
- *                CREATE INDEX {PREFIX}member_role_categories_role_idx
- *                   ON {PREFIX}member_role_categories(role_id);
- *       MySQL:   CREATE TABLE `{PREFIX}member_role_categories` (
- *                   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
- *                   `role_id` INT UNSIGNED DEFAULT 0,
- *                   `category_id` INT UNSIGNED DEFAULT 0,
- *                   UNIQUE KEY `{PREFIX}member_role_categories_role_cat_idx` (`role_id`, `category_id`),
- *                   INDEX `{PREFIX}member_role_categories_role_idx` (`role_id`)
- *                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
- *   2. 必须在站点根目录（web/）执行：
- *        php install/upgrade/1.12.0_role_post_categories.php
- *        php install/upgrade/1.12.0_role_post_categories.php --dry-run
- *   3. 幂等：表 / 索引已存在时跳过，重复执行不报错、不破坏数据。
- *   4. 输出 JSON 报告。
+ * 1. install/ 属受保护前缀，只随「全量包」分发，升级包不会携带本脚本。
+ * 无法运行脚本的站点可手工执行等价 SQL（各语句先判断不存在再执行，此处省略判断）：
+ * SQLite: CREATE TABLE {PREFIX}member_role_categories (
+ * id INTEGER PRIMARY KEY AUTOINCREMENT,
+ * role_id INTEGER DEFAULT 0,
+ * category_id INTEGER DEFAULT 0
+ * );
+ * CREATE UNIQUE INDEX {PREFIX}member_role_categories_role_cat_idx
+ * ON {PREFIX}member_role_categories(role_id, category_id);
+ * CREATE INDEX {PREFIX}member_role_categories_role_idx
+ * ON {PREFIX}member_role_categories(role_id);
+ * MySQL: CREATE TABLE `{PREFIX}member_role_categories` (
+ * `id` INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ * `role_id` INT UNSIGNED DEFAULT 0,
+ * `category_id` INT UNSIGNED DEFAULT 0,
+ * UNIQUE KEY `{PREFIX}member_role_categories_role_cat_idx` (`role_id`, `category_id`),
+ * INDEX `{PREFIX}member_role_categories_role_idx` (`role_id`)
+ * ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+ * 2. 必须在站点根目录（web/）执行：
+ * php install/upgrade/1.12.0_role_post_categories.php
+ * php install/upgrade/1.12.0_role_post_categories.php --dry-run
+ * 3. 幂等：表 / 索引已存在时跳过，重复执行不报错、不破坏数据。
+ * 4. 输出 JSON 报告。
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -67,7 +67,7 @@ try {
     $ddl  = new \qbcms\Core\Db\DDL($db);
     $pdo  = $db->getPdo();
 
-    // ---- 1. member_role_categories 表 ----
+ // ---- 1. member_role_categories 表 ----
     $table = 'member_role_categories';
     if ($ddl->hasTable($table)) {
         $report['actions'][] = 'member_role_categories 表已存在，跳过';
@@ -91,7 +91,7 @@ try {
         $report['actions'][] = $dryRun ? 'would create member_role_categories 表' : 'created member_role_categories 表';
     }
 
-    // ---- 2. 唯一索引 (role_id, category_id) ----
+ // ---- 2. 唯一索引 (role_id, category_id) ----
     $prefix = defined('DB_PREFIX') ? DB_PREFIX : '';
     $ukeyName = $prefix . 'member_role_categories_role_cat_idx';
     if ($ddl->indexExists($table, $ukeyName)) {
@@ -103,7 +103,7 @@ try {
         $report['actions'][] = $dryRun ? 'would create (role_id, category_id) 唯一索引' : 'created (role_id, category_id) 唯一索引';
     }
 
-    // ---- 3. 普通索引 (role_id) ----
+ // ---- 3. 普通索引 (role_id) ----
     $roleIdxName = $prefix . 'member_role_categories_role_idx';
     if ($ddl->indexExists($table, $roleIdxName)) {
         $report['actions'][] = 'member_role_categories (role_id) 索引已存在，跳过';

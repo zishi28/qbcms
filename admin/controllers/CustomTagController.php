@@ -5,7 +5,7 @@ use qbcms\Core\Controller;
 use model\CustomTagModel;
 
 /**
- * 自定义标签控制器（L3）
+ * 自定义标签控制器
  *
  * 管理后台自定义标签（数据源选择器 + 条件配置器 + 循环体模板），
  * 前台模板通过 {qbcms:custom name="xxx"} 引用。
@@ -17,12 +17,12 @@ class CustomTagController extends Controller
         $this->checkAdminLogin();
     }
 
-    /**
-     * 列表：分页 + 关键词搜索 + 状态切换 + 删除
-     */
+ /**
+ * 列表：分页 + 关键词搜索 + 状态切换 + 删除
+ */
     public function index() {
         $model = new CustomTagModel();
-        // v1.11.0：Tab 化入口 —— tab=tag（自定义标签）/ content（自定义内容）
+ // Tab 化入口 —— tab=tag（自定义标签）/ content（自定义内容）
         $tab = strtolower(trim((string)input('tab', 'tag', 'get')));
         if (!in_array($tab, ['tag', 'content'], true)) {
             $tab = 'tag';
@@ -36,16 +36,16 @@ class CustomTagController extends Controller
 
         $result = $model->getList($page, $pageSize, $keyword, $tab);
 
-        // 状态切换（POST 操作，防 CSRF）
+ // 状态切换（POST 操作，防 CSRF）
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            // v1.11.0：toggle 以 POST 为主，兼容 URL 传参（历史页面把 toggle 放在 action 查询串里）
+ // toggle 以 POST 为主，兼容 URL 传参（历史页面把 toggle 放在 action 查询串里）
         $toggle = (int)input('toggle', (int)input('toggle', 0, 'get'), 'post');
             if ($toggle > 0) {
                 $tag = $model->findById($toggle);
                 if ($tag) {
                     $newStatus = (int)$tag['status'] === 1 ? 0 : 1;
                     $model->updateById($toggle, ['status' => $newStatus, 'update_time' => time()]);
-                    // 状态变更后清除缓存，避免前台误用旧状态（缓存与状态联动）
+ // 状态变更后清除缓存，避免前台误用旧状态（缓存与状态联动）
                     $model->clearTagCache($tag['tag_name']);
                     redirect(admin_url('CustomTag', 'index', [
                         'tab' => $tab, 'page' => $page, 'pageSize' => $pageSize, 'keyword' => $keyword,
@@ -68,11 +68,11 @@ class CustomTagController extends Controller
         ]);
     }
 
-    /**
-     * 新增表单
-     */
+ /**
+ * 新增表单
+ */
 public function create() {
-        // v1.9.1 条目 5：两个并排入口——默认进「自定义标签」表单，type=html 进「自定义内容」表单
+ // 两个并排入口——默认进「自定义标签」表单，type=html 进「自定义内容」表单
         if (strtolower(trim((string)input('type', '', 'get'))) === 'html') {
             $this->adminDisplay('custom_content_edit', [
                 'tag'    => null,
@@ -91,9 +91,9 @@ public function create() {
         ]);
     }
 
-    /**
-     * 编辑表单
-     */
+ /**
+ * 编辑表单
+ */
     public function edit() {
         $id = (int)input('id', 0, 'get');
         $model = new CustomTagModel();
@@ -102,7 +102,7 @@ $tag = $model->findById($id);
             redirect(admin_url('CustomTag', 'index'));
         }
 
-        // 片段型记录回自己的表单：按记录自身 data_source 判型，不依赖 URL 参数
+ // 片段型记录回自己的表单：按记录自身 data_source 判型，不依赖 URL 参数
         if (($tag['data_source'] ?? '') === 'html') {
             $this->adminDisplay('custom_content_edit', [
                 'tag'    => $tag,
@@ -113,7 +113,7 @@ $tag = $model->findById($id);
             return;
         }
 
-        // 解析已有条件、排序，供表单回显
+ // 解析已有条件、排序，供表单回显
         $conditions = json_decode($tag['conditions_json'] ?: '', true);
         if (!is_array($conditions)) {
             $conditions = [];
@@ -142,9 +142,9 @@ $tag = $model->findById($id);
         ]);
     }
 
-    /**
-     * 保存（新增/更新）
-     */
+ /**
+ * 保存（新增/更新）
+ */
     public function store() {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(admin_url('CustomTag', 'index'));
@@ -204,8 +204,8 @@ $tag = $model->findById($id);
             return;
         }
 
-// v1.10.1：片段内允许写系统标签，保存前先做结构校验与能力边界校验，
-        // 避免语法错误在页面上表现为「空白」或「残留标签」而难以自查
+// 片段内允许写系统标签，保存前先做结构校验与能力边界校验，
+ // 避免语法错误在页面上表现为「空白」或「残留标签」而难以自查
         if (($data['data_source'] ?? '') === 'html') {
             $check = $this->validateFragmentContent($data['tpl_content']);
             if (!$check['valid']) {
@@ -230,21 +230,21 @@ $tag = $model->findById($id);
         $ok = $model->saveTag($data, $id);
 
         if ($ok) {
-            // 名称变更时清除旧缓存
+ // 名称变更时清除旧缓存
             if ($id > 0 && $oldName !== '' && $oldName !== $data['tag_name']) {
                 $model->clearTagCache($oldName);
             }
             $model->clearTagCache($data['tag_name']);
 
-            // 缓存与静态页联动（v1.10.1）：片段可被任意页面引用，无法逐页定位，
-            // 因此保存后统一清页面输出缓存（tpl/slider/tag）；静态化开启时清空静态产物，
-            // 让全站暂时走动态渲染，管理员再按需一键重建，避免前台长期显示旧片段。
+ // 缓存与静态页联动：片段可被任意页面引用，无法逐页定位，
+ // 因此保存后统一清页面输出缓存（tpl/slider/tag）；静态化开启时清空静态产物，
+ // 让全站暂时走动态渲染，管理员再按需一键重建，避免前台长期显示旧片段。
             $this->clearTplCache();
             if (function_exists('html_static_enabled') && html_static_enabled()) {
                 try {
                     (new \qbcms\Core\StaticHtml())->clearAll();
                 } catch (\Throwable $e) {
-                    // 静态产物清理失败不应影响保存结果
+ // 静态产物清理失败不应影响保存结果
                 }
             }
 
@@ -252,7 +252,7 @@ $tag = $model->findById($id);
             redirect(admin_url('CustomTag', 'index', ['saved' => 1, 'tab' => $savedTab]));
         }
 
-        // 失败：重名或数据非法，回显错误
+ // 失败：重名或数据非法，回显错误
         $exists = $model->getByName($data['tag_name']);
 $errorMsg = ($exists && (int)$exists['id'] !== $id) ? '内容标识已存在，请换一个' : '保存失败，请检查数据后重试';
         if (($data['data_source'] ?? '') === 'html') {
@@ -300,14 +300,14 @@ $errorMsg = ($exists && (int)$exists['id'] !== $id) ? '内容标识已存在，�
     }
 
 /**
-     * 校验「自定义内容」片段语法（v1.10.1）
-     *
-     * 片段在渲染时只经过块标签解析（{qbcms:xxx}），不经过 include / {if} / {foreach}
-     * 处理，这些语法写进片段只会原样露出，故在保存前直接拒绝并给出可读原因。
-     *
-     * @param string $content 片段内容
-     * @return array ['valid'=>bool, 'message'=>string]
-     */
+ * 校验「自定义内容」片段语法
+ *
+ * 片段在渲染时只经过块标签解析（{qbcms:xxx}），不经过 include / {if} / {foreach}
+ * 处理，这些语法写进片段只会原样露出，故在保存前直接拒绝并给出可读原因。
+ *
+ * @param string $content 片段内容
+ * @return array ['valid'=>bool, 'message'=>string]
+ */
     private function validateFragmentContent($content) {
         $content = (string)$content;
 
@@ -321,11 +321,11 @@ $errorMsg = ($exists && (int)$exists['id'] !== $id) ? '内容标识已存在，�
         return \qbcms\Core\TemplateTags::validate($content);
     }
 
-    /**
-     * 删除
-     */
+ /**
+ * 删除
+ */
     public function delete() {
-        // M1 修复：删除操作强制 POST，防止 CSRF 诱导
+ // 删除操作强制 POST，防止 CSRF 诱导
         if (PHP_SAPI !== 'cli' && $_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(admin_url('CustomTag'));
         }
@@ -343,12 +343,12 @@ $errorMsg = ($exists && (int)$exists['id'] !== $id) ? '内容标识已存在，�
         redirect(admin_url('CustomTag', 'index', ['deleted' => 1, 'tab' => $delTab]));
     }
 
-    /**
-     * 批量删除标签（v1.11.0）
-     *
-     * POST + CSRF；ids 支持逗号串或数组；逐条删除并清对应片段缓存、页面缓存，
-     * 静态化开启时清静态产物，返回删除条数。
-     */
+ /**
+ * 批量删除标签
+ *
+ * POST + CSRF；ids 支持逗号串或数组；逐条删除并清对应片段缓存、页面缓存，
+ * 静态化开启时清静态产物，返回删除条数。
+ */
     public function batchDelete() {
         if (PHP_SAPI !== 'cli' && $_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(admin_url('CustomTag'));
@@ -390,7 +390,7 @@ $errorMsg = ($exists && (int)$exists['id'] !== $id) ? '内容标识已存在，�
                 try {
                     (new \qbcms\Core\StaticHtml())->clearAll();
                 } catch (\Throwable $e) {
-                    // 静态产物清理失败不影响删除结果
+ // 静态产物清理失败不影响删除结果
                 }
             }
         }
@@ -398,12 +398,12 @@ $errorMsg = ($exists && (int)$exists['id'] !== $id) ? '内容标识已存在，�
         redirect(admin_url('CustomTag', 'index', ['batch_deleted' => $deleted, 'tab' => $bkTab]));
     }
 
-    /**
-     * 导出标签为 JSON（v1.11.0）
-     *
-     * id 指定时导出单条，否则导出全部；导出结构可直接导入到另一台站点：
-     * {"schema":"qbcms.custom_tags","schema_version":1,"tags":[...]}
-     */
+ /**
+ * 导出标签为 JSON
+ *
+ * id 指定时导出单条，否则导出全部；导出结构可直接导入到另一台站点：
+ * {"schema":"qbcms.custom_tags","schema_version":1,"tags":[...]}
+ */
     public function export() {
         if (!$this->hasPermission('custom_tag')) {
             $this->adminDisplay('no_permission', ['admin' => $this->getAdmin()]);
@@ -412,7 +412,7 @@ $errorMsg = ($exists && (int)$exists['id'] !== $id) ? '内容标识已存在，�
 
         $model = new CustomTagModel();
         $id = (int)input('id', 0, 'get');
-        // v1.11.0：批量导出——ids=1,2,3（也接受数组），与单条 / 全量共存
+ // 批量导出——ids=1,2,3（也接受数组），与单条 / 全量共存
         $idsRaw = input('ids', '', 'get');
         $ids = is_array($idsRaw) ? $idsRaw : explode(',', (string)$idsRaw);
         $ids = array_values(array_unique(array_filter(array_map('intval', $ids), function ($v) {
@@ -445,7 +445,7 @@ $errorMsg = ($exists && (int)$exists['id'] !== $id) ? '内容标识已存在，�
             $rows[] = $model->exportTagRow($tag);
             $prefix = 'qbcms-custom-tag-' . preg_replace('/[^A-Za-z0-9_\-]/', '_', (string)$tag['tag_name']) . '-';
         } else {
-            // v1.11.0：Tab 化后「导出全部」只导出当前 Tab 的类型（tag / content）
+ // Tab 化后「导出全部」只导出当前 Tab 的类型（tag / content）
             $expType = strtolower(trim((string)input('type', 'tag', 'get')));
             if (!in_array($expType, ['tag', 'content'], true)) {
                 $expType = 'tag';
@@ -472,12 +472,12 @@ $errorMsg = ($exists && (int)$exists['id'] !== $id) ? '内容标识已存在，�
         exit;
     }
 
-    /**
-     * 导入标签（v1.11.0）：支持上传 .json 或粘贴 JSON 文本
-     *
-     * 冲突策略：skip 跳过已存在同名标签 / overwrite 覆盖 / rename 追加 _imported 后缀新建。
-     * 逐条校验与入库，单条失败不影响其余条目；结果逐条回显。
-     */
+ /**
+ * 导入标签：支持上传 .json 或粘贴 JSON 文本
+ *
+ * 冲突策略：skip 跳过已存在同名标签 / overwrite 覆盖 / rename 追加 _imported 后缀新建。
+ * 逐条校验与入库，单条失败不影响其余条目；结果逐条回显。
+ */
     public function import() {
         if (!$this->hasPermission('custom_tag')) {
             $this->adminDisplay('no_permission', ['admin' => $this->getAdmin()]);
@@ -517,7 +517,7 @@ $errorMsg = ($exists && (int)$exists['id'] !== $id) ? '内容标识已存在，�
             }
 
             if ($error === '') {
-                // 去 BOM 后解析
+ // 去 BOM 后解析
                 $raw = ltrim($raw, "\xEF\xBB\xBF");
                 $data = json_decode($raw, true);
                 if (!is_array($data)) {
@@ -551,7 +551,7 @@ $errorMsg = ($exists && (int)$exists['id'] !== $id) ? '内容标识已存在，�
                             }
                         }
 
-                        // 缓存联动：清掉受影响标签的片段缓存与页面输出缓存
+ // 缓存联动：清掉受影响标签的片段缓存与页面输出缓存
                         $staticOn = function_exists('html_static_enabled') && html_static_enabled();
                         if ($changed) {
                             foreach ($changed as $n) {
@@ -562,7 +562,7 @@ $errorMsg = ($exists && (int)$exists['id'] !== $id) ? '内容标识已存在，�
                                 try {
                                     (new \qbcms\Core\StaticHtml())->clearAll();
                                 } catch (\Throwable $e) {
-                                    // 静态产物清理失败不影响导入结果
+ // 静态产物清理失败不影响导入结果
                                 }
                             }
                         }

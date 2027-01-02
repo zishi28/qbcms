@@ -339,7 +339,7 @@
 <script>
 // 案例列表：缺图退化为「站点预览窗」、标签拆分、行业筛选、推荐角标
 (function () {
-    // 缺图占位：用真实的 HTML 排版画一个浏览器窗口，标明客户与域名，不伪造截图
+ // 缺图占位：用真实的 HTML 排版画一个浏览器窗口，标明客户与域名，不伪造截图
     window.caseCoverFallback = function (img) {
         var box = img.parentNode;                       // <a>
         var cover = box ? box.parentNode : null;        // .case-cover
@@ -364,7 +364,7 @@
             +     '<div class="case-mock-lines"><div class="case-mock-line"></div><div class="case-mock-line"></div><div class="case-mock-line"></div></div>'
             +   '</div>'
             + '</div>';
-        // 文本一律走 textContent，避免把库里的内容当 HTML 解析
+ // 文本一律走 textContent，避免把库里的内容当 HTML 解析
         wrap.querySelector('.case-mock-url').textContent = domain;
         wrap.querySelector('.case-mock-mono').textContent = mono;
         wrap.querySelector('.case-mock-name').textContent = client;
@@ -378,7 +378,7 @@
         }
     });
 
-    // 服务内容（checkbox 多值）拆成标签；推荐角标按 is_recommend 显示
+ // 服务内容（checkbox 多值）拆成标签；推荐角标按 is_recommend 显示
     var industries = [];
     document.querySelectorAll('.case-card').forEach(function (card) {
         var tagsBox = card.querySelector('.case-tags');
@@ -397,7 +397,7 @@
         if (rec && rec.getAttribute('data-recommend') === '1') {
             rec.style.display = 'inline-block';
         }
-        // 没填上线时间就不显示「上线：」，避免出现空值
+ // 没填上线时间就不显示「上线：」，避免出现空值
         var date = card.querySelector('[data-date]');
         if (date && date.textContent.trim() === '') {
             date.parentNode.style.display = 'none';
@@ -406,7 +406,7 @@
         if (ind !== '' && industries.indexOf(ind) < 0) { industries.push(ind); }
     });
 
-    // 行业筛选条：按卡片上的 data-industry 生成，纯前端过滤（不额外查库）
+ // 行业筛选条：按卡片上的 data-industry 生成，纯前端过滤（不额外查库）
     var filterBar = document.getElementById('caseFilter');
     var grid = document.getElementById('caseGrid');
     if (filterBar && industries.length > 1) {

@@ -32,7 +32,7 @@ class MemberRoleModel extends Model
         if ($id == 1) {
             return false; // 内置角色（id=1）不可删除；注册默认角色由系统设置决定，可随时改选
         }
-        // 检查是否有会员关联
+ // 检查是否有会员关联
         $memberModel = new MemberModel();
         $count = $memberModel->count('role_id = ?', [$id]);
         if ($count > 0) {
@@ -45,9 +45,9 @@ class MemberRoleModel extends Model
         return $this->count();
     }
 
-    /**
-     * 前台权限点定义映射
-     */
+ /**
+ * 前台权限点定义映射
+ */
     public static function basePermissionMap() {
         $map = [
             'dashboard'     => '会员中心',
@@ -56,14 +56,14 @@ class MemberRoleModel extends Model
             'comment'       => '发表评论',
             'guestbook'     => '发表留言',
             'favorite'      => '文章收藏',
-            // B0 业务域权限键：与 BizRegistry 的 perm 字段一一对应
+ // 业务域权限键：与 BizRegistry 的 perm 字段一一对应
             'apply'         => '业务办理',
             'order'         => '服务工单办理',
             'message'       => '业务消息',
         ];
 
-        // 业务类型数据化后，后台新建的类型可能引入新权限键：
-        // 合并业务类型表派生的权限键，保证「会员角色」页可勾选、新建业务能被授权。
+ // 业务类型数据化后，后台新建的类型可能引入新权限键：
+ // 合并业务类型表派生的权限键，保证「会员角色」页可勾选、新建业务能被授权。
         if (class_exists('\\qbcms\\Core\\BizRegistry')) {
             foreach (\qbcms\Core\BizRegistry::permLabels() as $key => $label) {
                 if (!isset($map[$key])) {
@@ -74,9 +74,9 @@ class MemberRoleModel extends Model
         return $map;
     }
 
-    /**
-     * 权限点映射（授权页最终口径）：注册表名称覆盖代码默认名
-     */
+ /**
+ * 权限点映射（授权页最终口径）：注册表名称覆盖代码默认名
+ */
     public static function getPermissionMap() {
         $map = self::basePermissionMap();
         try {
@@ -87,15 +87,15 @@ class MemberRoleModel extends Model
                         $map[$k] = $v;
                     }
                 }
-                // 注册表停用的权限点必须从授权页移除，否则代码默认清单会把它又带回来
+ // 注册表停用的权限点必须从授权页移除，否则代码默认清单会把它又带回来
                 foreach ($reg->disabled('member') as $k) {
                     unset($map[$k]);
                 }
             }
         } catch (\Throwable $e) {
         }
-        // v1.14.0 文案纠偏：会员角色页固定「允许会员投稿」，后台审核菜单仍沿用「投稿审核」，
-        // 权限键 contribution 不变（不迁移存量 permissions JSON）。
+ // 文案纠偏：会员角色页固定「允许会员投稿」，后台审核菜单仍沿用「投稿审核」，
+ // 权限键 contribution 不变（不迁移存量 permissions JSON）。
         $map['contribution'] = '允许会员投稿';
         return $map;
     }

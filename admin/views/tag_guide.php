@@ -1,13 +1,13 @@
 <?php
 /**
- * 标签手册视图（L1）
+ * 标签手册视图
  *
  * 接收变量：
- * @var array  $registry   标签元数据列表（来自 View::getTagRegistry()）
- * @var array  $categories 全部分类
- * @var string $keyword    搜索关键词
- * @var string $category   选中分类
- * @var array  $admin      管理员信息
+ * @var array $registry 标签元数据列表（来自 View::getTagRegistry）
+ * @var array $categories 全部分类
+ * @var string $keyword 搜索关键词
+ * @var string $category 选中分类
+ * @var array $admin 管理员信息
  */
 
 // 分类 badge 颜色映射
@@ -80,7 +80,7 @@ $modelLabels = [
     </div>
     <div class="panel-body">
         <?php if (empty($columnTags)): ?>
-        <div style="text-align:center;padding:30px 0;color:var(--admin-text-muted);">
+        <div class="empty-cell">
             暂无绑定自定义内容模型的栏目。到「栏目管理」新建栏目并绑定自定义模型后，这里会出现该栏目可直接复制的调用代码。
         </div>
         <?php else: ?>
@@ -91,7 +91,7 @@ $modelLabels = [
                     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
                         <strong style="font-size:14px;color:var(--admin-text);"><?php echo e($col['name']); ?></strong>
                         <span class="badge" style="background:#e6fffb;color:#08979c;"><?php echo e($col['model_title']); ?></span>
-                        <span style="font-size:12px;color:var(--admin-text-muted);">
+                        <span class="u-fs-12 u-muted">
                             栏目 ID：<?php echo (int)$col['id']; ?>
                             · 模型标识：<?php echo e($col['model']); ?>
                             <?php if (!$col['visible']): ?>· 前台已隐藏<?php endif; ?>
@@ -132,7 +132,7 @@ $modelLabels = [
     </div>
     <div class="panel-body">
         <?php if (empty($registry)): ?>
-        <div style="text-align:center;padding:50px 0;color:var(--admin-text-muted);">没有找到匹配的标签</div>
+        <div class="empty-cell">没有找到匹配的标签</div>
         <?php else: ?>
         <div style="display:flex;flex-direction:column;gap:16px;">
             <?php foreach ($registry as $tag): ?>
@@ -157,8 +157,8 @@ $modelLabels = [
                 <table class="tag-params-table">
                     <thead>
                         <tr>
-                            <th style="width:140px;">参数</th>
-                            <th style="width:110px;">默认值</th>
+                            <th class="w-140">参数</th>
+                            <th class="w-110">默认值</th>
                             <th>说明</th>
                         </tr>
                     </thead>
@@ -166,7 +166,7 @@ $modelLabels = [
                         <?php foreach ($tag['params'] as $param): ?>
                         <tr>
                             <td><code><?php echo e($param['name']); ?></code></td>
-                            <td style="color:var(--admin-text-muted);"><?php echo e($param['default']); ?></td>
+                            <td class="u-muted"><?php echo e($param['default']); ?></td>
                             <td><?php echo e($param['desc']); ?></td>
                         </tr>
                         <?php endforeach; ?>
@@ -182,7 +182,7 @@ $modelLabels = [
                         <code class="field-chip">[field:<?php echo e($f); ?>]</code>
                         <?php endforeach; ?>
                     <?php else: ?>
-                        <span style="font-size:13px;color:var(--admin-text-secondary);"><?php echo e($tag['fields']); ?></span>
+                        <span class="u-fs-13 u-secondary"><?php echo e($tag['fields']); ?></span>
                     <?php endif; ?>
                 </div>
                 <?php endif; ?>

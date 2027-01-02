@@ -289,24 +289,24 @@
         var rec = card.querySelector('.dl-recommend');
         if (rec && rec.getAttribute('data-on') === '1') { rec.classList.add('on'); }
 
-        // 版本号兜底
+ // 版本号兜底
         var ver = card.querySelector('.meta-version');
         if (ver) {
             var v = (ver.getAttribute('data-ver') || '').trim();
             if (!v || v === 'null') { ver.style.display = 'none'; }
         }
-        // 文件大小 / 平台为空则隐藏
+ // 文件大小 / 平台为空则隐藏
         ['meta-size', 'meta-platform'].forEach(function (cls) {
             var el = card.querySelector('.' + cls);
             if (el && (!el.textContent.trim() || el.textContent.trim() === 'null')) { el.style.display = 'none'; }
         });
-        // 下载次数兜底
+ // 下载次数兜底
         var cnt = card.querySelector('.dl-count');
         if (cnt) {
             var c = parseInt(cnt.getAttribute('data-count'), 10);
             cnt.textContent = isNaN(c) ? '下载 0 次' : '下载 ' + c + ' 次';
         }
-        // 无下载地址 → 禁用按钮
+ // 无下载地址 → 禁用按钮
         var btn = card.querySelector('.dl-btn');
         if (btn) {
             var u = (btn.getAttribute('data-url') || '').trim();
@@ -316,7 +316,7 @@
                 btn.removeAttribute('href');
             }
         }
-        // 文件类型角标为空则隐藏
+ // 文件类型角标为空则隐藏
         var typeEl = card.querySelector('.dl-type');
         if (typeEl && (!typeEl.textContent.trim() || typeEl.textContent.trim() === 'null')) {
             typeEl.style.display = 'none';

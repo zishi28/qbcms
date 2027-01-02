@@ -2,14 +2,14 @@
 /**
  * PermissionRegistry - 权限点注册表
  *
- * 解决的问题：后台与会员的权限点名称此前分散在 AdminRoleModel / MemberRoleModel 的
+ * 解决的问题：后台与会员的权限点名称分散在 AdminRoleModel / MemberRoleModel 的
  * 硬编码数组里，插件与新功能只能改代码才能出现在授权页。
  *
  * 设计：
- *   - permission_defs 表保存权限点（name 唯一），scope 区分 admin / member；
- *   - ensure() 幂等建表，并把代码内的默认权限点补录进表（已存在的不覆盖，保留运营改过的名称）；
- *   - labels($scope) 返回 name => label，授权页从这里取名称；
- *   - 权限判定仍然按 name 比对，本类只负责「名称与分组」这一层元数据。
+ * - permission_defs 表保存权限点（name 唯一），scope 区分 admin / member；
+ * - ensure 幂等建表，并把代码内的默认权限点补录进表（已存在的不覆盖，保留运营改过的名称）；
+ * - labels($scope) 返回 name => label，授权页从这里取名称；
+ * - 权限判定仍然按 name 比对，本类只负责「名称与分组」这一层元数据。
  *
  * @package qbcms\Core
  */
@@ -24,14 +24,14 @@ class PermissionRegistry
     const SCOPE_ADMIN  = 'admin';
     const SCOPE_MEMBER = 'member';
 
-    /** @var Database */
+ /** @var Database */
     private $db;
-    /** @var DDL */
+ /** @var DDL */
     private $ddl;
-    /** @var bool */
+ /** @var bool */
     private $ensured = false;
 
-    /** @var array|null 权限点原始行缓存（一次查询，多次复用） */
+ /** @var array|null 权限点原始行缓存（一次查询，多次复用） */
     private $rowsCache = null;
 
     public function __construct($db = null, $ddl = null)
@@ -40,10 +40,10 @@ class PermissionRegistry
         $this->ddl = $ddl ?: new DDL($this->db);
     }
 
-    /**
-     * 建表并补录默认权限点（幂等）
-     * @return void
-     */
+ /**
+ * 建表并补录默认权限点（幂等）
+ * @return void
+ */
     public function ensure()
     {
         if ($this->ensured) {
@@ -75,7 +75,7 @@ class PermissionRegistry
             }
         }
 
-        // 一次取出现有权限键，避免每个默认权限点各查一次（授权页单次加载可省掉数十次小查询）
+ // 一次取出现有权限键，避免每个默认权限点各查一次（授权页单次加载可省掉数十次小查询）
         $existing = [];
         try {
             foreach ($this->db->fetchAll('SELECT name FROM ' . $this->db->table(self::TABLE)) as $row) {
@@ -108,7 +108,7 @@ class PermissionRegistry
                     ]);
                     $inserted = true;
                 } catch (\Throwable $e) {
-                    // 单条失败不影响其余权限点注入
+ // 单条失败不影响其余权限点注入
                 }
             }
         }
@@ -117,18 +117,18 @@ class PermissionRegistry
             $this->rowsCache = null;
         }
 
-        // 历史遗留自愈：插件卸载后旧版本未清理 permission_defs 时，按“插件已不在安装表”判定为孤儿并删除。
-        // 已安装但停用的插件仍保留定义，重新启用后名称与自定义分组可继续使用。
+ // 历史遗留自愈：插件卸载后既有版本未清理 permission_defs 时，按“插件已不在安装表”判定为孤儿并删除。
+ // 已安装但停用的插件仍保留定义，重新启用后名称与自定义分组可继续使用。
         $this->pruneUninstalledPluginDefinitions();
     }
 
-    /**
-     * 删除指定的权限点定义（按 scope + 精确 name）
-     *
-     * @param array  $names
-     * @param string $scope
-     * @return int 实际删除条数
-     */
+ /**
+ * 删除指定的权限点定义（按 scope + 精确 name）
+ *
+ * @param array $names
+ * @param string $scope
+ * @return int 实际删除条数
+ */
     public function removeByNames(array $names, $scope = self::SCOPE_ADMIN)
     {
         $this->ensure();
@@ -159,12 +159,12 @@ class PermissionRegistry
         }
     }
 
-    /**
-     * 清理已卸载插件的孤儿权限定义。
-     *
-     * 仅处理 `plugin.` 命名空间，并保护代码内置的插件权限键；按安装表精确匹配
-     * `plugin.{插件名}` / `plugin.{插件名}.`，避免误删其他插件或自定义权限。
-     */
+ /**
+ * 清理已卸载插件的孤儿权限定义。
+ *
+ * 仅处理 `plugin.` 命名空间，并保护代码内置的插件权限键；按安装表精确匹配
+ * `plugin.{插件名}` / `plugin.{插件名}.`，避免误删其他插件或自定义权限。
+ */
     private function pruneUninstalledPluginDefinitions()
     {
         try {
@@ -216,10 +216,10 @@ class PermissionRegistry
         }
     }
 
-    /**
-     * 代码内默认权限点（名称 => 显示名）
-     * @return array scope => [name => label]
-     */
+ /**
+ * 代码内默认权限点（名称 => 显示名）
+ * @return array scope => [name => label]
+ */
     public static function defaults()
     {
         $admin = [];
@@ -233,11 +233,11 @@ class PermissionRegistry
         return [self::SCOPE_ADMIN => $admin, self::SCOPE_MEMBER => $member];
     }
 
-    /**
-     * 权限点列表
-     * @param string $scope admin / member，空取全部
-     * @return array
-     */
+ /**
+ * 权限点列表
+ * @param string $scope admin / member，空取全部
+ * @return array
+ */
     public function all($scope = '', $enabledOnly = true)
     {
         $rows = $this->loadRows();
@@ -254,10 +254,10 @@ class PermissionRegistry
         return $out;
     }
 
-    /**
-     * 一次查询读取全部权限点并缓存
-     * @return array
-     */
+ /**
+ * 一次查询读取全部权限点并缓存
+ * @return array
+ */
     private function loadRows()
     {
         if ($this->rowsCache !== null) {
@@ -276,11 +276,11 @@ class PermissionRegistry
         return $this->rowsCache;
     }
 
-    /**
-     * 授权页使用的名称映射
-     * @param string $scope
-     * @return array name => label
-     */
+ /**
+ * 授权页使用的名称映射
+ * @param string $scope
+ * @return array name => label
+ */
     public function labels($scope = self::SCOPE_ADMIN)
     {
         $out = [];
@@ -294,11 +294,11 @@ class PermissionRegistry
         return $out;
     }
 
-    /**
-     * 已停用的权限键（授权页需要据此从代码默认清单里剔除）
-     * @param string $scope
-     * @return array
-     */
+ /**
+ * 已停用的权限键（授权页需要据此从代码默认清单里剔除）
+ * @param string $scope
+ * @return array
+ */
     public function disabled($scope = self::SCOPE_ADMIN)
     {
         $out = [];
@@ -316,11 +316,11 @@ class PermissionRegistry
         return $out;
     }
 
-    /**
-     * 授权页分组：name => group_key（仅启用项）
-     * @param string $scope
-     * @return array
-     */
+ /**
+ * 授权页分组：name => group_key（仅启用项）
+ * @param string $scope
+ * @return array
+ */
     public function groups($scope = self::SCOPE_ADMIN)
     {
         $out = [];
@@ -334,12 +334,12 @@ class PermissionRegistry
         return $out;
     }
 
-    /**
-     * 新增或更新权限点
-     *
-     * @param array $data name/label/group_key/scope/sort_order/status
-     * @return array ['ok'=>bool,'reason'=>string]
-     */
+ /**
+ * 新增或更新权限点
+ *
+ * @param array $data name/label/group_key/scope/sort_order/status
+ * @return array ['ok'=>bool,'reason'=>string]
+ */
     public function save(array $data)
     {
         $this->ensure();

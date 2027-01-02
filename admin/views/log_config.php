@@ -3,12 +3,12 @@
  * 日志配置视图
  *
  * 接收变量：
- * @var array  $configMap      模块配置 [module => {module, enabled, record_data, ...}]
- * @var array  $moduleLabels   模块中文名映射
- * @var int    $retentionDays  日志保留天数（0=永久）
- * @var bool   $saved          是否保存成功
- * @var string $errorMsg       错误消息
- * @var array  $admin          管理员信息
+ * @var array $configMap 模块配置 [module => {module, enabled, record_data, ...}]
+ * @var array $moduleLabels 模块中文名映射
+ * @var int $retentionDays 日志保留天数（0=永久）
+ * @var bool $saved 是否保存成功
+ * @var string $errorMsg 错误消息
+ * @var array $admin 管理员信息
  */
 ?>
 
@@ -37,13 +37,13 @@
             <h3>模块记录开关</h3>
             <p class="panel-header-desc">勾选"启用"将记录该模块的操作日志；勾选"记录数据"将额外保存操作对象的完整数据快照（占用更多存储空间）</p>
         </div>
-        <div class="panel-body" style="padding: 0;">
+        <div class="panel-body u-p0">
             <table class="data-table">
                 <thead>
                     <tr>
-                        <th style="width: 60px;">启用</th>
-                        <th style="width: 140px;">功能模块</th>
-                        <th style="width: 100px;">记录数据</th>
+                        <th class="w-60">启用</th>
+                        <th class="w-140">功能模块</th>
+                        <th class="w-100">记录数据</th>
                         <th>说明</th>
                     </tr>
                 </thead>
@@ -54,7 +54,7 @@
                         $recordData = $cfg ? (int)$cfg['record_data'] : 0;
                     ?>
                     <tr>
-                        <td style="text-align:center;">
+                        <td class="u-center">
                             <label class="switch">
                                 <input type="checkbox" name="modules[<?php echo e($module); ?>][enabled]" value="1"
                                        <?php echo $enabled ? 'checked' : ''; ?>>
@@ -65,7 +65,7 @@
                             <span class="badge badge-module-<?php echo e($module); ?>"><?php echo e($label); ?></span>
                             <code style="font-size:11px;color:#aaa;margin-left:6px;"><?php echo e($module); ?></code>
                         </td>
-                        <td style="text-align:center;">
+                        <td class="u-center">
                             <label class="switch">
                                 <input type="checkbox" name="modules[<?php echo e($module); ?>][record_data]" value="1"
                                        <?php echo $recordData ? 'checked' : ''; ?>>
@@ -138,7 +138,7 @@
 .form-group { margin-bottom: 16px; }
 .form-group > label { display: block; font-size: 13px; color: var(--admin-text-secondary); font-weight: 500; margin-bottom: 8px; }
 
-.form-actions { display: flex; gap: 12px; margin-top: 20px; }
+
 .btn { display: inline-block; padding: 8px 18px; border: none; border-radius: 4px; color: var(--admin-surface); font-size: 14px; cursor: pointer; text-decoration: none; }
 
 /* Switch toggle */

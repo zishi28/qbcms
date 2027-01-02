@@ -16,9 +16,9 @@ class GuestbookCategoryController extends Controller
         $this->checkAdminLogin();
     }
 
-    /**
-     * 留言设置主页（SEO + 封面图 + 模板，统一表单提交）
-     */
+ /**
+ * 留言设置主页（SEO + 封面图 + 模板，统一表单提交）
+ */
     public function index() {
         $success = input('success', 0, 'get');
 
@@ -27,7 +27,7 @@ class GuestbookCategoryController extends Controller
 // 页面级设置
         $settings = $guestbookModel->getSettings();
 
-        // 留言板页面模板候选（只列列表类，避免把内容页模板选进留言本）
+ // 留言板页面模板候选（只列列表类，避免把内容页模板选进留言本）
         $tplDir = TEMPLATE_PATH . '/' . site_config('template', DEFAULT_TEMPLATE);
         $templates = \scan_list_templates($tplDir, ['guestbook']);
 
@@ -46,9 +46,9 @@ class GuestbookCategoryController extends Controller
         ]);
     }
 
-    /**
-     * 留言类别管理（独立页面）
-     */
+ /**
+ * 留言类别管理（独立页面）
+ */
     public function categoryList() {
         $error = input('error', '', 'get');
         $success = input('success', 0, 'get');
@@ -57,7 +57,7 @@ class GuestbookCategoryController extends Controller
         $guestbookModel = $this->model('Guestbook');
         $list = $guestbookModel->getCategoryList();
 
-        // 编辑时加载当前类别
+ // 编辑时加载当前类别
         $editItem = null;
         if ($id > 0) {
             foreach ($list as $item) {
@@ -77,17 +77,17 @@ class GuestbookCategoryController extends Controller
         ]);
     }
 
-    /**
-     * 保存留言板页面级设置
-     */
+ /**
+ * 保存留言板页面级设置
+ */
     public function saveSettings() {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(admin_url('GuestbookCategory'));
         }
 
 $guestbookModel = $this->model('Guestbook');
-        // 只提交本页表单里真实存在的字段：SEO 与封面图已改由「栏目」维护，
-        // 本页不再渲染这些输入，若照旧逐项写入空值会把已有设置清空。
+ // 只提交本页表单里真实存在的字段：SEO 与封面图已改由「栏目」维护，
+ // 本页不渲染这些输入，若照旧逐项写入空值会把已有设置清空。
         $payload = [];
         foreach (['guestbook_seo_title', 'guestbook_seo_keywords', 'guestbook_seo_description', 'guestbook_image', 'guestbook_template'] as $key) {
             if (isset($_POST[$key])) {
@@ -101,14 +101,14 @@ $guestbookModel = $this->model('Guestbook');
         redirect(admin_url('GuestbookCategory') . '&saved=1');
     }
 
-    /**
-     * 添加类别
-     */
+ /**
+ * 添加类别
+ */
     public function add() {
 $name = trim(input('name', '', 'post'));
         $sortOrder = (int)input('sort_order', 0, 'post');
         $status = (int)input('status', 1, 'post');
-        // 会员开关：仅会员可留言的分类
+ // 会员开关：仅会员可留言的分类
         $memberOnly = (int)input('member_only', 0, 'post');
 
         if (empty($name)) {
@@ -126,9 +126,9 @@ $name = trim(input('name', '', 'post'));
         redirect(admin_url('GuestbookCategory', 'categoryList') . '&success=1');
     }
 
-    /**
-     * 编辑类别
-     */
+ /**
+ * 编辑类别
+ */
     public function edit() {
         $id = (int)input('id', 0, 'get');
         if ($id <= 0) {
@@ -138,7 +138,7 @@ $name = trim(input('name', '', 'post'));
 $name = trim(input('name', '', 'post'));
         $sortOrder = (int)input('sort_order', 0, 'post');
         $status = (int)input('status', 1, 'post');
-        // 会员开关：仅会员可留言的分类
+ // 会员开关：仅会员可留言的分类
         $memberOnly = (int)input('member_only', 0, 'post');
 
         if (empty($name)) {
@@ -156,11 +156,11 @@ $name = trim(input('name', '', 'post'));
         redirect(admin_url('GuestbookCategory', 'categoryList') . '&success=1');
     }
 
-    /**
-     * 删除类别（关联的留言将变为未分类）
-     */
+ /**
+ * 删除类别（关联的留言将变为未分类）
+ */
     public function delete() {
-        // M1 修复：删除操作强制 POST，防止 CSRF 诱导
+ // 删除操作强制 POST，防止 CSRF 诱导
         if (PHP_SAPI !== 'cli' && $_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(admin_url('GuestbookCategory'));
         }
@@ -176,8 +176,8 @@ $name = trim(input('name', '', 'post'));
     }
 
 /**
-     * 获取可用模板列表（递归扫描子目录）
-     */
+ * 获取可用模板列表（递归扫描子目录）
+ */
     private function getTemplates() {
         $templates = [];
         $dir = TEMPLATE_PATH . '/' . site_config('template', DEFAULT_TEMPLATE);

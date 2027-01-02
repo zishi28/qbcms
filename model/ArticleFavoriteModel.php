@@ -16,33 +16,33 @@ class ArticleFavoriteModel extends Model
 {
     protected $table = 'article_favorites';
 
-    /**
-     * 多态互动：目标类型归一化表达式（空串视同 article，兼容未回填的旧行）
-     * @param string $alias 表别名（空串表示当前表）
-     * @return string
-     */
+ /**
+ * 多态互动：目标类型归一化表达式（空串视同 article，兼容未回填的旧行）
+ * @param string $alias 表别名（空串表示当前表）
+ * @return string
+ */
     public static function targetExpr($alias = '') {
         $col = $alias !== '' ? $alias . '.target_type' : 'target_type';
         return "COALESCE(NULLIF({$col}, ''), 'article')";
     }
 
-    /**
-     * 归一化目标类型（空串回落 article）
-     */
+ /**
+ * 归一化目标类型（空串回落 article）
+ */
     protected static function normalizeTarget($targetType) {
         $targetType = trim((string)$targetType);
         return $targetType !== '' ? $targetType : 'article';
     }
 
-    /**
-     * 归一化目标模型标识
-     *
-     * 仅自定义模型目标有值；非法值（含空串）一律按空串处理，空串同时代表
-     * 「非模型目标」与「引入本列之前的历史行（无法解析）」，两者都按不匹配处理。
-     *
-     * @param mixed $targetKey 模型标识
-     * @return string
-     */
+ /**
+ * 归一化目标模型标识
+ *
+ * 仅自定义模型目标有值；非法值（含空串）一律按空串处理，空串同时代表
+ * 「非模型目标」与「引入本列之前的历史行（无法解析）」，两者都按不匹配处理。
+ *
+ * @param mixed $targetKey 模型标识
+ * @return string
+ */
     protected static function normalizeTargetKey($targetKey) {
         $targetKey = strtolower(trim((string)$targetKey));
         if ($targetKey === '' || !preg_match('/^[a-z][a-z0-9_]{0,63}$/', $targetKey)) {
@@ -51,18 +51,18 @@ class ArticleFavoriteModel extends Model
         return $targetKey;
     }
 
-    /**
-     * 目标模型标识列表达式（与 targetExpr 配套，比较符与占位符由调用方拼接）
-     * @param string $alias 表别名
-     * @return string
-     */
+ /**
+ * 目标模型标识列表达式（与 targetExpr 配套，比较符与占位符由调用方拼接）
+ * @param string $alias 表别名
+ * @return string
+ */
     protected static function targetKeyExpr($alias = '') {
         return $alias !== '' ? $alias . '.target_key' : 'target_key';
     }
 
-    /**
-     * 获取目标的被收藏数
-     */
+ /**
+ * 获取目标的被收藏数
+ */
     public function getFavoriteCount($articleId, $targetType = 'article', $targetKey = '') {
         $targetType = self::normalizeTarget($targetType);
         $targetKey  = self::normalizeTargetKey($targetKey);
@@ -72,11 +72,11 @@ class ArticleFavoriteModel extends Model
         );
     }
 
-    /**
-     * 批量获取多个目标的收藏数
-     * @param array $articleIds 目标ID数组
-     * @return array [article_id => favoriteCount, ...]
-     */
+ /**
+ * 批量获取多个目标的收藏数
+ * @param array $articleIds 目标ID数组
+ * @return array [article_id => favoriteCount, ...]
+ */
     public function getFavoriteCountsByArticleIds(array $articleIds, $targetType = 'article', $targetKey = '') {
         if (empty($articleIds)) {
             return [];
@@ -91,7 +91,7 @@ class ArticleFavoriteModel extends Model
         foreach ($rows as $row) {
             $result[(int)$row['article_id']] = (int)$row['cnt'];
         }
-        // 缺失的补 0
+ // 缺失的补 0
         foreach ($articleIds as $id) {
             if (!isset($result[$id])) {
                 $result[$id] = 0;
@@ -100,10 +100,10 @@ class ArticleFavoriteModel extends Model
         return $result;
     }
 
-    /**
-     * 获取会员对某文章的收藏记录
-     * @return array|null
-     */
+ /**
+ * 获取会员对某文章的收藏记录
+ * @return array|null
+ */
     public function getMemberFavorite($articleId, $memberId, $targetType = 'article', $targetKey = '') {
         $targetType = self::normalizeTarget($targetType);
         $targetKey  = self::normalizeTargetKey($targetKey);
@@ -113,17 +113,17 @@ class ArticleFavoriteModel extends Model
         );
     }
 
-    /**
-     * 检查会员是否已收藏某目标
-     */
+ /**
+ * 检查会员是否已收藏某目标
+ */
     public function isFavorited($articleId, $memberId, $targetType = 'article', $targetKey = '') {
         return (bool)$this->getMemberFavorite((int)$articleId, (int)$memberId, $targetType, $targetKey);
     }
 
-    /**
-     * 收藏目标
-     * @return array [success, favorited, message]
-     */
+ /**
+ * 收藏目标
+ * @return array [success, favorited, message]
+ */
     public function favorite($articleId, $memberId, $targetType = 'article', $targetKey = '') {
         $articleId = (int)$articleId;
         $memberId = (int)$memberId;
@@ -144,10 +144,10 @@ class ArticleFavoriteModel extends Model
         return ['success' => true, 'favorited' => true, 'message' => '收藏成功'];
     }
 
-    /**
-     * 取消收藏
-     * @return array [success, favorited, message]
-     */
+ /**
+ * 取消收藏
+ * @return array [success, favorited, message]
+ */
     public function unfavorite($articleId, $memberId, $targetType = 'article', $targetKey = '') {
         $targetType = self::normalizeTarget($targetType);
         $targetKey  = self::normalizeTargetKey($targetKey);
@@ -159,10 +159,10 @@ class ArticleFavoriteModel extends Model
         return ['success' => true, 'favorited' => false, 'message' => '已取消收藏'];
     }
 
-    /**
-     * 切换收藏状态
-     * @return array [success, favorited, message, count]
-     */
+ /**
+ * 切换收藏状态
+ * @return array [success, favorited, message, count]
+ */
     public function toggleFavorite($articleId, $memberId, $targetType = 'article', $targetKey = '') {
         $targetType = self::normalizeTarget($targetType);
         $targetKey  = self::normalizeTargetKey($targetKey);
@@ -175,19 +175,19 @@ class ArticleFavoriteModel extends Model
         return $result;
     }
 
-    /**
-     * 获取会员的收藏列表（分页）
-     * @return array [list, total, page, totalPages]
-     */
+ /**
+ * 获取会员的收藏列表（分页）
+ * @return array [list, total, page, totalPages]
+ */
     public function getMemberFavorites($memberId, $page = 1, $pageSize = 15) {
         $page = max(1, (int)$page);
         $pageSize = max(1, (int)$pageSize);
         $offset = ($page - 1) * $pageSize;
 
-        // 多态互动：不再硬过滤文章、不再 JOIN articles。
-        // 收藏记录可能指向自定义模型目标（article_id 会与文章 ID 撞号），
-        // 标题 / 链接 / 图片统一交由 InteractionTarget 按 (target_type, target_key) 解析；
-        // 无法归属的历史行与已删除目标由解析端降级为占位文案。
+ // 多态互动：不硬过滤文章、不 JOIN articles。
+ // 收藏记录可能指向自定义模型目标（article_id 会与文章 ID 撞号），
+ // 标题 / 链接 / 图片统一交由 InteractionTarget 按 (target_type, target_key) 解析；
+ // 无法归属的历史行与已删除目标由解析端降级为占位文案。
         $sql = "SELECT f.* FROM {$this->getTable()} f
                 WHERE f.member_id = ?
                 ORDER BY f.create_time DESC

@@ -3,12 +3,12 @@
  * 接口应用列表视图
  *
  * 接收变量：
- * @var array  $list    应用列表
- * @var string $error   错误信息
- * @var int    $success 成功标记（1=创建 2=保存 3=删除 4=状态更新 5=密钥重新生成）
- * @var string $entry   对外接口入口前缀
- * @var array  $scopes  内置接口范围说明
- * @var array  $admin   当前管理员
+ * @var array $list 应用列表
+ * @var string $error 错误信息
+ * @var int $success 成功标记（1=创建 2=保存 3=删除 4=状态更新 5=密钥重新生成）
+ * @var string $entry 对外接口入口前缀
+ * @var array $scopes 内置接口范围说明
+ * @var array $admin 当前管理员
  */
 ?>
 <?php if (!empty($error)): ?>
@@ -38,30 +38,28 @@
     <div class="panel-header">
         <h3>应用列表</h3>
     </div>
-    <div class="panel-body" style="padding:0;">
+    <div class="panel-body u-p0">
         <table class="data-table">
             <thead>
                 <tr>
-                    <th style="width:60px;">ID</th>
+                    <th class="w-60">ID</th>
                     <th>名称</th>
-                    <th style="width:200px;">App Key</th>
-                    <th style="width:180px;">接口范围</th>
-                    <th style="width:110px;">限流</th>
-                    <th style="width:80px;">状态</th>
-                    <th style="width:150px;">最近调用</th>
-                    <th style="width:180px;">操作</th>
+                    <th class="w-200">App Key</th>
+                    <th class="w-180">接口范围</th>
+                    <th class="w-110">限流</th>
+                    <th class="w-80">状态</th>
+                    <th class="w-150">最近调用</th>
+                    <th class="w-180">操作</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($list)): ?>
-                <tr>
-                    <td colspan="8" style="text-align:center;padding:40px;color:var(--admin-text-muted);">暂无接口应用，点击右上角「添加应用」创建</td>
-                </tr>
+                <?php echo admin_empty_row(8, '暂无接口应用，点击右上角「添加应用」创建'); ?>
                 <?php else: ?>
                     <?php foreach ($list as $row): ?>
                     <?php $enabled = ((int)$row['status'] === 1); ?>
                     <tr>
-                        <td style="text-align:center;"><?php echo (int)$row['id']; ?></td>
+                        <td class="u-center"><?php echo (int)$row['id']; ?></td>
                         <td>
                             <a href="<?php echo admin_url('ApiApp', 'form', ['id' => $row['id']]); ?>" title="编辑该应用" style="color:var(--admin-primary);text-decoration:none;"><?php echo e($row['name']); ?></a>
                             <?php if (!empty($row['remark'])): ?>
@@ -69,15 +67,15 @@
                             <?php endif; ?>
                         </td>
                         <td style="font-size:12px;color:var(--admin-text-secondary);word-break:break-all;"><code><?php echo e($row['app_key']); ?></code></td>
-                        <td style="font-size:12px;color:var(--admin-text-secondary);"><?php
-                            $scopeText = trim((string)$row['scope']);
-                            echo $scopeText === '' ? '<span style="color:var(--admin-text-muted);">全部</span>' : e($scopeText);
+                        <td class="u-fs-12 u-secondary"><?php
+                            $scopeText = implode(',', \qbcms\Core\Api\ApiGateway::parseScopes($row));
+                            echo $scopeText === '' ? '<span class="u-muted">仅 ping</span>' : e($scopeText);
                         ?></td>
-                        <td style="font-size:13px;color:var(--admin-text-secondary);">
+                        <td class="u-fs-13 u-secondary">
                             <?php if ((int)$row['rate_limit'] > 0): ?>
                             <?php echo (int)$row['rate_limit']; ?> 次/分
                             <?php else: ?>
-                            <span style="color:var(--admin-text-muted);">不限</span>
+                            <span class="u-muted">不限</span>
                             <?php endif; ?>
                         </td>
                         <td>
@@ -87,7 +85,7 @@
                             <span class="badge badge-off">停用</span>
                             <?php endif; ?>
                         </td>
-                        <td style="font-size:13px;color:var(--admin-text-secondary);">
+                        <td class="u-fs-13 u-secondary">
                             <?php if ((int)$row['last_used_at'] > 0): ?>
                             <?php echo date('Y-m-d H:i', (int)$row['last_used_at']); ?>
                             <?php else: ?>
@@ -95,6 +93,7 @@
                             <?php endif; ?>
                         </td>
                         <td class="td-actions">
+                            <a href="<?php echo admin_url('ApiApp', 'logs', ['app_key' => $row['app_key']]); ?>" class="btn-mini">日志</a>
                             <a href="<?php echo admin_url('ApiApp', 'form', ['id' => $row['id']]); ?>" class="btn-mini">编辑</a>
                             <form method="post" action="<?php echo admin_url('ApiApp', 'status'); ?>" style="display:inline;">
                                 <input type="hidden" name="id" value="<?php echo (int)$row['id']; ?>">
@@ -120,12 +119,13 @@
         <h3>调用方式</h3>
     </div>
     <div class="panel-body">
-        <p class="hint">所有对外接口统一走前台入口，每次请求必须携带 <code>X-App-Key</code>、<code>X-Timestamp</code>、<code>X-Sign</code> 三个请求头。</p>
+        <p class="hint">旧 <code>Openapi</code> 接口（下表）为服务端到服务端调用，每次请求必须携带 <code>X-App-Key</code>、<code>X-Timestamp</code>、<code>X-Nonce</code>、<code>X-Sign</code>；非空请求体另需 <code>X-Body-Sha256</code>。</p>
+        <p class="hint" style="margin-top:6px;">新版 <code>/api/v1</code> 按三条窄边界鉴权：<code>/api/v1/public/*</code> 免签名（可选 <code>X-App-Key</code> 提升配额与 CORS）；<code>/api/v1/me*</code> 与 <code>POST /api/v1/auth/member/login</code> 用 <code>Authorization: Bearer &lt;token&gt;</code>；写入端点默认关闭，须 <code>Idempotency-Key</code>，匿名代提交另需完整服务端签名链。</p>
         <table class="data-table" style="margin-top:12px;">
             <thead>
                 <tr>
                     <th style="width:240px;">动作</th>
-                    <th style="width:150px;">所需范围</th>
+                    <th class="w-150">所需范围</th>
                     <th>说明</th>
                 </tr>
             </thead>
@@ -141,9 +141,10 @@
         <div style="margin-top:16px;">
             <h4 style="font-size:13px;color:var(--admin-text);margin:0 0 8px;">签名算法</h4>
             <ol style="font-size:13px;color:var(--admin-text-secondary);line-height:1.9;margin:0;padding-left:20px;">
-                <li>取当前 Unix 秒级时间戳，放入 <code>X-Timestamp</code>（与服务器时间偏差超过 300 秒即被拒绝，用于防重放）</li>
+                <li>取当前 Unix 秒级时间戳 <code>X-Timestamp</code>（偏差超过 300 秒拒绝）与随机一次性字符串 <code>X-Nonce</code>（8~64 位，5 分钟内不可复用）</li>
+                <li>计算 <code>bodySha256</code>：空请求体为空串，否则为 <code>hash('sha256', 原始请求体)</code>；非空请求体须放入 <code>X-Body-Sha256</code></li>
                 <li>按下列顺序拼接待签名字符串（各段以换行符分隔）：<br>
-                    <code>app_key</code> → <code>timestamp</code> → <code>METHOD</code>（大写）→ <code>PATH</code>（如 /index.php）→ <code>查询串</code>（按键名升序，忽略 c / a / _token）</li>
+                    <code>app_key</code> → <code>timestamp</code> → <code>METHOD</code> → <code>PATH</code> → <code>canonicalQuery</code>（按键名升序，忽略 c / _token，<strong>a 必须参与签名</strong>）→ <code>bodySha256</code> → <code>nonce</code></li>
                 <li>以 <code>app_secret</code> 为密钥做 <code>HMAC-SHA256</code>，取小写十六进制结果作为 <code>X-Sign</code></li>
             </ol>
         </div>
@@ -154,7 +155,7 @@
                 <?php foreach ($scopes as $key => $label): ?>
                 <li><code><?php echo e($key); ?></code> — <?php echo e($label); ?></li>
                 <?php endforeach; ?>
-                <li><code>*</code> — 全部范围（留空等同于全部范围）</li>
+                <li>默认拒绝：未勾选任何范围的应用仅可通过 <code>ping</code>；不再支持 <code>*</code> 全权范围</li>
             </ul>
         </div>
     </div>

@@ -7,12 +7,12 @@ use qbcms\Core\Db\BusinessSchema;
 use model\TradeModel;
 
 /**
- * 交易记录（P3 最小交易骨架后台）
+ * 交易记录（ 最小交易骨架后台）
  *
  * 定位：交易型业务受理后产生的「待收款」交易，在这里由管理员人工确认收款、必要时登记退款。
- *   - 列表：按收款状态 / 业务类型筛选，显示受理编号、标题、会员、金额、时间；
- *   - 确认收款：待收款 → 已收款（条件更新，重复点击安全返回）；
- *   - 登记退款：已收款 → 已退款（需填退款说明，便于对账）。
+ * - 列表：按收款状态 / 业务类型筛选，显示受理编号、标题、会员、金额、时间；
+ * - 确认收款：待收款 → 已收款（条件更新，重复点击安全返回）；
+ * - 登记退款：已收款 → 已退款（需填退款说明，便于对账）。
  *
  * 边界：不接第三方支付，不做在线退款通道；不自动改变业务状态（业务办结仍由业务工作台决定）。
  *
@@ -27,9 +27,9 @@ class BusinessTradeController extends Controller
         $this->ensureSchema();
     }
 
-    /**
-     * 幂等补齐交易表（既有站点升级后首次进入本页时建表）
-     */
+ /**
+ * 幂等补齐交易表（既有站点升级后首次进入本页时建表）
+ */
     private function ensureSchema()
     {
         static $done = false;
@@ -40,7 +40,7 @@ class BusinessTradeController extends Controller
         try {
             BusinessSchema::ensure(new \qbcms\Core\Db\DDL());
         } catch (\Throwable $e) {
-            // 建表失败时后续查询会回退为空列表，不阻断页面
+ // 建表失败时后续查询会回退为空列表，不阻断页面
         }
     }
 
@@ -58,9 +58,9 @@ class BusinessTradeController extends Controller
         return $this->db->table(BusinessSchema::TABLE_BUSINESS_TRADE);
     }
 
-    /**
-     * 列表
-     */
+ /**
+ * 列表
+ */
     public function index()
     {
         if (!$this->requirePerm()) {
@@ -93,7 +93,7 @@ class BusinessTradeController extends Controller
             $rows = [];
         }
 
-        // 会员账号（列表里显示成人名，避免只看 ID）
+ // 会员账号（列表里显示成人名，避免只看 ID）
         $memberMap = [];
         try {
             foreach ($this->db->fetchAll(
@@ -107,7 +107,7 @@ class BusinessTradeController extends Controller
             $memberMap = [];
         }
 
-        // 汇总（按收款状态合计，单位：分）
+ // 汇总（按收款状态合计，单位：分）
         $totals = ['pending' => 0, 'paid' => 0, 'refunded' => 0, 'count' => 0, 'pending_count' => 0];
         try {
             foreach ($this->db->fetchAll(
@@ -126,7 +126,7 @@ class BusinessTradeController extends Controller
                 }
             }
         } catch (\Throwable $e) {
-            // 汇总失败不影响列表
+ // 汇总失败不影响列表
         }
 
         $bizMap = [];
@@ -148,9 +148,9 @@ class BusinessTradeController extends Controller
         ]);
     }
 
-    /**
-     * 确认收款（POST）
-     */
+ /**
+ * 确认收款（POST）
+ */
     public function confirm()
     {
         if (!$this->requirePerm()) {
@@ -171,11 +171,11 @@ class BusinessTradeController extends Controller
         redirect(admin_url('BusinessTrade') . '&error=' . urlencode($this->reasonText((string)$res['reason'])));
     }
 
-    /**
-     * 修改应收金额（POST，仅待收款可改）
-     *
-     * 金额按「元」录入、按「分」入库；已收款/已退款后锁定，避免账实不符。
-     */
+ /**
+ * 修改应收金额（POST，仅待收款可改）
+ *
+ * 金额按「元」录入、按「分」入库；已收款/已退款后锁定，避免账实不符。
+ */
     public function amount()
     {
         if (!$this->requirePerm()) {
@@ -206,29 +206,29 @@ class BusinessTradeController extends Controller
         redirect(admin_url('BusinessTrade') . '&error=' . urlencode($this->reasonText((string)$res['reason'])));
     }
 
-    /**
-     * 作废应收（POST）：待收款 → 已作废
-     *
-     * 用于业务已被拒绝/取消、但交易仍挂着待收款的情形（自动同步失败或历史遗留）。
-     */
+ /**
+ * 作废应收（POST）：待收款 → 已作废
+ *
+ * 用于业务已被拒绝/取消、但交易仍挂着待收款的情形（自动同步失败或历史遗留）。
+ */
     public function voidAmount()
     {
         $this->changePayStatusAction('void');
     }
 
-    /**
-     * 恢复应收（POST）：已作废 → 待收款
-     *
-     * 用于业务被重新受理/重提，需要重新收取费用的情形。
-     */
+ /**
+ * 恢复应收（POST）：已作废 → 待收款
+ *
+ * 用于业务被重新受理/重提，需要重新收取费用的情形。
+ */
     public function restoreAmount()
     {
         $this->changePayStatusAction('restore');
     }
 
-    /**
-     * 收款状态切换（共用：作废 / 恢复待收款）
-     */
+ /**
+ * 收款状态切换（共用：作废 / 恢复待收款）
+ */
     private function changePayStatusAction($mode)
     {
         if (!$this->requirePerm()) {
@@ -245,7 +245,7 @@ class BusinessTradeController extends Controller
             ? $model->void($id, $this->adminId(), $note)
             : $model->restore($id, $this->adminId(), $note);
         if (!empty($res['ok'])) {
-            // 收款门槛告警：作废应收属资金事实回退，不自动回退已完成环节，但留痕待人工复核
+ // 收款门槛告警：作废应收属资金事实回退，不自动回退已完成环节，但留痕待人工复核
             if ($mode === 'void') {
                 \qbcms\Core\StageService::paymentGateAlert(
                     (int)($res['row']['business_id'] ?? 0),
@@ -265,9 +265,9 @@ class BusinessTradeController extends Controller
         redirect(admin_url('BusinessTrade') . '&error=' . urlencode($reason));
     }
 
-    /**
-     * 登记退款（POST）
-     */
+ /**
+ * 登记退款（POST）
+ */
     public function refund()
     {
         if (!$this->requirePerm()) {
@@ -285,7 +285,7 @@ class BusinessTradeController extends Controller
         }
         $res = (new TradeModel())->refund($id, $this->adminId(), $note);
         if (!empty($res['ok'])) {
-            // 收款门槛告警：退款后资金事实回退，已完成环节不自动回退，留痕待人工复核
+ // 收款门槛告警：退款后资金事实回退，已完成环节不自动回退，留痕待人工复核
             \qbcms\Core\StageService::paymentGateAlert(
                 (int)($res['row']['business_id'] ?? 0),
                 '交易记录 #' . $id . ' 已登记退款；已完成环节不会自动回退，请人工复核办理进度。'
@@ -297,9 +297,9 @@ class BusinessTradeController extends Controller
         redirect(admin_url('BusinessTrade') . '&error=' . urlencode($this->reasonText((string)$res['reason'])));
     }
 
-    /**
-     * 收款操作失败原因 → 管理员可读文案
-     */
+ /**
+ * 收款操作失败原因 → 管理员可读文案
+ */
     private function reasonText($reason)
     {
         $map = [
@@ -314,9 +314,9 @@ class BusinessTradeController extends Controller
         return isset($map[$reason]) ? $map[$reason] : ($reason !== '' ? $reason : '未知错误');
     }
 
-    /**
-     * 当前管理员 ID
-     */
+ /**
+ * 当前管理员 ID
+ */
     private function adminId()
     {
         $admin = $this->getAdmin();

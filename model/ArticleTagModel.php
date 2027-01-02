@@ -11,26 +11,26 @@ class ArticleTagModel extends Model
 {
     protected $table = 'article_tags';
 
-    /**
-     * 为文章设置标签（先清除旧关联，再建立新关联）
-     * @param int   $articleId
-     * @param array $tagNames  标签名称数组
-     * @return array 实际关联的标签 ID 列表
-     */
+ /**
+ * 为文章设置标签（先清除旧关联，再建立新关联）
+ * @param int $articleId
+ * @param array $tagNames 标签名称数组
+ * @return array 实际关联的标签 ID 列表
+ */
     public function setTagsForArticle($articleId, $tagNames) {
         $articleId = (int)$articleId;
         if ($articleId <= 0) return [];
 
-        // 1. 清除旧关联
+ // 1. 清除旧关联
         $this->delete('article_id = ?', [$articleId]);
 
-        // 2. 去重并过滤空标签
+ // 2. 去重并过滤空标签
         $tagNames = array_unique(array_filter(array_map('trim', $tagNames)));
         if (empty($tagNames)) {
             return [];
         }
 
-        // 3. 获取或创建标签，建立新关联
+ // 3. 获取或创建标签，建立新关联
         $tagModel = new TagModel();
         $tagIds   = [];
 
@@ -40,7 +40,7 @@ class ArticleTagModel extends Model
             $tagIds[] = (int)$tag['id'];
         }
 
-        // 4. 批量插入关联（去重避免 SQL 冲突）
+ // 4. 批量插入关联（去重避免 SQL 冲突）
         $tagIds = array_unique($tagIds);
         foreach ($tagIds as $tid) {
             try {
@@ -49,11 +49,11 @@ class ArticleTagModel extends Model
                     'tag_id'     => $tid,
                 ]);
             } catch (\Exception $e) {
-                // 忽略重复关联
+ // 忽略重复关联
             }
         }
 
-        // 5. 更新所有涉及标签的计数
+ // 5. 更新所有涉及标签的计数
         foreach ($tagIds as $tid) {
             $tagModel->updateCount($tid);
         }
@@ -61,10 +61,10 @@ class ArticleTagModel extends Model
         return $tagIds;
     }
 
-    /**
-     * 获取文章的所有标签
-     * @return array ['list' => [], 'ids' => [], 'names' => []]
-     */
+ /**
+ * 获取文章的所有标签
+ * @return array ['list' => [], 'ids' => [], 'names' => []]
+ */
     public function getTagsByArticle($articleId) {
         $articleId = (int)$articleId;
         if ($articleId <= 0) return ['list' => [], 'ids' => [], 'names' => []];
@@ -84,27 +84,27 @@ class ArticleTagModel extends Model
         return ['list' => $list, 'ids' => $ids, 'names' => $names];
     }
 
-    /**
-     * 获取文章的标签名称列表（逗号分隔用）
-     */
+ /**
+ * 获取文章的标签名称列表（逗号分隔用）
+ */
     public function getTagNamesByArticle($articleId) {
         $result = $this->getTagsByArticle($articleId);
         return $result['names'];
     }
 
-    /**
-     * 删除文章的所有标签关联
-     */
+ /**
+ * 删除文章的所有标签关联
+ */
     public function deleteByArticle($articleId) {
         return $this->delete('article_id = ?', [(int)$articleId]);
     }
 
-    /**
-     * 获取与当前文章共享标签最多的相关文章
-     * @param int   $articleId  排除自身
-     * @param int   $limit      返回条数
-     * @return array
-     */
+ /**
+ * 获取与当前文章共享标签最多的相关文章
+ * @param int $articleId 排除自身
+ * @param int $limit 返回条数
+ * @return array
+ */
     public function getRelatedArticles($articleId, $limit = 6) {
         $articleId = (int)$articleId;
         if ($articleId <= 0) return [];
@@ -113,7 +113,7 @@ class ArticleTagModel extends Model
         $assocTable   = $this->getTable();
         $catTable     = $this->db->table('categories');
 
-        // 获取当前文章的标签 ID
+ // 获取当前文章的标签 ID
         $tagIds = $this->db->fetchAll(
             "SELECT tag_id FROM {$assocTable} WHERE article_id = ?",
             [$articleId]

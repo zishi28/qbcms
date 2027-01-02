@@ -1,5 +1,4 @@
-/* QBCMS 后台主题 · 紧凑（Compact）· v1.13.0
- * 仅调整密度类令牌：字号、间距感通过缩小内边距/行高实现，配色保持默认。
+/* QBCMS 后台主题 · 紧凑（Compact）· * 仅调整密度类令牌：字号、间距感通过缩小内边距/行高实现，配色保持默认。
  * 只覆盖 :root 令牌，不写组件结构选择器。
  */
 :root {
@@ -19,3 +18,10 @@
 .panel-body { padding: 10px 12px; }
 .data-table th, .data-table td { padding: 6px 10px; }
 .form-group { margin-bottom: 10px; }
+
+/* 公共片段（.alert / .empty-cell / .form-actions / .batch-bar）也跟着紧凑 */
+.alert { padding: 8px 12px; margin-bottom: 12px; }
+.empty-cell { padding: 24px 12px; }
+.form-actions { margin-top: 16px; gap: 8px; padding: 2px 0 6px; }
+.batch-bar { padding: 7px 10px; }
+.page-size-row { margin-bottom: 8px; }

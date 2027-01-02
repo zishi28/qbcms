@@ -3,14 +3,14 @@
  * 会员表单视图（创建/编辑共用）
  *
  * 接收变量：
- * @var bool   $isEdit       是否为编辑模式
- * @var array  $member        编辑时的会员数据
- * @var array  $categories    全部栏目列表
- * @var array  $selectedCats  已选中的栏目 ID
- * @var string $error          错误信息
- * @var array  $formData      POST 回填数据（验证失败时）
- * @var array  $roles         会员角色列表
- * @var array  $admin         管理员信息
+ * @var bool $isEdit 是否为编辑模式
+ * @var array $member 编辑时的会员数据
+ * @var array $categories 全部栏目列表
+ * @var array $selectedCats 已选中的栏目 ID
+ * @var string $error 错误信息
+ * @var array $formData POST 回填数据（验证失败时）
+ * @var array $roles 会员角色列表
+ * @var array $admin 管理员信息
  */
 
 // 取值辅助函数：优先使用 POST 回填，其次使用会员数据
@@ -39,8 +39,8 @@ foreach ((isset($roles) && is_array($roles)) ? $roles : [] as $roleRow) {
 }
 $contribBlockVisible = !empty($roleHasContribution[(int)$roleId]);
 
-// v1.12.0：角色级投稿栏目授权（按角色批量）。会员最终可投 = 角色授权 ∪ 个人追加。
-// 视图只读展示「所选角色已授权哪些栏目」，真正的并集在 MemberModel::getCategories() 前台生效。
+// 角色级投稿栏目授权（按角色批量）。会员最终可投 = 角色授权 ∪ 个人追加。
+// 视图只读展示「所选角色已授权哪些栏目」，真正的并集在 MemberModel::getCategories 前台生效。
 $roleGrantedCats = [];
 foreach ((isset($roles) && is_array($roles)) ? $roles : [] as $roleRow) {
     $roleGrantedCats[(int)$roleRow['id']] = (new \model\MemberModel())->getCategoriesByRole((int)$roleRow['id']);
@@ -129,7 +129,7 @@ $currentRoleGrantedNames = isset($roleGrantedNames[(int)$roleId]) ? $roleGranted
             </div>
 
             <div class="form-row">
-                <div class="form-col" style="flex: 1;">
+                <div class="form-col u-grow">
                     <div class="form-group">
                         <label>邮箱</label>
                         <input type="email" name="email" value="<?php echo e($email); ?>"
@@ -137,7 +137,7 @@ $currentRoleGrantedNames = isset($roleGrantedNames[(int)$roleId]) ? $roleGranted
                                style="width: 100%; padding: 8px 12px; font-size: 14px; border: 1px solid var(--admin-border-light); border-radius: 4px;">
                     </div>
                 </div>
-                <div class="form-col" style="flex: 1;">
+                <div class="form-col u-grow">
                     <div class="form-group">
                         <label>电话</label>
                         <input type="text" name="phone" value="<?php echo e($phone); ?>"
@@ -148,7 +148,7 @@ $currentRoleGrantedNames = isset($roleGrantedNames[(int)$roleId]) ? $roleGranted
             </div>
 
             <div class="form-row">
-                <div class="form-col" style="flex: 1;">
+                <div class="form-col u-grow">
                     <div class="form-group">
                         <label>QQ号</label>
                         <input type="text" name="qq" value="<?php echo e($qq); ?>"
@@ -156,7 +156,7 @@ $currentRoleGrantedNames = isset($roleGrantedNames[(int)$roleId]) ? $roleGranted
                                style="width: 100%; padding: 8px 12px; font-size: 14px; border: 1px solid var(--admin-border-light); border-radius: 4px;">
                     </div>
                 </div>
-                <div class="form-col" style="flex: 1;">
+                <div class="form-col u-grow">
                     <div class="form-group">
                         <label>微信号</label>
                         <input type="text" name="wechat" value="<?php echo e($wechat); ?>"
@@ -167,7 +167,7 @@ $currentRoleGrantedNames = isset($roleGrantedNames[(int)$roleId]) ? $roleGranted
             </div>
 
             <div class="form-row">
-                <div class="form-col" style="flex: 1;">
+                <div class="form-col u-grow">
                     <div class="form-group">
                         <label>性别</label>
                         <select name="gender" style="width: 100%; padding: 8px 12px; font-size: 14px; border: 1px solid var(--admin-border-light); border-radius: 4px;">
@@ -177,11 +177,12 @@ $currentRoleGrantedNames = isset($roleGrantedNames[(int)$roleId]) ? $roleGranted
                         </select>
                     </div>
                 </div>
-                <div class="form-col" style="flex: 1;">
+                <div class="form-col u-grow">
                     <div class="form-group">
                         <label>状态</label>
                         <select name="status" style="width: 100%; padding: 8px 12px; font-size: 14px; border: 1px solid var(--admin-border-light); border-radius: 4px;">
                             <option value="1" <?php echo ((int)$status === 1) ? 'selected' : ''; ?>>正常</option>
+                            <option value="2" <?php echo ((int)$status === 2) ? 'selected' : ''; ?>>待审核</option>
                             <option value="0" <?php echo ((int)$status === 0) ? 'selected' : ''; ?>>禁用</option>
                         </select>
                     </div>
@@ -327,7 +328,7 @@ $currentRoleGrantedNames = isset($roleGrantedNames[(int)$roleId]) ? $roleGranted
 .category-checkbox-item input { margin-right: 6px; }
 .empty-hint { color: var(--admin-text-muted); font-size: 14px; padding: 20px 0; text-align: center; }
 
-.form-actions { display: flex; gap: 12px; margin-top: 20px; }
+
 .btn-primary { display: inline-block; padding: 8px 24px; font-size: 14px; border-radius: 4px; text-decoration: none; background: var(--admin-primary); color: var(--admin-surface); border: none; cursor: pointer; }
 .btn-default { display: inline-block; padding: 8px 24px; font-size: 14px; border-radius: 4px; text-decoration: none; background: var(--admin-surface); color: var(--admin-text-secondary); border: 1px solid var(--admin-border-light); }
 .btn-default:hover { border-color: var(--admin-primary); color: var(--admin-primary); }

@@ -8,15 +8,15 @@ namespace qbcms\Core;
  * 支持两种路由方式：
  * 1. 伪静态（web.config / .htaccess 重写后）：index.php?c=List&a=index&id=1
  * 2. REQUEST_URI 直接解析（不依赖伪静态规则）：
- *    /list-1.html、/list/1、/{栏目别名}/{id}.html
+ * /list-1.html、/list/1、/{栏目别名}/{id}.html
  *
  * 前台一级段匹配优先级（固定，避免命名空间重叠）：
- *   1) 系统保留字与既有系统路由（/page/、/topic/、/tag/、/member/ 等）
- *   2) content/{model}/…（旧路径，301 到模型规范地址）
- *   3) 模型访问路径：/{url_prefix}/、/{url_prefix}/page-N/、/{url_prefix}/{id}(.html)?
- *   4) 通用 /{name}-{id}.html、/{name}/{id}、/{name}.html
- *   5) 栏目别名：/{alias}/、/{alias}/{id}(.html)?、/{alias}/page-N/
- *   6) 均未命中 -> 404
+ * 1) 系统保留字与既有系统路由（/page/、/topic/、/tag/、/member/ 等）
+ * 2) content/{model}/…（旧路径，301 到模型规范地址）
+ * 3) 模型访问路径：/{url_prefix}/、/{url_prefix}/page-N/、/{url_prefix}/{id}(.html)?
+ * 4) 通用 /{name}-{id}.html、/{name}/{id}、/{name}.html
+ * 5) 栏目别名：/{alias}/、/{alias}/{id}(.html)?、/{alias}/page-N/
+ * 6) 均未命中 -> 404
  *
  * 兼容 Apache 和 IIS（HTTP_X_ORIGINAL_URL / UNENCODED_URL）
  */
@@ -26,79 +26,88 @@ class Router
     private $action;
     private $params;
 
-    /**
-     * 解析请求
-     */
+ /**
+ * 解析请求
+ */
     public function dispatch() {
-        // 优先使用 GET 参数（.htaccess 重写后会设置）
-        $controllerName = input('c', '', 'get');
-        $actionName     = input('a', '', 'get');
+ // 无头 API 路由优先于 GET 参数，避免重写规则注入 c/a 造成误分发
+        $apiV1Path = self::apiV1Path();
+        if ($apiV1Path !== null) {
+            $_GET['qbcms_api_path'] = $apiV1Path;
+            $controllerName = 'ApiV1';
+            $actionName     = 'dispatch';
+            $parsedPlugin   = '';
+        } else {
+ // 优先使用 GET 参数（.htaccess 重写后会设置）
+            $controllerName = input('c', '', 'get');
+            $actionName     = input('a', '', 'get');
 
-        // 插件路由命中时携带的插件目录名（空表示核心控制器）
-        $parsedPlugin = '';
+ // 插件路由命中时携带的插件目录名（空表示核心控制器）
+            $parsedPlugin = '';
 
-        // 如果 GET 参数中没有控制器，则从 REQUEST_URI 解析
-        // 这使得系统不依赖 .htaccess 也能正常工作
-        if (empty($controllerName)) {
-            $parsed = $this->parseUri();
-            if ($parsed === null) {
-                (new \qbcms\Core\View())->show404();
-                return;
+ // 如果 GET 参数中没有控制器，则从 REQUEST_URI 解析
+ // 这使得系统不依赖 .htaccess 也能正常工作
+            if (empty($controllerName)) {
+                $parsed = $this->parseUri();
+                if ($parsed === null) {
+                    (new \qbcms\Core\View())->show404();
+                    return;
+                }
+ // 旧路径兼容：parseUri 判定需要跳转时只返回目标地址，
+ // 由这里统一发出 301，保持 parseUri 为无副作用的纯解析
+                if (isset($parsed['redirect'])) {
+                    $this->redirect301($parsed['redirect']);
+                    return;
+                }
+                $controllerName = $parsed['controller'];
+                $actionName     = $parsed['action'];
+                $parsedPlugin   = isset($parsed['plugin']) ? (string)$parsed['plugin'] : '';
             }
-            // 旧路径兼容：parseUri 判定需要跳转时只返回目标地址，
-            // 由这里统一发出 301，保持 parseUri 为无副作用的纯解析
-            if (isset($parsed['redirect'])) {
-                $this->redirect301($parsed['redirect']);
-                return;
-            }
-            $controllerName = $parsed['controller'];
-            $actionName     = $parsed['action'];
-            $parsedPlugin   = isset($parsed['plugin']) ? (string)$parsed['plugin'] : '';
         }
 
-        // 默认控制器和方法（保留驼峰大小写，见 realControllerName）
+ // 默认控制器和方法（保留驼峰大小写，见 realControllerName）
         $controllerName = $this->realControllerName($controllerName);
         $controllerName = $controllerName ?: 'Home';
         $actionName     = strtolower($actionName ?: 'index');
 
-        // L5 修复：控制器名/方法名白名单校验，防止类名注入（框架级约束）
+ // 控制器名/方法名白名单校验，防止类名注入（框架级约束）
         if (!preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', $controllerName)
             || !preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', $actionName)) {
             (new View())->show404();
         }
 
-        // 构造控制器类名：优先核心目录，未命中时尝试已启用插件的控制器
+ // 构造控制器类名：优先核心目录，未命中时尝试已启用插件的控制器
         $class = '\\controller\\' . $controllerName . 'Controller';
         if (!class_exists($class)) {
             $class = $this->resolvePluginController($controllerName, $parsedPlugin);
         }
 
         if (!class_exists($class)) {
-            // 控制器不存在，渲染 404 页面
+ // 控制器不存在，渲染 404 页面
             (new View())->show404();
         }
 
         $controller = new $class();
 
         if (!method_exists($controller, $actionName)) {
-            // 方法不存在，渲染 404 页面
+ // 方法不存在，渲染 404 页面
             (new View())->show404();
         }
 
-        // 调用控制器方法
+ // 调用控制器方法
         $controller->$actionName();
     }
 
-    /**
-     * 解析真实控制器名（保留驼峰大小写）
-     *
-     * 控制器文件按驼峰命名（如 ContentModelController.php），而 Linux 文件系统区分大小写。
-     * 旧写法 ucfirst(strtolower($name)) 会把 ContentModel 归一成 Contentmodel，拼不到类文件。
-     * 这里保留原始大小写，并在精确文件缺失时按文件名做一次大小写不敏感匹配（兼容全小写写法）。
-     *
-     * @param string $name 控制器名
-     * @return string 实际控制器名；未命中时原样返回，交由后续 404 或插件解析处理
-     */
+ /**
+ * 解析真实控制器名（保留驼峰大小写）
+ *
+ * 控制器文件按驼峰命名（如 ContentModelController.php），而 Linux 文件系统区分大小写。
+ * 旧写法 ucfirst(strtolower($name)) 会把 ContentModel 归一成 Contentmodel，拼不到类文件。
+ * 这里保留原始大小写，并在精确文件缺失时按文件名做一次大小写不敏感匹配（兼容全小写写法）。
+ *
+ * @param string $name 控制器名
+ * @return string 实际控制器名；未命中时原样返回，交由后续 404 或插件解析处理
+ */
     private function realControllerName($name) {
         $name = trim((string)$name);
         if ($name === '') {
@@ -109,7 +118,7 @@ class Router
         if (is_file($controllerDir . '/' . $name . 'Controller.php')) {
             return $name;
         }
-        // 精确文件缺失时才扫描目录（大小写敏感文件系统下的兜底）
+ // 精确文件缺失时才扫描目录（大小写敏感文件系统下的兜底）
         foreach ((array)@scandir($controllerDir) as $file) {
             if (substr($file, -4) === '.php'
                 && strcasecmp($file, $name . 'Controller.php') === 0) {
@@ -119,18 +128,25 @@ class Router
         return $name;
     }
 
-    /**
-     * 从 REQUEST_URI 解析路由
-     * 支持 /list-1.html、/list/1、/{栏目别名}/{id}.html、/{url_prefix}/ 等格式
-     * 支持 /alias/ 栏目别名、/topic/alias/ 专题别名、/content/{model}/ 旧路径
-     *
-     * @return array|null ['controller' => string, 'action' => string]；
-     *                    需做旧路径跳转时返回 ['redirect' => string]；无法识别返回 null
-     */
+ /**
+ * 从 REQUEST_URI 解析路由
+ * 支持 /list-1.html、/list/1、/{栏目别名}/{id}.html、/{url_prefix}/ 等格式
+ * 支持 /alias/ 栏目别名、/topic/alias/ 专题别名、/content/{model}/ 旧路径
+ *
+ * @return array|null ['controller' => string, 'action' => string]；
+ * 需做旧路径跳转时返回 ['redirect' => string]；无法识别返回 null
+ */
     private function parseUri() {
-        // IIS URL Rewrite 重写后 SCRIPT_NAME 会变成 /index.php，
-        // 原始 URL 保存在 HTTP_X_ORIGINAL_URL 或 UNENCODED_URL 中
-        // Apache 直接用 REQUEST_URI
+ // 无头 API 路由分支（与前台路径完全隔离）
+        $apiV1Path = self::apiV1Path();
+        if ($apiV1Path !== null) {
+            $_GET['qbcms_api_path'] = $apiV1Path;
+            return ['controller' => 'ApiV1', 'action' => 'dispatch'];
+        }
+
+ // IIS URL Rewrite 重写后 SCRIPT_NAME 会变成 /index.php，
+ // 原始 URL 保存在 HTTP_X_ORIGINAL_URL 或 UNENCODED_URL 中
+ // Apache 直接用 REQUEST_URI
         $uri = $_SERVER['HTTP_X_ORIGINAL_URL']
             ?? $_SERVER['UNENCODED_URL']
             ?? $_SERVER['REQUEST_URI']
@@ -138,30 +154,30 @@ class Router
         $path = parse_url($uri, PHP_URL_PATH);
         $path = trim($path, '/');
 
-        // 去掉子目录前缀（如果项目不在根目录）
+ // 去掉子目录前缀（如果项目不在根目录）
         $scriptDir = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
         if ($scriptDir !== '' && $scriptDir !== '/' && strpos($path, ltrim($scriptDir, '/')) === 0) {
             $path = substr($path, strlen(ltrim($scriptDir, '/')));
             $path = ltrim($path, '/');
         }
 
-        // 空路径 -> 首页
+ // 空路径 -> 首页
         if ($path === '' || $path === 'index.php') {
             return ['controller' => 'Home', 'action' => 'index'];
         }
 
-        // /page-2/ -> Home@index, page=2
+ // /page-2/ -> Home@index, page=2
         if (preg_match('/^page-([0-9]+)\/?$/', $path, $m)) {
             $_GET['page'] = $m[1];
             return ['controller' => 'Home', 'action' => 'index'];
         }
 
-        // /search/ -> Search@index（空关键词搜索页）
+ // /search/ -> Search@index（空关键词搜索页）
         if (preg_match('#^search\/?$#', $path)) {
             return ['controller' => 'Search', 'action' => 'index'];
         }
 
-        // /search/关键词/ 或 /search/关键词/all/ -> Search@index
+ // /search/关键词/ 或 /search/关键词/all/ -> Search@index
         if (preg_match('#^search/([^/]+)(?:/([^/]+))?\/?$#', $path, $m)) {
             $_GET['keyword'] = $m[1];
             if (!empty($m[2])) {
@@ -170,44 +186,44 @@ class Router
             return ['controller' => 'Search', 'action' => 'index'];
         }
 
-        // /link/apply/ -> Link@apply
+ // /link/apply/ -> Link@apply
         if (preg_match('#^link/apply\/?$#', $path, $m)) {
             return ['controller' => 'Link', 'action' => 'apply'];
         }
 
-        // /link/list/ -> 301 到友情链接展示页的规范地址
-        // 历史/别名入口，避免同一页面两个可访问地址
+ // /link/list/ -> 301 到友情链接展示页的规范地址
+ // 历史/别名入口，避免同一页面两个可访问地址
         if (preg_match('#^link\/list\/?$#i', $path)) {
             $dynamic = function_exists('url_rewrite_enabled') && !url_rewrite_enabled();
             return ['redirect' => $dynamic ? '/index.php?c=Link&a=index' : '/link/'];
         }
 
-        // /link/ -> 友情链接展示页
-        // 站点建了 alias=link 的栏目时，不在这里拦截，交给后续栏目匹配
-        // （由栏目模板 link/list.html 承载，顺带拿到静态化与栏目管理能力）；
-        // 未建栏目时回退到内置展示页，保证升级后 /link/ 立即可用。
+ // /link/ -> 友情链接展示页
+ // 站点建了 alias=link 的栏目时，不在这里拦截，交给后续栏目匹配
+ // （由栏目模板 link/list.html 承载，顺带拿到静态化与栏目管理能力）；
+ // 未建栏目时回退到内置展示页，保证升级后 /link/ 立即可用。
         if (preg_match('#^link\/?$#i', $path) && !$this->hasCategoryAlias('link')) {
             return ['controller' => 'Link', 'action' => 'index'];
         }
 
-        // /list-1.html -> List@index, id=1
+ // /list-1.html -> List@index, id=1
         if (preg_match('/^list-([0-9]+)\.html$/', $path, $m)) {
             $_GET['id'] = $m[1];
             return ['controller' => 'List', 'action' => 'index'];
         }
 
-        // /list/1 -> List@index, id=1
+ // /list/1 -> List@index, id=1
         if (preg_match('#^list/([0-9]+)$#', $path, $m)) {
             $_GET['id'] = $m[1];
             return ['controller' => 'List', 'action' => 'index'];
         }
 
-        // /article-N.html -> 301 跳转到栏目规范详情地址 /{栏目别名}/{id}.html
-        // 栏目无别名时保持原行为，直接由 Article@index 兜底渲染
+ // /article-N.html -> 301 跳转到栏目规范详情地址 /{栏目别名}/{id}.html
+ // 栏目无别名时保持原行为，直接由 Article@index 兜底渲染
         if (preg_match('/^article-([0-9]+)[.]html$/', $path, $m)) {
             $alias = function_exists('article_category_alias') ? article_category_alias((int)$m[1]) : '';
             if ($alias !== '') {
-                // 完全动态模式：301 目标改为查询串地址，避免跳回伪静态
+ // 完全动态模式：301 目标采用查询串地址，避免跳回伪静态
                 if (function_exists('url_rewrite_enabled') && !url_rewrite_enabled()) {
                     return ['redirect' => '/index.php?c=Article&a=index&id=' . (int)$m[1]];
                 }
@@ -217,15 +233,15 @@ class Router
             return ['controller' => 'Article', 'action' => 'index'];
         }
 
-        // /article/1 -> Article@index, id=1
+ // /article/1 -> Article@index, id=1
         if (preg_match('#^article/([0-9]+)$#', $path, $m)) {
             $_GET['id'] = $m[1];
             return ['controller' => 'Article', 'action' => 'index'];
         }
 
-        // /page/{seg}.html、/page/{seg} -> Page@show
-        // 纯数字段按 ID 寻址（/page/1.html），其余按别名寻址（/page/about-us.html）
-        // 兼容旧地址 /page/{别名}/，不加 301
+ // /page/{seg}.html、/page/{seg} -> Page@show
+ // 纯数字段按 ID 寻址（/page/1.html），其余按别名寻址（/page/about-us.html）
+ // 兼容旧地址 /page/{别名}/，不加 301
         if (preg_match('#^page/([a-zA-Z0-9\-]+)(?:\.html)?/?$#', $path, $m)) {
             if (ctype_digit($m[1])) {
                 $_GET['id'] = $m[1];
@@ -235,74 +251,74 @@ class Router
             return ['controller' => 'Page', 'action' => 'show'];
         }
 
-        // /topic/alias/ -> Topic@show, alias=xxx
+ // /topic/alias/ -> Topic@show, alias=xxx
         if (preg_match('#^topic/([a-zA-Z0-9\-]+)/?$#', $path, $m)) {
             $_GET['alias'] = $m[1];
             return ['controller' => 'Topic', 'action' => 'show'];
         }
 
-        // /topic -> Topic@index (专题列表页)
+ // /topic -> Topic@index (专题列表页)
         if ($path === 'topic') {
             return ['controller' => 'Topic', 'action' => 'index'];
         }
 
-        // /topic-N.html -> Topic@show, id=N
+ // /topic-N.html -> Topic@show, id=N
         if (preg_match('/^topic-([0-9]+)\.html$/', $path, $m)) {
             $_GET['id'] = $m[1];
             return ['controller' => 'Topic', 'action' => 'show'];
         }
 
-        // /topic/N -> Topic@show, id=N
+ // /topic/N -> Topic@show, id=N
         if (preg_match('#^topic/([0-9]+)$#', $path, $m)) {
             $_GET['id'] = $m[1];
             return ['controller' => 'Topic', 'action' => 'show'];
         }
 
-        // /tag/ -> Tag@cloud (标签云页)
+ // /tag/ -> Tag@cloud (标签云页)
         if ($path === 'tag') {
             return ['controller' => 'Tag', 'action' => 'cloud'];
         }
 
-        // /tag/标签名/ -> Tag@lists, name=xxx (支持中文标签名)
+ // /tag/标签名/ -> Tag@lists, name=xxx (支持中文标签名)
         if (preg_match('#^tag/(.+?)/?$#', $path, $m)) {
             $_GET['name'] = $m[1];
             return ['controller' => 'Tag', 'action' => 'lists'];
         }
 
-        // /member/login -> Member@login (会员中心)
+ // /member/login -> Member@login (会员中心)
         if (preg_match('#^member/([a-zA-Z]+)$#', $path, $m)) {
             return ['controller' => 'Member', 'action' => $m[1]];
         }
 
-        // /contribution/list -> Contribution@list (投稿中心)
+ // /contribution/list -> Contribution@list (投稿中心)
         if (preg_match('#^contribution/([a-zA-Z]+)$#', $path, $m)) {
             return ['controller' => 'Contribution', 'action' => $m[1]];
         }
 
-        // /business -> Business@catalog (业务办理目录：当前可办理的业务与入口)
+ // /business -> Business@catalog (业务办理目录：当前可办理的业务与入口)
         if ($path === 'business' || $path === 'business/') {
             return ['controller' => 'Business', 'action' => 'catalog'];
         }
 
-        // /business/form|submit|catalog|receipt|mine -> Business@action (通用业务办理，B1)
+ // /business/form|submit|catalog|receipt|mine -> Business@action (通用业务办理，)
         if (preg_match('#^business/([a-zA-Z]+)$#', $path, $m)) {
             return ['controller' => 'Business', 'action' => $m[1]];
         }
 
-        // 插件声明路由优先匹配（消费 Plugin::routes()；命中后由 dispatch 解析插件控制器）
+ // 插件声明路由优先匹配（消费 Plugin::routes；命中后由 dispatch 解析插件控制器）
         $pluginHit = $this->matchPluginRoutes($path);
         if ($pluginHit !== null) {
             return $pluginHit;
         }
 
-        // 旧路径兼容：/content/{model}/… 统一 301 到模型规范地址（/{url_prefix}/…）
-        // 模型不存在、已停用、系统内置或以栏目别名承载时，规范基址为空 -> 视为 404
+ // 旧路径兼容：/content/{model}/… 统一 301 到模型规范地址（/{url_prefix}/…）
+ // 模型不存在、已停用、系统内置或以栏目别名承载时，规范基址为空 -> 视为 404
         if (preg_match('#^content/([a-z][a-z0-9_]{0,63})(?:/([0-9]+)(?:[.]html)?|/page-([0-9]+))?/?$#', $path, $m)) {
             $base = $this->modelCanonicalBase($m[1]);
             if ($base === '') {
                 return null;
             }
-            // 完全动态模式：301 目标改为查询串地址
+ // 完全动态模式：301 目标采用查询串地址
             if (function_exists('url_rewrite_enabled') && !url_rewrite_enabled()) {
                 if (!empty($m[2])) {
                     return ['redirect' => '/index.php?c=Content&a=show&name=' . rawurlencode($m[1]) . '&id=' . (int)$m[2]];
@@ -322,7 +338,7 @@ class Router
             return ['redirect' => $base . '/'];
         }
 
-        // 旧模型前缀兼容：url_mode=category 的模型不再注册独立前缀，旧地址 301 到栏目别名地址
+ // 旧模型前缀兼容：url_mode=category 的模型不注册独立前缀，旧地址 301 到栏目别名地址
         $segOld = explode('/', $path)[0];
         if ($segOld !== '' && !$this->hasCategoryAlias($segOld)) {
             try {
@@ -352,11 +368,11 @@ class Router
                     }
                 }
             } catch (\Throwable $e) {
-                // 兼容跳转失败不影响后续路由
+ // 兼容跳转失败不影响后续路由
             }
         }
 
-        // 模型访问路径：/{url_prefix}/、/{url_prefix}/page-N/、/{url_prefix}/{id}(.html)?
+ // 模型访问路径：/{url_prefix}/、/{url_prefix}/page-N/、/{url_prefix}/{id}(.html)?
         $prefixMap = $this->modelPrefixMap();
         if (!empty($prefixMap)) {
             $seg0 = explode('/', $path)[0];
@@ -379,7 +395,7 @@ class Router
             }
         }
 
-        // 通用格式：/xxx-1.html 或 /xxx/1
+ // 通用格式：/xxx-1.html 或 /xxx/1
         if (preg_match('/^([a-zA-Z]+)-([0-9]+)\.html$/', $path, $m)) {
             $_GET['id'] = $m[2];
             return ['controller' => ucfirst($m[1]), 'action' => 'index'];
@@ -389,13 +405,13 @@ class Router
             return ['controller' => ucfirst($m[1]), 'action' => 'index'];
         }
 
-        // 单页模式：/guestbook.html -> Guestbook@index
+ // 单页模式：/guestbook.html -> Guestbook@index
         if (preg_match('/^([a-zA-Z]+)\.html$/', $path, $m)) {
             return ['controller' => ucfirst($m[1]), 'action' => 'index'];
         }
 
-        // 尝试匹配栏目别名：/{alias}/、/{alias}/{id}(.html)?、/{alias}/page-N/
-        // 排除已知控制器和保留路径
+ // 尝试匹配栏目别名：/{alias}/、/{alias}/{id}(.html)?、/{alias}/page-N/
+ // 排除已知控制器和保留路径
         $reserved = array_unique(array_merge(
             ['admin', 'install', 'uploads', 'template', 'assets', 'captcha.php', 'favicon.ico', 'topic', 'page', 'list', 'article', 'search', 'member', 'guestbook', 'sitemap', 'tag', 'content', 'business'],
             Manifest::RESERVED_SEGMENTS
@@ -404,17 +420,17 @@ class Router
         if (!in_array($firstSeg, $reserved) && preg_match('#^([a-zA-Z0-9-]+)(?:/([a-zA-Z0-9-]+)(?:[.]html)?)?/?$#', $path, $m)) {
             $alias = $m[1];
             $seg2  = isset($m[2]) ? $m[2] : '';
-            // 分页段 /cat/page-N：沿用原列表分页逻辑，先于 slug 判断剔除
+ // 分页段 /cat/page-N：沿用原列表分页逻辑，先于 slug 判断剔除
             $pageNo = 0;
             if ($seg2 !== '' && preg_match('/^page-([0-9]+)$/', $seg2, $pm)) {
                 $pageNo = (int)$pm[1];
                 $seg2 = '';
             }
-            // 查库确认为有效栏目别名，并按栏目绑定的内容模型决定控制器
+ // 查库确认为有效栏目别名，并按栏目绑定的内容模型决定控制器
             try {
                 $db = Database::getInstance();
                 $cat = $db->fetch(
-                    // 显示/隐藏只影响前台导航，栏目页可直链访问；可用性统一由 status 决定
+ // 显示/隐藏只影响前台导航，栏目页可直链访问；可用性统一由 status 决定
                     "SELECT * FROM " . $db->table('categories') . " WHERE alias = ? AND status = 1 LIMIT 1",
                     [$alias]
                 );
@@ -423,13 +439,13 @@ class Router
                     if ($seg2 !== '') {
                         if (ctype_digit($seg2)) {
                             $articleId = (int)$seg2;
-                            // v1.12.0 C 批：开关开启且文章有当前 slug 时，数字地址 301 到规范 slug 地址。
-                            // 静态生成（_static_generate）跳过，避免内部按 ID capture 被跳转打断。
+ // C 批：开关开启且文章有当前 slug 时，数字地址 301 到规范 slug 地址。
+ // 静态生成（_static_generate）跳过，避免内部按 ID capture 被跳转打断。
                             $enabled = function_exists('article_alias_enabled') && article_alias_enabled();
                             if ($enabled && empty($_GET['_static_generate'])
                                 && ($catModel === '' || $catModel === 'article')) {
-                                // 只跳已发布且确属本栏目的文章：草稿/删除/跨栏目访问不产生规范地址跳转，
-                                // 避免把 /错误栏目/5.html 301 到同样 404 的 /错误栏目/slug.html
+ // 只跳已发布且确属本栏目的文章：草稿/删除/跨栏目访问不产生规范地址跳转，
+ // 避免把 /错误栏目/5.html 301 到同样 404 的 /错误栏目/slug.html
                                 $slugRow = Database::getInstance()->fetch(
                                     'SELECT alias FROM ' . Database::getInstance()->table('articles')
                                     . ' WHERE id = ? AND category_id = ? AND status = 1'
@@ -441,7 +457,7 @@ class Router
                                 }
                             }
                         } else {
-                            // v1.12.0 非数字段：栏目归属不符或非文章模型 → 404，不落入宽泛路由
+ // 非数字段：栏目归属不符或非文章模型 → 404，不落入宽泛路由
                             if ($catModel !== '' && $catModel !== 'article') {
                                 return null;
                             }
@@ -450,7 +466,7 @@ class Router
                                 return null;
                             }
                             $enabled = function_exists('article_alias_enabled') && article_alias_enabled();
-                            // 历史别名可能产生于换栏目之前：跳转目标取文章当前栏目别名，而不是请求里的旧栏目
+ // 历史别名可能产生于换栏目之前：跳转目标取文章当前栏目别名，而不是请求里的旧栏目
                             $hitCatAlias = $alias;
                             if (!empty($hit['category_id'])) {
                                 $currentCatAlias = function_exists('article_category_alias')
@@ -459,14 +475,14 @@ class Router
                                     $hitCatAlias = $currentCatAlias;
                                 }
                             }
-                            // 当前 slug 且开关开启 → 200；历史 slug 或开关关闭 → 301 规范地址
+ // 当前 slug 且开关开启 → 200；历史 slug 或开关关闭 → 301 规范地址
                             if ($hit['kind'] === 'current' && $enabled) {
                                 $articleId = (int)$hit['id'];
                             } else {
                                 $numericUrl = function_exists('url_rewrite_enabled') && url_rewrite_enabled()
                                     ? '/' . $hitCatAlias . '/' . (int)$hit['id'] . '.html'
                                     : '/index.php?c=Article&a=index&id=' . (int)$hit['id'];
-                                // 换栏目（moved）或是历史别名：开关开启时都 301 到文章当前栏目下的规范地址
+ // 换栏目（moved）或是历史别名：开关开启时都 301 到文章当前栏目下的规范地址
                                 if ($enabled && $hit['kind'] !== 'current' && !empty($hit['alias'])) {
                                     return ['redirect' => '/' . $hitCatAlias . '/' . rawurlencode($hit['alias']) . '.html'];
                                 }
@@ -476,11 +492,11 @@ class Router
                         $_GET['id'] = $articleId;
                         if ($catModel !== '' && $catModel !== 'article') {
                             $_GET['name'] = $catModel;
-                            // 栏目作用域：详情页据此校验内容归属（非本栏目内容返回 404）
+ // 栏目作用域：详情页据此校验内容归属（非本栏目内容返回 404）
                             $_GET['category_id'] = (int)$cat['id'];
                             return ['controller' => 'Content', 'action' => 'show'];
                         }
-                        // 文章详情同样携带栏目作用域，用于所属栏目校验
+ // 文章详情同样携带栏目作用域，用于所属栏目校验
                         $_GET['category_id'] = (int)$cat['id'];
                         return ['controller' => 'Article', 'action' => 'index'];
                     }
@@ -493,23 +509,23 @@ class Router
             } catch (\Exception $e) {}
         }
 
-        // 无法识别的路径，返回 null 表示 404
+ // 无法识别的路径，返回 null 表示 404
         return null;
     }
 
-    /**
-     * 匹配插件声明的前台路由（PluginManager::getRoutes 消费 Plugin::routes()）
-     * pattern 约定为正则表达式（可含捕获组，首捕获组注入 $_GET['id']）
-     *
-     * @param string $path 已去前导斜杠的路径
-     * @return array|null ['controller' => string, 'action' => string, 'plugin' => string]；未命中返回 null
-     */
+ /**
+ * 匹配插件声明的前台路由（PluginManager::getRoutes 消费 Plugin::routes）
+ * pattern 约定为正则表达式（可含捕获组，首捕获组注入 $_GET['id']）
+ *
+ * @param string $path 已去前导斜杠的路径
+ * @return array|null ['controller' => string, 'action' => string, 'plugin' => string]；未命中返回 null
+ */
     private function matchPluginRoutes($path)
     {
         try {
             $pluginRoutes = (new \qbcms\Core\PluginManager())->getRoutes();
         } catch (\Throwable $e) {
-            // 插件系统异常不阻断核心路由
+ // 插件系统异常不阻断核心路由
             return null;
         }
         if (empty($pluginRoutes)) {
@@ -537,14 +553,14 @@ class Router
         return null;
     }
 
-    /**
-     * 解析插件前台控制器类名
-     * 优先尝试声明路由命中的插件（$preferPlugin），否则遍历所有已启用插件
-     *
-     * @param string $controllerName 控制器名（CamelCase）
-     * @param string $preferPlugin   插件路由命中时携带的插件目录名
-     * @return string 完整类名；未找到返回空字符串
-     */
+ /**
+ * 解析插件前台控制器类名
+ * 优先尝试声明路由命中的插件（$preferPlugin），否则遍历所有已启用插件
+ *
+ * @param string $controllerName 控制器名（CamelCase）
+ * @param string $preferPlugin 插件路由命中时携带的插件目录名
+ * @return string 完整类名；未找到返回空字符串
+ */
     private function resolvePluginController($controllerName, $preferPlugin = '')
     {
         try {
@@ -569,15 +585,15 @@ class Router
                 }
             }
         } catch (\Throwable $e) {
-            // 插件不可用时回退到核心 404
+ // 插件不可用时回退到核心 404
         }
         return '';
     }
 
-    /**
-     * 自定义模型一级段映射（仅 url_mode=prefix 的启用模型）
-     * @return array url_prefix => 模型标识
-     */
+ /**
+ * 自定义模型一级段映射（仅 url_mode=prefix 的启用模型）
+ * @return array url_prefix => 模型标识
+ */
     private function modelPrefixMap()
     {
         static $map = null;
@@ -611,15 +627,15 @@ class Router
         return $map;
     }
 
-    /**
-     * 指定路径段是否存在栏目别名（含停用/隐藏栏目）
-     *
-     * 模型前缀与栏目别名同名时，交给栏目路由处理；若别名已停用/隐藏，
-     * 后续别名分支不会再命中，从而返回 404，而不是退化到模型全量列表。
-     *
-     * @param string $alias
-     * @return bool
-     */
+ /**
+ * 指定路径段是否存在栏目别名（含停用/隐藏栏目）
+ *
+ * 模型前缀与栏目别名同名时，交给栏目路由处理；若别名已停用/隐藏，
+ * 后续别名分支不会再命中，从而返回 404，而不是退化到模型全量列表。
+ *
+ * @param string $alias
+ * @return bool
+ */
     private function hasCategoryAlias($alias)
     {
         static $cache = [];
@@ -643,11 +659,11 @@ class Router
         return $cache[$alias];
     }
 
-    /**
-     * 模型的规范访问基址（旧路径 301 使用）
-     * @param string $name 模型标识
-     * @return string 以 / 开头；模型不可用或仍以 content 旧址承载时返回空串
-     */
+ /**
+ * 模型的规范访问基址（旧路径 301 使用）
+ * @param string $name 模型标识
+ * @return string 以 / 开头；模型不可用或仍以 content 旧址承载时返回空串
+ */
     private function modelCanonicalBase($name)
     {
         if (!function_exists('model_url_base')) {
@@ -668,16 +684,40 @@ class Router
         return $base;
     }
 
-    /**
-     * 发出 301 永久重定向（仅用于旧路径兼容跳转）
-     * @param string $target 目标地址（必须以 / 开头）
-     */
+ /**
+ * 识别 /api/v1 无头 API 路径，返回去掉前缀后的相对路径（如 /public/articles）
+ * 与 ApiGateway::requestPath 使用同一 URI 优先级，保证 IIS/Apache 签名路径一致
+ *
+ * @return string|null 非 API 路径返回 null
+ */
+    public static function apiV1Path()
+    {
+        $uri = $_SERVER['HTTP_X_ORIGINAL_URL']
+            ?? $_SERVER['UNENCODED_URL']
+            ?? $_SERVER['REQUEST_URI']
+            ?? '/';
+        $path = parse_url((string)$uri, PHP_URL_PATH);
+        $path = trim((string)($path ?: '/'), '/');
+        $scriptDir = rtrim(dirname((string)($_SERVER['SCRIPT_NAME'] ?? '')), '/');
+        if ($scriptDir !== '' && $scriptDir !== '/' && strpos($path, ltrim($scriptDir, '/')) === 0) {
+            $path = ltrim(substr($path, strlen(ltrim($scriptDir, '/'))), '/');
+        }
+        if (preg_match('#^api/v1(?:/(.*))?$#', $path, $m)) {
+            return '/' . trim((string)($m[1] ?? ''), '/');
+        }
+        return null;
+    }
+
+ /**
+ * 发出 301 永久重定向（仅用于旧路径兼容跳转）
+ * @param string $target 目标地址（必须以 / 开头）
+ */
     private function redirect301($target)
     {
         if ($target === '' || strpos($target, '/') !== 0) {
             return;
         }
-        // v1.12.0 C 批：301 保留原始查询串，避免别名/数字互跳时丢失分页、来源等参数
+ // C 批：301 保留原始查询串，避免别名/数字互跳时丢失分页、来源等参数
         $query = '';
         if (!empty($_SERVER['QUERY_STRING'])) {
             $query = (string)$_SERVER['QUERY_STRING'];

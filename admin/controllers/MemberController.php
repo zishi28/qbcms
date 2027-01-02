@@ -16,9 +16,9 @@ class MemberController extends Controller
         $this->checkAdminLogin();
     }
 
-    /**
-     * 会员列表（分页）
-     */
+ /**
+ * 会员列表（分页）
+ */
     public function index() {
         $memberModel = $this->model('Member');
 
@@ -29,30 +29,99 @@ class MemberController extends Controller
             $pageSize = get_admin_pagesize('member');
         }
 
-        $result = $memberModel->getAdminList($page, $pageSize);
+        $statusFilter = (string)input('status', 'all', 'get');
+        $keyword      = trim((string)input('keyword', '', 'get'));
 
-        // 为每个会员获取栏目权限数量（角色授权 ∪ 个人追加，一次查询避免 N+1）
+        $result = $memberModel->getAdminList($page, $pageSize, $statusFilter, $keyword);
+
+ // 为每个会员获取栏目权限数量（角色授权 ∪ 个人追加，一次查询避免 N+1）
         $catCountMap = $memberModel->mapCategoryCounts();
         foreach ($result['list'] as &$row) {
             $row['category_count'] = isset($catCountMap[(int)$row['id']]) ? $catCountMap[(int)$row['id']] : 0;
         }
+        unset($row);
 
         $this->adminDisplay('member_index', [
-            'list'       => $result['list'],
-            'total'      => $result['total'],
-            'totalPages' => $result['totalPages'],
-            'page'       => $result['page'],
-            'pageSize'   => $result['pageSize'],
-            'admin'      => $this->getAdmin(),
+            'list'         => $result['list'],
+            'total'        => $result['total'],
+            'totalPages'   => $result['totalPages'],
+            'page'         => $result['page'],
+            'pageSize'     => $result['pageSize'],
+            'statusFilter' => $statusFilter,
+            'keyword'      => $keyword,
+            'pendingTotal' => $result['pendingTotal'],
+            'admin'        => $this->getAdmin(),
         ]);
     }
 
-    /**
-     * 添加会员
-     */
+ /**
+ * 审核通过单个会员（status: 2 待审核 → 1 正常）
+ */
+    public function approve() {
+        $id = (int)input('id', 0, 'get');
+        $memberModel = $this->model('Member');
+        $row = $id > 0 ? $memberModel->findById($id) : null;
+        if (!$row) {
+            $this->redirect(admin_url('Member', 'index', ['error' => '会员不存在']));
+        }
+        if ((int)$row['status'] !== 2) {
+            $this->redirect(admin_url('Member', 'index', ['error' => '该会员不是待审核状态']));
+        }
+
+        $memberModel->updateById($id, ['status' => 1]);
+        Log::record('member', 'approve', $id, '审核通过会员：' . $row['username']);
+        $this->notifyMemberApproved($row);
+        $this->redirect(admin_url('Member', 'index', ['updated' => 1]));
+    }
+
+ /**
+ * 批量审核通过
+ */
+    public function batchApprove() {
+        $ids = input('ids', '', 'post');
+        $idList = array_filter(array_map('intval', explode(',', (string)$ids)));
+        $memberModel = $this->model('Member');
+        $count = 0;
+        foreach ($idList as $id) {
+            $row = $memberModel->findById($id);
+            if ($row && (int)$row['status'] === 2) {
+                $memberModel->updateById($id, ['status' => 1]);
+                $this->notifyMemberApproved($row);
+                $count++;
+            }
+        }
+        if ($count > 0) {
+            Log::record('member', 'approve', 0, '批量审核通过 ' . $count . ' 名会员');
+        }
+        $this->redirect(admin_url('Member', 'index', ['updated' => $count > 0 ? 1 : 0, 'error' => $count > 0 ? '' : '所选会员均不是待审核状态']));
+    }
+
+ /**
+ * 审核通过后按后台开关发通知（邮件 / 短信），失败不影响审核结果
+ */
+    private function notifyMemberApproved($row) {
+        try {
+            if (site_config('notify_register', '0') === '1' && !empty($row['email'])) {
+                \qbcms\Core\Mailer::sendTemplate('register_welcome', $row['email'], [
+                    '{username}'     => $row['username'],
+                    '{display_name}' => $row['display_name'] ?: $row['username'],
+                    '{email}'        => $row['email'],
+                ]);
+            }
+            if (site_config('sms_notify_register', '0') === '1' && !empty($row['phone'])) {
+                \qbcms\Core\Sms::notify($row['phone'], ($row['display_name'] ?: $row['username']) . '，您的账号已通过审核，可以登录了。');
+            }
+        } catch (\Throwable $e) {
+            Log::record('member', 'approve_notify', (int)$row['id'], '审核通知发送失败：' . $e->getMessage());
+        }
+    }
+
+ /**
+ * 添加会员
+ */
     public function create() {
         $catModel = $this->model('Category');
-        // 投稿栏目权限只对文章模型栏目开放（会员端仅能向文章类栏目投稿）
+ // 投稿栏目权限只对文章模型栏目开放（会员端仅能向文章类栏目投稿）
         $categories = $this->postableCategories($catModel);
 
         $roleModel = new MemberRoleModel();
@@ -75,7 +144,7 @@ class MemberController extends Controller
             ]);
 
             if ($result['success']) {
-                // 设置栏目权限（只落文章类栏目，非文章栏目的勾选一律忽略）
+ // 设置栏目权限（只落文章类栏目，非文章栏目的勾选一律忽略）
                 $categoryIds = input('categories', [], 'post');
                 if (!is_array($categoryIds)) $categoryIds = [];
                 $categoryIds = $this->filterPostableCategoryIds($catModel, $categoryIds);
@@ -118,9 +187,9 @@ class MemberController extends Controller
         ]);
     }
 
-    /**
-     * 编辑会员
-     */
+ /**
+ * 编辑会员
+ */
     public function edit() {
         $id = (int)input('id', 0, 'get');
         if ($id <= 0) {
@@ -134,11 +203,11 @@ class MemberController extends Controller
             redirect(admin_url('Member') . '&error=' . urlencode('会员不存在'));
         }
 
-        // 不传密码到视图
+ // 不传密码到视图
         unset($member['password']);
 
         $catModel = $this->model('Category');
-        // 投稿栏目权限只对文章模型栏目开放（会员端仅能向文章类栏目投稿）
+ // 投稿栏目权限只对文章模型栏目开放（会员端仅能向文章类栏目投稿）
         $categories = $this->postableCategories($catModel);
 
         $roleModel = new MemberRoleModel();
@@ -147,7 +216,7 @@ class MemberController extends Controller
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $avatar = $member['avatar'] ?? '';
 
-            // 处理头像上传
+ // 处理头像上传
             if (!empty($_FILES['avatar']['tmp_name']) && $_FILES['avatar']['error'] === UPLOAD_ERR_OK) {
                 $uploadResult = $this->uploadAvatar($_FILES['avatar'], $avatar, $id);
                 if (is_array($uploadResult)) {
@@ -191,7 +260,7 @@ class MemberController extends Controller
             ]);
 
             if ($result['success']) {
-                // 更新栏目权限（只落文章类栏目，非文章栏目的勾选一律忽略）
+ // 更新栏目权限（只落文章类栏目，非文章栏目的勾选一律忽略）
                 $categoryIds = input('categories', [], 'post');
                 if (!is_array($categoryIds)) $categoryIds = [];
                 $categoryIds = $this->filterPostableCategoryIds($catModel, $categoryIds);
@@ -221,7 +290,7 @@ class MemberController extends Controller
             }
         }
 
-        // GET: 显示编辑表单（表单勾选的是个人追加授权，不含角色批量授权）
+ // GET: 显示编辑表单（表单勾选的是个人追加授权，不含角色批量授权）
         $selectedCats = $memberModel->getPersonalCategories($id);
 
         $this->adminDisplay('member_form', [
@@ -236,11 +305,11 @@ class MemberController extends Controller
         ]);
     }
 
-    /**
-     * 删除会员
-     */
+ /**
+ * 删除会员
+ */
     public function delete() {
-        // M1 修复：删除操作强制 POST，防止 CSRF 诱导
+ // 删除操作强制 POST，防止 CSRF 诱导
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(admin_url('Member'));
         }
@@ -256,24 +325,24 @@ class MemberController extends Controller
             redirect(admin_url('Member') . '&error=' . urlencode('会员不存在'));
         }
 
-        // 删除会员的栏目权限
+ // 删除会员的栏目权限
         $memberModel->setCategories($id, []);
-        // 清理头像文件与社交登录绑定，避免残留孤儿文件/绑定
+ // 清理头像文件与社交登录绑定，避免残留孤儿文件/绑定
         $this->cleanupMemberAssets($member);
 
-        // 删除会员
+ // 删除会员
         $memberModel->deleteById($id);
 
         Log::record('member', 'delete', $id, $member['username'] ?? '');
         redirect(admin_url('Member') . '&deleted=1');
     }
 
-    /**
-     * 批量追加投稿栏目授权（v1.12.0）
-     *
-     * 给勾选的多个会员统一「追加」个人栏目授权（并集，不覆盖已有授权）。
-     * 仅保留可投稿栏目（栏目开关 && 模型开关），脏 ID 过滤。强制 POST。
-     */
+ /**
+ * 批量追加投稿栏目授权
+ *
+ * 给勾选的多个会员统一「追加」个人栏目授权（并集，不覆盖已有授权）。
+ * 仅保留可投稿栏目（栏目开关 && 模型开关），脏 ID 过滤。强制 POST。
+ */
     public function batchSetCategories() {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(admin_url('Member'));
@@ -302,12 +371,12 @@ class MemberController extends Controller
         redirect(admin_url('Member') . '&batchcats=' . $count . '&batchmsg=' . urlencode($msg));
     }
 
-    /**
-     * 批量删除会员（v1.12.0）
-     *
-     * 与单条 delete() 同口径：先清空个人投稿栏目授权，再删除会员，逐个记日志。
-     * 强制 POST、脏 ID 过滤、不存在的 ID 跳过。
-     */
+ /**
+ * 批量删除会员
+ *
+ * 与单条 delete 同口径：先清空个人投稿栏目授权，再删除会员，逐个记日志。
+ * 强制 POST、脏 ID 过滤、不存在的 ID 跳过。
+ */
     public function batchDelete() {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(admin_url('Member'));
@@ -324,14 +393,14 @@ class MemberController extends Controller
         foreach ($ids as $id) {
             $member = $memberModel->findById($id);
             if (!$member) continue;
-            // 删除会员的栏目权限（与 delete() 一致）
+ // 删除会员的栏目权限（与 delete 一致）
             $memberModel->setCategories($id, []);
             $this->cleanupMemberAssets($member);
             $memberModel->deleteById($id);
             Log::record('member', 'batch_delete', $id, $member['username'] ?? '');
             $count++;
         }
-        // 删除后当前页可能超出总页数：回落到最后一页，避免停在空列表
+ // 删除后当前页可能超出总页数：回落到最后一页，避免停在空列表
         $pageSize = get_admin_pagesize('member');
         $total = (int)$memberModel->count('1=1');
         $lastPage = max(1, (int)ceil($total / max(1, $pageSize)));
@@ -341,11 +410,11 @@ class MemberController extends Controller
         redirect(admin_url('Member') . '&deleted=' . $count . '&page=' . $page);
     }
 
-    /**
-     * 删除会员前清理附属资源：头像文件目录 + 社交登录绑定
-     *
-     * 投稿、评论、留言等业务记录按产品口径保留（只解除会员关联，不删内容）。
-     */
+ /**
+ * 删除会员前清理附属资源：头像文件目录 + 社交登录绑定
+ *
+ * 投稿、评论、留言等业务记录按产品口径保留（只解除会员关联，不删内容）。
+ */
     private function cleanupMemberAssets($member) {
         $id = (int)(isset($member['id']) ? $member['id'] : 0);
         if ($id <= 0) {
@@ -354,7 +423,7 @@ class MemberController extends Controller
 
         $uploads = realpath(dirname(__DIR__, 2) . '/uploads');
         if ($uploads !== false) {
-            // 头像按会员归属存放在 uploads/avatar/{id}/，整目录清理
+ // 头像按会员归属存放在 uploads/avatar/{id}/，整目录清理
             $avatarDir = $uploads . '/avatar/' . $id;
             $real = realpath($avatarDir);
             if ($real !== false && strpos($real, $uploads) === 0 && is_dir($real)) {
@@ -366,7 +435,7 @@ class MemberController extends Controller
                 }
                 @rmdir($real);
             }
-            // 兼容 avatar 字段直接存相对路径的历史数据
+ // 兼容 avatar 字段直接存相对路径的历史数据
             $avatar = trim((string)(isset($member['avatar']) ? $member['avatar'] : ''));
             if ($avatar !== '') {
                 $file = realpath($uploads . '/' . ltrim($avatar, '/'));
@@ -376,7 +445,7 @@ class MemberController extends Controller
             }
         }
 
-        // 社交登录绑定：插件存在时清理，避免孤儿绑定导致「该微信账号已被其他会员绑定」
+ // 社交登录绑定：插件存在时清理，避免孤儿绑定导致「该微信账号已被其他会员绑定」
         try {
             $ddl = new \qbcms\Core\Db\DDL($this->db);
             foreach (['social_login_bind', 'member_social_bind'] as $table) {
@@ -385,34 +454,34 @@ class MemberController extends Controller
                 }
             }
         } catch (\Throwable $e) {
-            // 绑定表不存在或权限不足时忽略，不阻断会员删除
+ // 绑定表不存在或权限不足时忽略，不阻断会员删除
         }
     }
 
-    /**
-     * 解析批量操作的会员 ID：兼容隐藏字段逗号串（项目惯例）与 checkbox 数组
-     * @return int[]
-     */
+ /**
+ * 解析批量操作的会员 ID：兼容隐藏字段逗号串（项目惯例）与 checkbox 数组
+ * @return int[]
+ */
     private function parseBatchIds() {
         $raw = input('ids', [], 'post');
         if (!is_array($raw)) $raw = explode(',', (string)$raw);
         return array_values(array_unique(array_filter(array_map('intval', $raw))));
     }
 
-    /**
-     * 处理头像上传
-     * @param array  $file $_FILES['avatar']
-     * @param string $oldAvatar 旧头像路径（用于删除旧文件）
-     * @param int    $memberId 头像归属的会员 ID（用于 uploads/avatar/{ID}/ 落盘）
-     * @return string|array 新头像路径或错误数组
-     */
+ /**
+ * 处理头像上传
+ * @param array $file $_FILES['avatar']
+ * @param string $oldAvatar 旧头像路径（用于删除旧文件）
+ * @param int $memberId 头像归属的会员 ID（用于 uploads/avatar/{ID}/ 落盘）
+ * @return string|array 新头像路径或错误数组
+ */
     private function uploadAvatar($file, $oldAvatar = '', $memberId = 0) {
-        // 扩展名白名单
+ // 扩展名白名单
         $allowedExt  = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
         $allowedMime = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
         $maxSize = 2 * 1024 * 1024; // 2MB
 
-        // 检查真实文件头（服务端不可信客户端 Content-Type）
+ // 检查真实文件头（服务端不可信客户端 Content-Type）
         $imageInfo = @getimagesize($file['tmp_name']);
         if (!$imageInfo || !in_array($imageInfo['mime'], $allowedMime, true)) {
             return ['error' => '头像格式错误，仅支持 jpg/png/gif/webp'];
@@ -426,7 +495,7 @@ class MemberController extends Controller
             return ['error' => '头像文件过大，最大 2MB'];
         }
 
-        // 头像按会员归属落盘：uploads/avatar/{会员ID}/（会员 ID 缺失时回退 uploads/avatar/）
+ // 头像按会员归属落盘：uploads/avatar/{会员ID}/（会员 ID 缺失时回退 uploads/avatar/）
         $memberId = (int)$memberId;
         $avatarRelDir = $memberId > 0 ? ('avatar/' . $memberId . '/') : 'avatar/';
         $uploadDir = dirname(__DIR__, 2) . '/uploads/' . $avatarRelDir;
@@ -434,7 +503,7 @@ class MemberController extends Controller
             mkdir($uploadDir, 0755, true);
         }
 
-        // 统一输出为 .jpg，通过画布重绘消除恶意元数据与图像马
+ // 统一输出为 .jpg，通过画布重绘消除恶意元数据与图像马
         $filename = 'avatar_' . time() . '_' . mt_rand(1000, 9999) . '.jpg';
         $filepath = $uploadDir . $filename;
 
@@ -452,13 +521,13 @@ class MemberController extends Controller
         return '/uploads/' . $avatarRelDir . $filename;
     }
 
-    /**
-     * 画布重绘图像：重建图像并统一输出为 JPEG，消除潜在的恶意元数据与图像马
-     * @param string $srcPath 源文件路径
-     * @param string $mime 源文件 MIME 类型
-     * @param string $destPath 目标文件路径
-     * @return bool
-     */
+ /**
+ * 画布重绘图像：重建图像并统一输出为 JPEG，消除潜在的恶意元数据与图像马
+ * @param string $srcPath 源文件路径
+ * @param string $mime 源文件 MIME 类型
+ * @param string $destPath 目标文件路径
+ * @return bool
+ */
     private function rebuildImage($srcPath, $mime, $destPath) {
         switch ($mime) {
             case 'image/jpeg':
@@ -496,20 +565,20 @@ class MemberController extends Controller
         return $ok;
     }
 
-    /**
-     * 可投稿栏目清单：栏目「允许会员投稿」开启，且所属模型「允许前台投稿」开启
-     *
-     * 默认只有文章栏目满足（文章模型默认允许投稿）；非文章模型需在模型配置中显式开启。
-     *
-     * @param mixed $catModel 栏目模型
-     * @return array
-     */
+ /**
+ * 可投稿栏目清单：栏目「允许会员投稿」开启，且所属模型「允许前台投稿」开启
+ *
+ * 默认只有文章栏目满足（文章模型默认允许投稿）；非文章模型需在模型配置中显式开启。
+ *
+ * @param mixed $catModel 栏目模型
+ * @return array
+ */
     private function postableCategories($catModel)
     {
         $rows = $catModel->findAll('*', 'status = 1', [], 'sort_order ASC, id ASC');
         $out  = [];
         foreach ($rows as $row) {
-            // v1.14.0：频道型只聚合子栏目，不可作为直接可投稿栏目
+ // 频道型只聚合子栏目，不可作为直接可投稿栏目
             if (!category_accepts_content($row)) {
                 continue;
             }
@@ -525,12 +594,12 @@ class MemberController extends Controller
         return $out;
     }
 
-    /**
-     * 模型是否允许前台投稿（异常时按 article 默认口径兜底）
-     *
-     * @param string $model
-     * @return bool
-     */
+ /**
+ * 模型是否允许前台投稿（异常时按 article 默认口径兜底）
+ *
+ * @param string $model
+ * @return bool
+ */
     private function modelAllowsMemberPost($model)
     {
         try {
@@ -540,13 +609,13 @@ class MemberController extends Controller
         }
     }
 
-    /**
-     * 过滤提交上来的栏目 ID：只保留「可投稿」栏目
-     *
-     * @param mixed $catModel    栏目模型
-     * @param array $categoryIds 提交的栏目 ID
-     * @return int[]
-     */
+ /**
+ * 过滤提交上来的栏目 ID：只保留「可投稿」栏目
+ *
+ * @param mixed $catModel 栏目模型
+ * @param array $categoryIds 提交的栏目 ID
+ * @return int[]
+ */
     private function filterPostableCategoryIds($catModel, array $categoryIds)
     {
         $allowed = [];

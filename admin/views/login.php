@@ -1,6 +1,6 @@
 <?php
 /** @var string $error */
-/** @var bool   $captcha_enabled */
+/** @var bool $captcha_enabled */
 ?>
 <!DOCTYPE html>
 <html lang="zh-CN">
@@ -33,7 +33,7 @@ if (in_array($loginTheme, ['dark', 'compact'], true)) {
             echo '<link rel="stylesheet" href="' . e($loginAssetUrl) . '">' . "\n";
         }
     } catch (\Throwable $e) {
-        // 登录页主题资源失败不影响登录
+ // 登录页主题资源失败不影响登录
     }
 }
 if ($loginThemeCss !== '') {

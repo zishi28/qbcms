@@ -1,16 +1,16 @@
 <?php
 /**
- * 通用业务控制器（B1）
+ * 通用业务控制器
  *
  * 提供「一套机制承载多种业务」的通用提交入口，业务差异全部由 BizRegistry 注册表与 form_def 表单定义描述：
- *   GET  /business/form?biz_type=xxx   渲染该业务的通用提交页
- *   POST /business/submit              提交（经 FormService 校验后写入 business，状态待处理）
- *   GET  /business/mine                会员查看自己的业务记录（需登录）
+ * GET /business/form?biz_type=xxx 渲染该业务的通用提交页
+ * POST /business/submit 提交（经 FormService 校验后写入 business，状态待处理）
+ * GET /business/mine 会员查看自己的业务记录（需登录）
  *
  * 说明：
- *   - 继承核心 Controller → 构造函数内 csrf_guard() 对所有非 GET 请求校验 _token；
- *   - 提交数据里必然带有的 _token / biz_type / _format 等保留字段由 FormService 放行，不判为未知字段；
- *   - 入口准入与页面准入共用 BizGate 的三层判定，避免「入口藏了但地址能进」。
+ * - 继承核心 Controller → 构造函数内 csrf_guard 对所有非 GET 请求校验 _token；
+ * - 提交数据里必然带有的 _token / biz_type / _format 等保留字段由 FormService 放行，不判为未知字段；
+ * - 入口准入与页面准入共用 BizGate 的三层判定，避免「入口藏了但地址能进」。
  *
  * @package controller
  */
@@ -25,7 +25,7 @@ use qbcms\Core\Db\BusinessSchema;
 
 class BusinessController extends Controller
 {
-    /** @var FormService */
+ /** @var FormService */
     private $forms;
 
     public function __construct()
@@ -34,9 +34,9 @@ class BusinessController extends Controller
         $this->forms = new FormService();
     }
 
-    /**
-     * 业务类型（表单字段 biz_type 优先，其次查询串）
-     */
+ /**
+ * 业务类型（表单字段 biz_type 优先，其次查询串）
+ */
     private function bizType()
     {
         $t = '';
@@ -49,9 +49,9 @@ class BusinessController extends Controller
         return preg_match('/^[a-z0-9_]{1,32}$/', $t) ? $t : '';
     }
 
-    /**
-     * 当前会员 ID（未登录返回 0）
-     */
+ /**
+ * 当前会员 ID（未登录返回 0）
+ */
     private function memberId()
     {
         if (function_exists('member_is_logged_in') && member_is_logged_in()) {
@@ -64,11 +64,11 @@ class BusinessController extends Controller
     }
 
 /**
-     * 解析业务关联对象 ID（如投递的岗位 ID）
-     *
-     * 只接受「注册表声明了 model」且对象真实存在并在前台可用的 ID；不合法一律按 0 处理，
-     * 避免随手改 URL 把投递挂到不存在/未发布的对象上，污染统计与详情链接。
-     */
+ * 解析业务关联对象 ID（如投递的岗位 ID）
+ *
+ * 只接受「注册表声明了 model」且对象真实存在并在前台可用的 ID；不合法一律按 0 处理，
+ * 避免随手改 URL 把投递挂到不存在/未发布的对象上，污染统计与详情链接。
+ */
     private function resolveTargetId($def, $targetId)
     {
         $targetId = (int)$targetId;
@@ -94,9 +94,9 @@ class BusinessController extends Controller
         }
     }
 
-    /**
-     * 期望 JSON 响应
-     */
+ /**
+ * 期望 JSON 响应
+ */
     private function wantsJson()
     {
         if (isset($_POST['_format']) && (string)$_POST['_format'] === 'json') {
@@ -106,9 +106,9 @@ class BusinessController extends Controller
         return stripos($accept, 'application/json') !== false;
     }
 
-    /**
-     * 通用错误输出（HTML 或 JSON）
-     */
+ /**
+ * 通用错误输出（HTML 或 JSON）
+ */
     private function deny($message, $code = 403)
     {
         if ($this->wantsJson()) {
@@ -124,9 +124,9 @@ class BusinessController extends Controller
             . '<p style="color:#555;">' . $safe . '</p></body></html>';
     }
 
-    /**
-     * 通用提交页
-     */
+ /**
+ * 通用提交页
+ */
     public function form()
     {
         $bizType = $this->bizType();
@@ -137,7 +137,7 @@ class BusinessController extends Controller
         $def   = BizRegistry::get($bizType);
         $perms = BizGate::currentPerms();
 
-        // 交易型业务入口受控：一律要求登录（需归属到人，便于收款核对）
+ // 交易型业务入口受控：一律要求登录（需归属到人，便于收款核对）
         if ($def && !empty($def['trade']) && $this->memberId() <= 0) {
             $back = isset($_SERVER['REQUEST_URI']) ? (string)$_SERVER['REQUEST_URI']
                 : ('/business/form?biz_type=' . rawurlencode($bizType));
@@ -148,7 +148,7 @@ class BusinessController extends Controller
         }
 
         if (!BizGate::canEnter($perms, $bizType)) {
-            // 需要会员权限的业务：未登录先引导登录，登录后回到本页（与投稿入口同口径）
+ // 需要会员权限的业务：未登录先引导登录，登录后回到本页（与投稿入口同口径）
             if ($def && (string)$def['perm'] !== '' && $this->memberId() <= 0) {
                 $back = isset($_SERVER['REQUEST_URI']) ? (string)$_SERVER['REQUEST_URI']
                     : ('/business/form?biz_type=' . rawurlencode($bizType));
@@ -167,7 +167,7 @@ class BusinessController extends Controller
             return;
         }
 
-        // 名额型业务：报满后入口关闭（与 BizGate::visible 同口径，避免入口藏了但地址能进）
+ // 名额型业务：报满后入口关闭（与 BizGate::visible 同口径，避免入口藏了但地址能进）
         $quota = BizGate::quota($bizType);
         if (!empty($quota['full'])) {
             $this->deny('该业务名额已满（' . (int)$quota['used'] . '/' . (int)$quota['capacity'] . '），入口已关闭', 403);
@@ -193,13 +193,13 @@ class BusinessController extends Controller
             . '</body></html>';
     }
 
-    /**
-     * 业务办理目录（/business）
-     *
-     * 列出当前确实可办理的业务类型（与会员中心入口共用 BizGate::accepting 判定：
-     * 启用 → 栏目可见 → 有权限 → 表单就绪 → 未报满），每项直达提交页。
-     * 名额型业务显示剩余名额；无可办理业务时给出说明，不留死链。
-     */
+ /**
+ * 业务办理目录（/business）
+ *
+ * 列出当前确实可办理的业务类型（与会员中心入口共用 BizGate::accepting 判定：
+ * 启用 → 栏目可见 → 有权限 → 表单就绪 → 未报满），每项直达提交页。
+ * 名额型业务显示剩余名额；无可办理业务时给出说明，不留死链。
+ */
     public function catalog()
     {
         $perms = BizGate::currentPerms();
@@ -212,7 +212,7 @@ class BusinessController extends Controller
 
         $items = '';
         foreach ($types as $key => $def) {
-            // 内部键（内容投稿）由投稿模块独占，不在业务目录中出现
+ // 内部键（内容投稿）由投稿模块独占，不在业务目录中出现
             if (class_exists('\qbcms\Core\BizRegistry') && BizRegistry::isInternal((string)$key)) {
                 continue;
             }
@@ -224,7 +224,7 @@ class BusinessController extends Controller
                     . (int)$quota['left'] . ' / ' . (int)$quota['capacity'] . '</span>';
             }
             $href = '/business/form?biz_type=' . rawurlencode((string)$key);
-            // 需要权限键，或交易型业务（必须登录归属到人）——未登录一律先引导登录
+ // 需要权限键，或交易型业务（必须登录归属到人）——未登录一律先引导登录
             $needLogin = ((isset($def['perm']) && (string)$def['perm'] !== '') || !empty($def['trade']))
                 && $this->memberId() <= 0;
             if ($needLogin) {
@@ -276,11 +276,11 @@ class BusinessController extends Controller
     }
 
 /**
-     * 支付页（/business/pay?order_no=xxx）
-     *
-     * 展示订单金额与可用渠道，点击渠道发起真实下单（POST /business/payStart）。
-     * 测试环境（支付设置开启「模拟支付」）才会额外显示模拟支付按钮。
-     */
+ * 支付页（/business/pay?order_no=xxx）
+ *
+ * 展示订单金额与可用渠道，点击渠道发起真实下单（POST /business/payStart）。
+ * 测试环境（支付设置开启「模拟支付」）才会额外显示模拟支付按钮。
+ */
     public function pay()
     {
         $memberId = $this->memberId();
@@ -324,9 +324,9 @@ class BusinessController extends Controller
         $this->renderPage('支付订单', $this->payHtml($order, $methods, $sandbox, $detailUrl));
     }
 
-    /**
-     * 发起渠道下单（POST）：真实调用微信/支付宝/聚合，成功后进入扫码或跳转页
-     */
+ /**
+ * 发起渠道下单（POST）：真实调用微信/支付宝/聚合，成功后进入扫码或跳转页
+ */
     public function payStart()
     {
         $memberId = $this->memberId();
@@ -395,9 +395,9 @@ class BusinessController extends Controller
         $this->renderPayProgress($fresh, $method, $res, $detailUrl);
     }
 
-    /**
-     * 支付状态轮询（GET，JSON）：本地已支付直接返回；否则按渠道主动查询一次（3 秒限流）
-     */
+ /**
+ * 支付状态轮询（GET，JSON）：本地已支付直接返回；否则按渠道主动查询一次（3 秒限流）
+ */
     public function payStatus()
     {
         $memberId = $this->memberId();
@@ -438,7 +438,7 @@ class BusinessController extends Controller
                 $payModel->touchChannelStatus($orderNo, (string)$q['status'], (string)$q['trade_no']);
                 if ((string)$q['status'] === 'SUCCESS') {
                     $paidFen = (int)$q['amount'];
-                    // P0：金额严格相等，渠道未返回金额（0）同样视为不一致，绝不落定
+ // 金额严格相等，渠道未返回金额（0）同样视为不一致，绝不落定
                     if ($paidFen !== (int)$order['amount']) {
                         try {
                             \qbcms\Core\Log::record('payment', 'amount_mismatch', (int)$order['id'], '主动查询金额不符：' . $paidFen . ' != ' . (int)$order['amount']);
@@ -455,7 +455,7 @@ class BusinessController extends Controller
                         $this->json(['success' => true, 'status' => 'paid', 'redirect' => $detailUrl]);
                         return;
                     }
-                    // 并发下可能已被回调落定
+ // 并发下可能已被回调落定
                     $latest = $payModel->findByOrderNo($orderNo);
                     if ($latest && (int)$latest['status'] === \qbcms\Core\Db\BusinessSchema::PAYMENT_PAID) {
                         $this->json(['success' => true, 'status' => 'paid', 'redirect' => $detailUrl]);
@@ -468,9 +468,9 @@ class BusinessController extends Controller
         $this->json(['success' => true, 'status' => 'pending']);
     }
 
-    /**
-     * 会员提交退款申请（POST）：只登记申请，实际退款由管理员在后台发起
-     */
+ /**
+ * 会员提交退款申请（POST）：只登记申请，实际退款由管理员在后台发起
+ */
     public function payRefundApply()
     {
         $memberId = $this->memberId();
@@ -541,9 +541,9 @@ class BusinessController extends Controller
             . '<p class="qbcms-biz-tip"><a href="' . htmlspecialchars($detailUrl, ENT_QUOTES, 'UTF-8') . '">返回业务详情</a></p>');
     }
 
-    /**
-     * 会员撤回退款申请（POST）：仅「待处理」可撤回，撤回后可重新申请
-     */
+ /**
+ * 会员撤回退款申请（POST）：仅「待处理」可撤回，撤回后可重新申请
+ */
     public function payRefundCancel()
     {
         $memberId = $this->memberId();
@@ -590,12 +590,12 @@ class BusinessController extends Controller
         $this->redirect($detailUrl);
     }
 
-    /**
-     * 退款/订单状态查询（GET，JSON）
-     *
-     * 默认只读本地状态；sync=1 时对「退款中」订单主动查一次渠道（10 秒限流），
-     * 让会员不必等后台操作也能看到退款结果。
-     */
+ /**
+ * 退款/订单状态查询（GET，JSON）
+ *
+ * 默认只读本地状态；sync=1 时对「退款中」订单主动查一次渠道（10 秒限流），
+ * 让会员不必等后台操作也能看到退款结果。
+ */
     public function payRefundStatus()
     {
         $memberId = $this->memberId();
@@ -661,9 +661,9 @@ class BusinessController extends Controller
         ]);
     }
 
-    /**
-     * 模拟支付（POST，仅测试环境）：支付设置未开启「模拟支付」时一律拒绝
-     */
+ /**
+ * 模拟支付（POST，仅测试环境）：支付设置未开启「模拟支付」时一律拒绝
+ */
     public function payNotify()
     {
         $memberId = $this->memberId();
@@ -699,9 +699,9 @@ class BusinessController extends Controller
         $this->redirect($detailUrl);
     }
 
-    /**
-     * 支付页 HTML：金额、可用渠道、有效期、模拟支付入口
-     */
+ /**
+ * 支付页 HTML：金额、可用渠道、有效期、模拟支付入口
+ */
     private function payHtml(array $order, array $methods, $sandbox, $detailUrl)
     {
         $safe   = function ($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); };
@@ -744,9 +744,9 @@ class BusinessController extends Controller
             . $this->payStyle();
     }
 
-    /**
-     * 下单成功后的支付进行中页：二维码 / 跳转 / JSAPI 调起 + 轮询
-     */
+ /**
+ * 下单成功后的支付进行中页：二维码 / 跳转 / JSAPI 调起 + 轮询
+ */
     private function renderPayProgress(array $order, $method, array $res, $detailUrl)
     {
         $safe = function ($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); };
@@ -798,9 +798,9 @@ class BusinessController extends Controller
         $this->renderPage('等待支付', $body);
     }
 
-    /**
-     * 支付相关内联样式（与业务页共用）
-     */
+ /**
+ * 支付相关内联样式（与业务页共用）
+ */
     private function payStyle()
     {
         return '<style>'
@@ -818,8 +818,8 @@ class BusinessController extends Controller
     }
 
 /**
-     * 放弃支付（POST）：关闭订单并把业务置为已取消（名额不占用）
-     */
+ * 放弃支付（POST）：关闭订单并把业务置为已取消（名额不占用）
+ */
     public function payCancel()
     {
         $memberId = $this->memberId();
@@ -849,21 +849,21 @@ class BusinessController extends Controller
         $this->redirect($detailUrl);
     }
 
-    /**
-     * 业务类型显示名（支付页展示用）
-     */
+ /**
+ * 业务类型显示名（支付页展示用）
+ */
     private function bizNameOf($bizType)
     {
         $def = BizRegistry::get((string)$bizType);
         return ($def && (string)$def['name'] !== '') ? (string)$def['name'] : (string)$bizType;
     }
 
-        /**
-     * 受理回执（/business/receipt?id=N）
-     *
-     * 只对记录本人开放（强制 member_id 条件）；内容为受理编号、业务类型、提交时间、
-     * 当前状态、处理意见与提交快照，可直接打印或另存为 PDF 作为回执。
-     */
+ /**
+ * 受理回执（/business/receipt?id=N）
+ *
+ * 只对记录本人开放（强制 member_id 条件）；内容为受理编号、业务类型、提交时间、
+ * 当前状态、处理意见与提交快照，可直接打印或另存为 PDF 作为回执。
+ */
     public function receipt()
     {
         $id = (int)input('id', 0, 'get');
@@ -913,7 +913,7 @@ $safe = function ($s) {
             return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
         };
 
-        // 申请对象：业务指向的产品/内容（未关联时显示「未指定」，不影响打印）
+ // 申请对象：业务指向的产品/内容（未关联时显示「未指定」，不影响打印）
         $target = \model\BusinessModel::targetInfo($row);
         $targetHtml = $target['title'] !== ''
             ? ($target['url'] !== ''
@@ -951,14 +951,14 @@ $safe = function ($s) {
         $this->renderPage('业务受理回执 · ' . $receipt, $body);
     }
 
-    /**
-     * 撤回后修改并重新提交（会员自助）
-     *
-     * GET  /business/resubmit?biz_type=xxx&id=N  回显原提交快照的编辑表单
-     * POST /business/resubmit                    校验后回写快照与标题，状态回到「待处理」
-     *
-     * 仅「已取消（撤回）」状态、且属于当前登录会员的记录可重提；重提后重新进入后台待处理队列。
-     */
+ /**
+ * 撤回后修改并重新提交（会员自助）
+ *
+ * GET /business/resubmit?biz_type=xxx&id=N 回显原提交快照的编辑表单
+ * POST /business/resubmit 校验后回写快照与标题，状态回到「待处理」
+ *
+ * 仅「已取消（撤回）」状态、且属于当前登录会员的记录可重提；重提后重新进入后台待处理队列。
+ */
     public function resubmit()
     {
         $bizType = $this->bizType();
@@ -1028,7 +1028,7 @@ $safe = function ($s) {
         $values = $this->payloadValues($row);
         $error  = '';
 
-        // 名额型业务：重提会让记录重新占用名额，报满时不再接受
+ // 名额型业务：重提会让记录重新占用名额，报满时不接受
         $quota = BizGate::quota($bizType);
         if (!empty($quota['full'])) {
             $fullMsg = '该业务名额已满（' . (int)$quota['used'] . '/' . (int)$quota['capacity'] . '），暂不能重新提交。';
@@ -1081,9 +1081,9 @@ $safe = function ($s) {
             '<h1>' . htmlspecialchars($name, ENT_QUOTES, 'UTF-8') . ' · 修改并重新提交</h1>' . $body);
     }
 
-    /**
-     * 输出一个通用业务页（与 form() 同款外壳，供重提页与提示页复用）
-     */
+ /**
+ * 输出一个通用业务页（与 form 同款外壳，供重提页与提示页复用）
+ */
     private function renderPage($title, $innerHtml)
     {
         header('Content-Type: text/html; charset=utf-8');
@@ -1095,9 +1095,9 @@ $safe = function ($s) {
             . '</body></html>';
     }
 
-    /**
-     * 返回列表地址（应聘投递回「我的应聘」，其余回「我的业务」）
-     */
+ /**
+ * 返回列表地址（应聘投递回「我的应聘」，其余回「我的业务」）
+ */
     private function backUrl($bizType, $resubmitted = false)
     {
         if (!function_exists('member_url')) {
@@ -1109,18 +1109,18 @@ $safe = function ($s) {
         return member_url('myBusiness');
     }
 
-    /**
-     * 提示页的返回链接
-     */
+ /**
+ * 提示页的返回链接
+ */
     private function backHint($bizType)
     {
         return '<div class="qbcms-biz-hint"><a href="'
             . htmlspecialchars($this->backUrl($bizType), ENT_QUOTES, 'UTF-8') . '">返回列表</a></div>';
     }
 
-    /**
-     * 从业务快照取出 field name => value（编辑回显用）
-     */
+ /**
+ * 从业务快照取出 field name => value（编辑回显用）
+ */
     private function payloadValues($row)
     {
         $values = [];
@@ -1133,9 +1133,9 @@ $safe = function ($s) {
         return $values;
     }
 
-    /**
-     * 校验失败时以本次提交内容回显
-     */
+ /**
+ * 校验失败时以本次提交内容回显
+ */
     private function payloadValuesFromInput(array $fields, array $input)
     {
         $values = [];
@@ -1149,13 +1149,13 @@ $safe = function ($s) {
         return $values;
     }
 
-    /**
-     * 通用业务表单的附件上传（POST /business/upload）
-     *
-     * 与 /business/form 同一套准入：业务可进入 + 会员已登录；
-     * 只允许上传该业务表单中确实声明过的文件类字段；校验与落盘复用内核 MediaPicker
-     * （扩展名白名单、大小上限、magic bytes 校验、按会员归属落盘 uploads/member/{ID}/）。
-     */
+ /**
+ * 通用业务表单的附件上传（POST /business/upload）
+ *
+ * 与 /business/form 同一套准入：业务可进入 + 会员已登录；
+ * 只允许上传该业务表单中确实声明过的文件类字段；校验与落盘复用内核 MediaPicker
+ * （扩展名白名单、大小上限、magic bytes 校验、按会员归属落盘 uploads/member/{ID}/）。
+ */
     public function upload()
     {
         if (strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET')) !== 'POST') {
@@ -1176,7 +1176,7 @@ $safe = function ($s) {
             return;
         }
 
-        // 投稿业务的上传按「目标模型字段」授权：会员投稿表单里的图片/附件走同一端点
+ // 投稿业务的上传按「目标模型字段」授权：会员投稿表单里的图片/附件走同一端点
         if ($bizType === 'contribute') {
             $this->uploadForContributionModel();
             return;
@@ -1222,12 +1222,12 @@ $safe = function ($s) {
     }
 
 /**
-     * 上传落盘（屏蔽 PHP 8.5 对 imagedestroy 的弃用提示，避免告警串进 JSON 响应）
-     *
-     * @param array $file $_FILES 单文件
-     * @param array $opts MediaPicker::store 选项
-     * @return array
-     */
+ * 上传落盘（屏蔽 PHP 8.5 对 imagedestroy 的弃用提示，避免告警串进 JSON 响应）
+ *
+ * @param array $file $_FILES 单文件
+ * @param array $opts MediaPicker::store 选项
+ * @return array
+ */
     private function storeUpload($file, array $opts)
     {
         $prev = error_reporting();
@@ -1240,12 +1240,12 @@ $safe = function ($s) {
         return is_array($res) ? $res : ['ok' => false, 'error' => '上传失败'];
     }
 
-    /**
-     * 会员投稿（模型字段表单）的上传：只允许模型确实声明过的图片/附件字段
-     *
-     * 授权口径：已登录 + 有投稿权限 + 目标模型已开启「允许前台投稿」+ 模型含对应类型字段。
-     * 落盘目录 uploads/.../contribution，与业务表单上传分开，便于清理与审计。
-     */
+ /**
+ * 会员投稿（模型字段表单）的上传：只允许模型确实声明过的图片/附件字段
+ *
+ * 授权口径：已登录 + 有投稿权限 + 目标模型已开启「允许前台投稿」+ 模型含对应类型字段。
+ * 落盘目录 uploads/.../contribution，与业务表单上传分开，便于清理与审计。
+ */
     private function uploadForContributionModel()
     {
         if (!function_exists('member_has_permission') || !member_has_permission('contribution')) {
@@ -1308,9 +1308,9 @@ $safe = function ($s) {
         ], 200);
     }
 
-    /**
-     * 业务提交页内联样式（该页不经主题渲染，内联一份极简样式保证可读可用）
-     */
+ /**
+ * 业务提交页内联样式（该页不经主题渲染，内联一份极简样式保证可读可用）
+ */
     private function formPageStyle()
     {
         return '<style>'
@@ -1339,8 +1339,8 @@ $safe = function ($s) {
     }
 
 /**
-     * 名额提示：名额型业务在表单页顶部显示「已报 / 上限 / 剩余」
-     */
+ * 名额提示：名额型业务在表单页顶部显示「已报 / 上限 / 剩余」
+ */
     private function quotaHintHtml(array $quota)
     {
         $capacity = isset($quota['capacity']) ? (int)$quota['capacity'] : 0;
@@ -1353,9 +1353,9 @@ $safe = function ($s) {
         return '<div class="qbcms-biz-hint">' . htmlspecialchars($text, ENT_QUOTES, 'UTF-8') . '</div>';
     }
 
-    /**
-     * 上传限制提示：允许格式与单文件上限，口径与 MediaPicker 一致（取自站点设置）
-     */
+ /**
+ * 上传限制提示：允许格式与单文件上限，口径与 MediaPicker 一致（取自站点设置）
+ */
     private function uploadLimitHint(array $fields)
     {
         $kinds = [];
@@ -1385,9 +1385,9 @@ $safe = function ($s) {
             . '。格式或大小不符会被拒绝；如需调整，请在后台「网站设置 → 上传文件类型 / 图片单文件上限 / 附件单文件上限」中修改。</div>';
     }
 
-    /**
-     * 表单页脚本：为 data-upload 的 file/image 字段接上真实上传（选择 → 上传 → 回填路径）
-     */
+ /**
+ * 表单页脚本：为 data-upload 的 file/image 字段接上真实上传（选择 → 上传 → 回填路径）
+ */
     private function formUploadJs($bizType)
     {
         $biz = json_encode((string)$bizType, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
@@ -1419,9 +1419,9 @@ $safe = function ($s) {
             . '})();';
     }
 
-    /**
-     * 提交通用业务（POST）
-     */
+ /**
+ * 提交通用业务（POST）
+ */
     public function submit()
     {
         if (strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET')) !== 'POST') {
@@ -1444,13 +1444,13 @@ $safe = function ($s) {
         $memberId = $this->memberId();
         $def      = BizRegistry::get($bizType);
 
-        // 交易型业务入口受控：必须登录（需要归属到人，后续才能核对收款），游客一律拒绝
+ // 交易型业务入口受控：必须登录（需要归属到人，后续才能核对收款），游客一律拒绝
         if ($def && !empty($def['trade']) && $memberId <= 0) {
             $this->json(['success' => false, 'code' => 401, 'message' => '该业务需登录后办理'], 401);
             return;
         }
 
-        // 名额校验：写入前先拦一次（报满直接拒），写入后再复核一次（防并发双写超额）
+ // 名额校验：写入前先拦一次（报满直接拒），写入后再复核一次（防并发双写超额）
         $quota = BizGate::quota($bizType);
         if (!empty($quota['full'])) {
             $this->json([
@@ -1460,7 +1460,7 @@ $safe = function ($s) {
             return;
         }
 
-        // 提交防护：频率限制 + 短时去重（表缺失时自动放行，不影响业务可用性）
+ // 提交防护：频率限制 + 短时去重（表缺失时自动放行，不影响业务可用性）
         $guard = new \qbcms\Core\BusinessGuard();
         $gate  = $guard->check($bizType, $memberId, $_POST);
         if (!empty($gate['blocked'])) {
@@ -1482,7 +1482,7 @@ $safe = function ($s) {
             return;
         }
 
-        // 表单定义按业务绑定的表单取值（未绑定时回退到业务标识），并记录到 business.form_id
+ // 表单定义按业务绑定的表单取值（未绑定时回退到业务标识），并记录到 business.form_id
         $formKey  = BizRegistry::formKey($bizType);
         $formDef  = $this->forms->getDefinition($formKey);
         $formId   = $formDef ? (int)$formDef['id'] : 0;
@@ -1498,14 +1498,14 @@ $safe = function ($s) {
             return;
         }
 
-        // 名额复核：并发提交可能同时通过前置校验，写入后按真实计数复核，超额即撤回本条
+ // 名额复核：并发提交可能同时通过前置校验，写入后按真实计数复核，超额即撤回本条
         if (!empty($quota['capacity'])) {
             $after = BizGate::quota($bizType, true);
             if ((int)$after['used'] > (int)$after['capacity']) {
                 try {
                     (new \model\BusinessModel())->deleteCascade((int)$result['id']);
                 } catch (\Throwable $e) {
-                    // 撤回失败时保留记录，交由管理员人工处理
+ // 撤回失败时保留记录，交由管理员人工处理
                 }
                 $this->json([
                     'success' => false, 'code' => 409,
@@ -1515,7 +1515,7 @@ $safe = function ($s) {
             }
         }
 
-        // 交易记录：交易型业务受理即建一条「待收款」交易（金额/数量取自快照，管理员线下核对后确认）
+ // 交易记录：交易型业务受理即建一条「待收款」交易（金额/数量取自快照，管理员线下核对后确认）
         if ($def && !empty($def['trade'])) {
             try {
                 $created = (new \model\BusinessModel())->getById((int)$result['id']);
@@ -1523,12 +1523,12 @@ $safe = function ($s) {
                     (new \model\TradeModel())->createForBusiness($created);
                 }
             } catch (\Throwable $e) {
-                // 交易记录失败不影响受理本身
+ // 交易记录失败不影响受理本身
             }
         }
 
 // 收费：按业务类型配置（business_type.fee_*）判断是否需要先付费。
-        // 开启时先生成待支付订单并把业务置为「待支付(5)」，付款成功才推进到「待处理」并占名额。
+ // 开启时先生成待支付订单并把业务置为「待支付(5)」，付款成功才推进到「待处理」并占名额。
         $needPay   = false;
         $payOrder  = null;
         try {
@@ -1549,8 +1549,8 @@ $safe = function ($s) {
                 }
             }
         } catch (\Throwable $e) {
-            // P0：收费业务禁止降级为免费受理。下单失败即撤回刚写入的业务记录，
-            // 返回可重试错误，避免出现「未付款却已受理」的记录。
+ // 收费业务禁止降级为免费受理。下单失败即撤回刚写入的业务记录，
+ // 返回可重试错误，避免出现「未付款却已受理」的记录。
             try {
                 (new \model\BusinessModel())->deleteCascade((int)$result['id']);
             } catch (\Throwable $e2) {
@@ -1567,11 +1567,11 @@ $safe = function ($s) {
             return;
         }
 
-        // 记录成功指纹，供 10 分钟内的重复提交直接返回（支付单失败时不写，允许重试）
+ // 记录成功指纹，供 10 分钟内的重复提交直接返回（支付单失败时不写，允许重试）
         $guard->complete($bizType, $memberId, (string)$gate['ip'], (string)$gate['hash'], (int)$result['id']);
 
 // 通知链：受理即产生会员站内信，同时提醒管理员（站点邮箱 + 操作日志）
-        // 待支付的业务在付款成功后再通知，避免「已受理」误导
+ // 待支付的业务在付款成功后再通知，避免「已受理」误导
         if (!$needPay) {
             try {
                 $row = (new \model\BusinessModel())->getById($result['id']);
@@ -1579,20 +1579,20 @@ if ($row) {
                     $notifier = new BusinessNotifier();
                     $notifier->notifyCreated($row, null);
                     $notifier->notifyAdminNew($row);
-                    // 多环节业务：提交即初始化阶段实例（无阶段模板的业务自动跳过）
+ // 多环节业务：提交即初始化阶段实例（无阶段模板的业务自动跳过）
                     try {
                         (new \qbcms\Core\StageService())->ensureForBusiness($row);
                     } catch (\Throwable $e) {
-                        // 阶段初始化失败不影响提交结果
+ // 阶段初始化失败不影响提交结果
                     }
                 }
             } catch (\Throwable $e) {
-                // 通知失败不影响提交结果
+ // 通知失败不影响提交结果
             }
         }
 
         if ($this->wantsJson()) {
-            // 回执：返回受理编号，前端可直接展示或据此查询进度
+ // 回执：返回受理编号，前端可直接展示或据此查询进度
             $receipt = '';
             try {
                 $created = (new \model\BusinessModel())->getById((int)$result['id']);
@@ -1618,25 +1618,25 @@ if ($row) {
             $this->json($payloadOut, 200);
             return;
         }
-        // 待支付：浏览器直接落到支付页，付完再回业务详情
+ // 待支付：浏览器直接落到支付页，付完再回业务详情
         if ($needPay && $payOrder) {
             $this->redirect('/business/pay?order_no=' . rawurlencode((string)$payOrder['order_no']));
             return;
         }
-        // HTML（浏览器）路径：会员直接落到该条业务详情，当场看到受理编号与回执入口
+ // HTML（浏览器）路径：会员直接落到该条业务详情，当场看到受理编号与回执入口
         if ($memberId > 0 && function_exists('member_url')) {
             $this->redirect(member_url('businessDetail', ['id' => (int)$result['id']]));
             return;
         }
-        // 游客提交（无会员中心）交由会员办事中心呈现，登录后可见
+ // 游客提交（无会员中心）交由会员办事中心呈现，登录后可见
         $this->redirect(function_exists('member_url') ? member_url('myBusiness') : '/member/myBusiness');
     }
 
-    /**
-     * 我的业务（B2 起并入会员办事中心）
-     *
-     * JSON/AJAX 请求仍返回结构化数据（供小程序/第三方复用）；浏览器请求跳转到会员中心「我的业务」页。
-     */
+ /**
+ * 我的业务（并入会员办事中心）
+ *
+ * JSON/AJAX 请求仍返回结构化数据（供小程序/第三方复用）；浏览器请求跳转到会员中心「我的业务」页。
+ */
     public function mine()
     {
         $memberId = $this->memberId();

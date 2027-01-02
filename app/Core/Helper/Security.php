@@ -8,11 +8,11 @@
  * 统一会话启动（带安全 Cookie 参数 + CSRF token 初始化）
  *
  * 会话存活策略：
- *  - 应用层"无操作自动登出"由后台设置 admin_session_timeout 控制（0 = 永不超时）。
- *  - 但 PHP 默认 session.gc_maxlifetime=1440（24 分钟），且部分环境多个站点共享
- *    session.save_path，服务端会话回收会早于应用层判定，出现"设为 0 仍自动退出"。
- *  - 这里为本站点指定独立会话目录，并把服务端会话 GC 存活时间与后台设置对齐
- *    （永不超时时取极大值），保证服务端不会早于应用层回收会话。
+ * - 应用层"无操作自动登出"由后台设置 admin_session_timeout 控制（0 = 永不超时）。
+ * - 但 PHP 默认 session.gc_maxlifetime=1440（24 分钟），且部分环境多个站点共享
+ * session.save_path，服务端会话回收会早于应用层判定，出现"设为 0 仍自动退出"。
+ * - 这里为本站点指定独立会话目录，并把服务端会话 GC 存活时间与后台设置对齐
+ * （永不超时时取极大值），保证服务端不会早于应用层回收会话。
  */
 function ensure_session() {
     static $sessionConfigured = false;
@@ -21,7 +21,7 @@ function ensure_session() {
         return;
     }
 
-    // 读取后台"无操作自动登出"设置（分钟）；读不到时按默认 30 分钟
+ // 读取后台"无操作自动登出"设置（分钟）；读不到时按默认 30 分钟
     $idleMinutes = 30;
     try {
         $idleMinutes = (int) site_config('admin_session_timeout', '30');
@@ -29,18 +29,18 @@ function ensure_session() {
         $idleMinutes = 30;
     }
     $neverTimeout = ($idleMinutes <= 0);
-    // 永不超时：服务端会话存活时间与 Cookie 有效期取极大值（约 1 年）；
-    // 否则至少 24 小时，确保服务端不会早于应用层空闲判定回收/失效。
+ // 永不超时：服务端会话存活时间与 Cookie 有效期取极大值（约 1 年）；
+ // 否则至少 24 小时，确保服务端不会早于应用层空闲判定回收/失效。
     $sessionLifetime = $neverTimeout ? 31536000 : max($idleMinutes * 60, 86400);
 
     if (!$sessionConfigured && session_status() === PHP_SESSION_NONE) {
-        // 独立会话目录：避免与其他站点共享 session.save_path 时被其 GC 误删
+ // 独立会话目录：避免与其他站点共享 session.save_path 时被其 GC 误删
         $webRoot = defined('APP_PATH') ? dirname(APP_PATH) : dirname(dirname(dirname(__DIR__)));
         $sessionDir = $webRoot . DIRECTORY_SEPARATOR . 'data' . DIRECTORY_SEPARATOR . 'sessions';
         if (@is_dir($sessionDir) || @mkdir($sessionDir, 0775, true)) {
             if (@is_writable($sessionDir)) {
                 @ini_set('session.save_path', $sessionDir);
-                // 匿名会话长期不活动即回收（登录态会话不在此列，见函数注释）
+ // 匿名会话长期不活动即回收（登录态会话不在此列，见函数注释）
                 session_sweep_stale_anonymous($sessionDir);
             }
         }
@@ -77,8 +77,8 @@ function ensure_session() {
  *
  * 节流：同一目录每天最多扫描一次（.sweep_stamp 记录），不给每次请求增加目录遍历开销。
  *
- * @param string $sessionDir   会话目录（已确认可写）
- * @param int    $retentionDays 匿名会话闲置保留天数
+ * @param string $sessionDir 会话目录（已确认可写）
+ * @param int $retentionDays 匿名会话闲置保留天数
  * @return int 删除的文件数
  */
 function session_sweep_stale_anonymous($sessionDir, $retentionDays = 7)
@@ -88,7 +88,7 @@ function session_sweep_stale_anonymous($sessionDir, $retentionDays = 7)
         return 0;
     }
 
-    // 仅处理 Web 请求：测试与运维脚本（CLI）不触碰线上会话目录
+ // 仅处理 Web 请求：测试与运维脚本（CLI）不触碰线上会话目录
     if (PHP_SAPI === 'cli') {
         return 0;
     }
@@ -101,7 +101,7 @@ function session_sweep_stale_anonymous($sessionDir, $retentionDays = 7)
             return 0;
         }
     }
-    // 节流标记写不进去就放弃本轮，避免每个请求都遍历目录
+ // 节流标记写不进去就放弃本轮，避免每个请求都遍历目录
     if (!@touch($stamp)) {
         return 0;
     }
@@ -124,14 +124,14 @@ function session_sweep_stale_anonymous($sessionDir, $retentionDays = 7)
         }
         $size = @filesize($file);
         if ($size === false || $size > 262144) {
-            // 异常大的会话文件不猜测内容，保持原样
+ // 异常大的会话文件不猜测内容，保持原样
             continue;
         }
         $data = @file_get_contents($file);
         if ($data === false) {
             continue;
         }
-        // 登录态会话（含后台或会员身份）一律保留，服从「永不超时」设置
+ // 登录态会话（含后台或会员身份）一律保留，服从「永不超时」设置
         if (strpos($data, 'admin_id|') !== false || strpos($data, 'member_id|') !== false) {
             continue;
         }
@@ -226,12 +226,12 @@ function inject_csrf_js($html) {
 
 function clean_html($html) {
     if ($html === '') return '';
-    // 服务端兜底①：还原编辑器视频占位符（前端 outputRule 未生效时，把
-    // <img class="edui-faked-video" _url="..."> 还原为 <video>，避免保存后视频丢失）
+ // 服务端兜底①：还原编辑器视频占位符（前端 outputRule 未生效时，把
+ // <img class="edui-faked-video" _url="..."> 还原为 <video>，避免保存后视频丢失）
     $html = repair_editor_video_placeholders($html);
-    // 统一使用 DOM 白名单过滤，替代冗余的正则黑名单
+ // 统一使用 DOM 白名单过滤，替代冗余的正则黑名单
     $html = _clean_html_dom_purify($html);
-    // 服务端兜底②：video 的 src 为空但有 <source> 时补全 src；彻底无地址的空播放器清理掉
+ // 服务端兜底②：video 的 src 为空但有 <source> 时补全 src；彻底无地址的空播放器清理掉
     $html = repair_empty_video_src($html);
     return $html;
 }
@@ -309,12 +309,12 @@ function repair_empty_video_src($html) {
     return preg_replace_callback('#<video\b([^>]*)>(.*?)</video>#is', function ($m) {
         $attr = $m[1];
         $inner = $m[2];
-        // 读取原有 src（含单/双引号、裸值、空值）
+ // 读取原有 src（含单/双引号、裸值、空值）
         $src = trim(_html_attr_value($attr, 'src'));
         if ($src === '') {
             $src = trim(_html_attr_value($inner, 'src')); // 取第一个 <source src>
         }
-        // 先剥离开头标签里所有形式的 src（含裸 src / 空 src），避免重复属性
+ // 先剥离开头标签里所有形式的 src（含裸 src / 空 src），避免重复属性
         $attrClean = preg_replace('/\s+src(\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+))?/i', '', $attr);
         if ($src !== '') {
             $u = htmlspecialchars($src, ENT_QUOTES, 'UTF-8');
@@ -340,7 +340,7 @@ function _clean_html_dom_purify($html) {
         'ol'=>['class','style','type','start'],'ul'=>['class','style','type'],'li'=>['class','style','value'],
         'blockquote'=>['class','style','cite'],'pre'=>['class','style'],'code'=>['class','style'],'address'=>['class','style'],'figure'=>['class','style'],'figcaption'=>['class','style'],
         'video'=>['class','style','src','width','height','controls','poster','preload','autoplay','loop','muted','data-setup'],'audio'=>['class','style','src','controls','preload','autoplay','loop','muted','data-setup'],'source'=>['src','type','media'],'track'=>['src','kind','srclang','label','default'],
-        // L4 修复：移除 iframe/embed/object/param，杜绝嵌入第三方内容与脚本
+ // 移除 iframe/embed/object/param，杜绝嵌入第三方内容与脚本
         'map'=>['name'],'area'=>['shape','coords','href','alt','target'],
         'section'=>['class','style'],'article'=>['class','style'],'aside'=>['class','style'],'header'=>['class','style'],'footer'=>['class','style'],'nav'=>['class','style'],'main'=>['class','style'],'details'=>['class','style','open'],'summary'=>['class','style'],
     ];
@@ -425,23 +425,23 @@ function validate_password_strength($password) {
 /**
  * 判断单个 IP 是否匹配一条访问规则
  * 支持：精确 IP、通配符（192.168.1.*）、CIDR（192.168.1.0/24）
- * @param string $ip  客户端 IP
+ * @param string $ip 客户端 IP
  * @param string $rule 单条规则（已 trim）
  * @return bool
  */
 function ip_match_rule($ip, $rule) {
     if ($rule === '' || $ip === '') return false;
 
-    // 精确匹配
+ // 精确匹配
     if ($ip === $rule) return true;
 
-    // 通配符规则: 192.168.1.*
+ // 通配符规则: 192.168.1.*
     if (strpos($rule, '*') !== false) {
         $pattern = '/^' . str_replace('\*', '[0-9]{1,3}', preg_quote($rule, '/')) . '$/';
         return (bool)preg_match($pattern, $ip);
     }
 
-    // CIDR 规则: 192.168.1.0/24
+ // CIDR 规则: 192.168.1.0/24
     if (strpos($rule, '/') !== false && strpos($rule, ':') === false) {
         $parts = explode('/', $rule, 2);
         if (count($parts) !== 2 || !is_numeric($parts[1])) return false;
@@ -457,7 +457,7 @@ function ip_match_rule($ip, $rule) {
 }
 /**
  * 判断客户端 IP 是否命中规则列表（每行一条规则）
- * @param string $ip   客户端 IP
+ * @param string $ip 客户端 IP
  * @param string $list 规则列表（换行分隔）
  * @return bool
  */
@@ -482,10 +482,10 @@ function ip_access_gate() {
 
     $clientIp = get_client_ip();
     if ($mode === '1') {
-        // 白名单模式：不在白名单即拒绝
+ // 白名单模式：不在白名单即拒绝
         return ip_in_list($clientIp, site_config('ip_whitelist', ''));
     }
-    // 黑名单模式：命中黑名单即拒绝
+ // 黑名单模式：命中黑名单即拒绝
     return !ip_in_list($clientIp, site_config('ip_blacklist', ''));
 }
 
@@ -532,7 +532,7 @@ function ensure_sensitive_word_hits_table() {
     $db->exec($sql);
     try {
         if (defined('DB_TYPE') && DB_TYPE === 'mysql') {
-            // 索引已在建表语句中声明，此处无需重复
+ // 索引已在建表语句中声明，此处无需重复
         } else {
             $db->exec("CREATE INDEX IF NOT EXISTS idx_sw_hits_ctx ON {$table} (context)");
             $db->exec("CREATE INDEX IF NOT EXISTS idx_sw_hits_word ON {$table} (word)");
@@ -563,15 +563,15 @@ function load_sensitive_words() {
 /**
  * 敏感词过滤：命中则替换为等长 * 号，并记录日志
  *
- * @param string $text    原始文本
+ * @param string $text 原始文本
  * @param string $context 命中场景标识（article/comment/guestbook/contribution/link/admin 等）
- * @param array  $user    当前用户信息 ['id'=>1, 'name'=>'admin']；后台文章保存时传 ['id'=>$_SESSION['admin_id'], 'name'=>$_SESSION['admin_username']]
+ * @param array $user 当前用户信息 ['id'=>1, 'name'=>'admin']；后台文章保存时传 ['id'=>$_SESSION['admin_id'], 'name'=>$_SESSION['admin_username']]
  * @return string 过滤后的文本
  */
 function filter_sensitive_words($text, $context = 'general', $user = null) {
     if (empty($text)) return $text;
 
-    // 开关关闭时直接透传
+ // 开关关闭时直接透传
     $enabled = (int)site_config('sensitive_filter_enabled', '0');
     if ($enabled !== 1) {
         return $text;
@@ -584,7 +584,7 @@ function filter_sensitive_words($text, $context = 'general', $user = null) {
     $filtered = $text;
 
     foreach ($words as $lowerWord => $originalWord) {
-        // 支持 * 通配符：把 * 转为"非标点非空白"的贪婪匹配，匹配整段直到断句边界
+ // 支持 * 通配符：把 * 转为"非标点非空白"的贪婪匹配，匹配整段直到断句边界
         if (strpos($originalWord, '*') !== false) {
             $pattern = '/' . str_replace('\\*', '[^，。！？、；：\\s]*', preg_quote($originalWord, '/')) . '/iu';
             $filtered = preg_replace_callback($pattern, function ($matches) use ($originalWord, &$hitWords) {
@@ -592,7 +592,7 @@ function filter_sensitive_words($text, $context = 'general', $user = null) {
                 return str_repeat('*', mb_strlen($matches[0], 'UTF-8'));
             }, $filtered);
         } else {
-            // 纯文本：做不区分大小写的整词/子串替换
+ // 纯文本：做不区分大小写的整词/子串替换
             $pattern = '/' . preg_quote($originalWord, '/') . '/iu';
             $filtered = preg_replace_callback($pattern, function ($matches) use ($originalWord, &$hitWords) {
                 $hitWords[] = $originalWord;
@@ -601,7 +601,7 @@ function filter_sensitive_words($text, $context = 'general', $user = null) {
         }
     }
 
-    // 去重并记录命中日志
+ // 去重并记录命中日志
     if (!empty($hitWords)) {
         $hitWords = array_unique($hitWords);
         record_sensitive_word_hits($context, $hitWords, $text, $user);
@@ -611,10 +611,10 @@ function filter_sensitive_words($text, $context = 'general', $user = null) {
 }
 /**
  * 记录敏感词命中日志
- * @param string $context  场景
- * @param array  $hitWords 命中的词列表
- * @param string $text     原始文本（截断前 200 字存入）
- * @param array  $user     ['id'=>int, 'name'=>string]
+ * @param string $context 场景
+ * @param array $hitWords 命中的词列表
+ * @param string $text 原始文本（截断前 200 字存入）
+ * @param array $user ['id'=>int, 'name'=>string]
  */
 function record_sensitive_word_hits($context, array $hitWords, $text, $user = null) {
     ensure_sensitive_word_hits_table();

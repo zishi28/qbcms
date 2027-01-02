@@ -267,13 +267,13 @@
 (function () {
     function blank(v) { return !v || v.trim() === '' || v.trim() === 'null'; }
 
-    // 角标：未开启直接移除
+ // 角标：未开启直接移除
     document.querySelectorAll('.job-hero-badges .hb').forEach(function (b) {
         if ((b.getAttribute('data-on') || '').trim() === '1') { b.classList.add('on'); }
         else { b.remove(); }
     });
 
-    // 薪资为空 → 面议；未带单位补「元/月」
+ // 薪资为空 → 面议；未带单位补「元/月」
     var salary = document.getElementById('jobSalary');
     if (salary) {
         var s = (salary.getAttribute('data-salary') || '').trim();
@@ -285,7 +285,7 @@
         }
     }
 
-    // 报名截止：过期 / 7 天内标红
+ // 报名截止：过期 / 7 天内标红
     var dl = document.getElementById('jobDeadline');
     if (dl) {
         var end = (dl.getAttribute('data-end') || '').trim();
@@ -301,7 +301,7 @@
         }
     }
 
-    // 信息行空值隐藏
+ // 信息行空值隐藏
     document.querySelectorAll('.job-facts .fact').forEach(function (row) {
         var v = (row.getAttribute('data-row') || '').trim();
         if (blank(v)) { row.style.display = 'none'; }
@@ -311,7 +311,7 @@
         }
     });
 
-    // 应聘方式空值隐藏 + 对应按钮兜底
+ // 应聘方式空值隐藏 + 对应按钮兜底
     [['rowPhone', 'btnApplyCall']].forEach(function (t) {
         var row = document.getElementById(t[0]);
         var btn = document.getElementById(t[1]);
@@ -325,7 +325,7 @@
         }
     });
 
-    // 职责 / 条件为空隐藏
+ // 职责 / 条件为空隐藏
     ['blockDuty', 'blockRequire'].forEach(function (id) {
         var block = document.getElementById(id);
         if (!block) return;

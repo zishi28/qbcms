@@ -12,11 +12,11 @@ class PageModel extends Model
 
     private $columnCache = [];
 
-    /**
-     * 检测字段是否存在（用于兼容旧版本数据库未升级的场景）
-     * @param string $name 字段名
-     * @return bool
-     */
+ /**
+ * 检测字段是否存在（用于兼容既有版本数据库未升级的场景）
+ * @param string $name 字段名
+ * @return bool
+ */
     public function hasColumn($name) {
         if (!isset($this->columnCache[$name])) {
             if (!is_string($name) || !preg_match('/^[a-zA-Z0-9_]+$/', $name)) {
@@ -32,9 +32,9 @@ class PageModel extends Model
         return $this->columnCache[$name];
     }
 
-    /**
-     * 获取所有单页列表
-     */
+ /**
+ * 获取所有单页列表
+ */
     public function getAll($status = null) {
         if ($status !== null) {
             return $this->findAll('*', 'status = ?', [$status], 'id DESC');
@@ -42,30 +42,30 @@ class PageModel extends Model
         return $this->findAll('*', '1=1', [], 'id DESC');
     }
 
-    /**
-     * 获取启用的单页列表
-     */
+ /**
+ * 获取启用的单页列表
+ */
     public function getActiveList() {
         return $this->findAll('*', 'status = 1', [], 'id DESC');
     }
 
-    /**
-     * 按 ID 获取单页详情
-     */
+ /**
+ * 按 ID 获取单页详情
+ */
     public function findById($id, $fields = '*') {
         return parent::findById($id, $fields);
     }
 
-    /**
-     * 按别名获取单页详情
-     */
+ /**
+ * 按别名获取单页详情
+ */
     public function findByAlias($alias) {
         return $this->find('alias = ? AND status = 1', [$alias]);
     }
 
-    /**
-     * 检查别名是否已存在（排除指定 ID，用于编辑时）
-     */
+ /**
+ * 检查别名是否已存在（排除指定 ID，用于编辑时）
+ */
     public function aliasExists($alias, $excludeId = 0) {
         $db = $this->db;
         if ($excludeId > 0) {
@@ -82,11 +82,11 @@ class PageModel extends Model
         return $count > 0;
     }
 
-    /**
-     * 按栏目取绑定的单页（栏目 ↔ 单页一对一）
-     * @param int $categoryId
-     * @return array|null
-     */
+ /**
+ * 按栏目取绑定的单页（栏目 ↔ 单页一对一）
+ * @param int $categoryId
+ * @return array|null
+ */
     public function findByCategory($categoryId) {
         $categoryId = (int)$categoryId;
         if ($categoryId <= 0 || !$this->hasColumn('category_id')) {
@@ -95,12 +95,12 @@ class PageModel extends Model
         return $this->find('category_id = ?', [$categoryId]);
     }
 
-    /**
-     * 把单页绑定到栏目（同一单页只能属于一个栏目）
-     * @param int $pageId
-     * @param int $categoryId
-     * @return bool
-     */
+ /**
+ * 把单页绑定到栏目（同一单页只能属于一个栏目）
+ * @param int $pageId
+ * @param int $categoryId
+ * @return bool
+ */
     public function bindCategory($pageId, $categoryId) {
         if (!$this->hasColumn('category_id')) {
             return false;
@@ -108,11 +108,11 @@ class PageModel extends Model
         return $this->updateById((int)$pageId, ['category_id' => (int)$categoryId]);
     }
 
-    /**
-     * 解除某栏目下所有单页的绑定（栏目删除/改绑模型时调用，单页本身保留）
-     * @param int $categoryId
-     * @return void
-     */
+ /**
+ * 解除某栏目下所有单页的绑定（栏目删除/改绑模型时调用，单页本身保留）
+ * @param int $categoryId
+ * @return void
+ */
     public function unbindCategory($categoryId) {
         $categoryId = (int)$categoryId;
         if ($categoryId <= 0 || !$this->hasColumn('category_id')) {
@@ -127,10 +127,10 @@ class PageModel extends Model
         }
     }
 
-    /**
-     * 确保 pages 表具备 category_id 列（老库自愈；新装库由安装程序建列）
-     * @return bool
-     */
+ /**
+ * 确保 pages 表具备 category_id 列（老库自愈；新装库由安装程序建列）
+ * @return bool
+ */
     public function ensureCategoryColumn() {
         if ($this->hasColumn('category_id')) {
             return true;
@@ -149,9 +149,9 @@ class PageModel extends Model
         }
     }
 
-    /**
-     * 新增单页
-     */
+ /**
+ * 新增单页
+ */
     public function add($data) {
         $fields = ['name', 'alias', 'seo_title', 'keywords', 'description', 'content', 'image', 'template', 'status'];
         $insert = [];
@@ -172,9 +172,9 @@ class PageModel extends Model
         return $this->insert($insert);
     }
 
-    /**
-     * 编辑单页
-     */
+ /**
+ * 编辑单页
+ */
     public function edit($id, $data) {
         $fields = ['name', 'alias', 'seo_title', 'keywords', 'description', 'content', 'image', 'template', 'status'];
         $update = [];
@@ -193,17 +193,17 @@ class PageModel extends Model
         return $this->updateById($id, $update);
     }
 
-    /**
-     * 删除单页
-     */
+ /**
+ * 删除单页
+ */
     public function deleteWithCheck($id) {
         $this->deleteById($id);
         return true;
     }
 
-    /**
-     * 获取模板目录下（含子目录）的 .html 文件列表
-     */
+ /**
+ * 获取模板目录下（含子目录）的 .html 文件列表
+ */
     public function getTemplates() {
         $templatePath = TEMPLATE_PATH . '/' . site_config('template', DEFAULT_TEMPLATE);
         $templates = [];
@@ -215,7 +215,7 @@ class PageModel extends Model
         if (!in_array('about.html', $templates)) {
             array_unshift($templates, 'about.html');
         } else {
-            // 确保 about.html 是第一个
+ // 确保 about.html 是第一个
             $templates = array_diff($templates, ['about.html']);
             $templates = array_merge(['about.html'], $templates);
         }

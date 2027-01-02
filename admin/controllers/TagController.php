@@ -15,9 +15,9 @@ class TagController extends Controller
         $this->checkAdminLogin();
     }
 
-    /**
-     * ajaxSearch 不需要 tag 权限，任何登录管理员都可调用（文章编辑页自动补全用）
-     */
+ /**
+ * ajaxSearch 不需要 tag 权限，任何登录管理员都可调用（文章编辑页自动补全用）
+ */
     protected function checkAdminPermission() {
         $action = input('a', 'index', 'get');
         if ($action === 'ajaxSearch') {
@@ -26,9 +26,9 @@ class TagController extends Controller
         parent::checkAdminPermission();
     }
 
-    /**
-     * tags列表（分页，含关联数）
-     */
+ /**
+ * tags列表（分页，含关联数）
+ */
     public function index() {
         $tagModel = $this->model('Tag');
 
@@ -40,7 +40,7 @@ class TagController extends Controller
         }
 
         $result = $tagModel->getAdminList($page, $pageSize);
-        // 合并面板需要全量 tags（不受分页限制）
+ // 合并面板需要全量 tags（不受分页限制）
         $allTags = $tagModel->getAll('count DESC, id DESC');
         $templates = $this->getTagTemplates();
         $globalTemplate = $tagModel->getGlobalTemplate();
@@ -58,9 +58,9 @@ class TagController extends Controller
         ]);
     }
 
-    /**
-     * 新建tags
-     */
+ /**
+ * 新建tags
+ */
     public function create() {
         $tagModel = $this->model('Tag');
 
@@ -84,9 +84,9 @@ class TagController extends Controller
         ]);
     }
 
-    /**
-     * 编辑tags（重命名）
-     */
+ /**
+ * 编辑tags（重命名）
+ */
     public function edit() {
         $tagModel = $this->model('Tag');
         $id = (int)input('id', 0, 'get');
@@ -124,9 +124,9 @@ class TagController extends Controller
         ]);
     }
 
-    /**
-     * 设置全局tags列表页模板（对所有tags生效）
-     */
+ /**
+ * 设置全局tags列表页模板（对所有tags生效）
+ */
     public function setGlobalTemplate() {
         $tagModel = $this->model('Tag');
 
@@ -145,18 +145,18 @@ class TagController extends Controller
     }
 
 /**
-     * 标签云页模板候选（只列列表类，避免把详情模板选进标签云）
-     */
+ * 标签云页模板候选（只列列表类，避免把详情模板选进标签云）
+ */
     private function getTagCloudTemplates() {
         $dir = TEMPLATE_PATH . '/' . site_config('template', DEFAULT_TEMPLATE);
         return \scan_list_templates($dir, ['tag_cloud']);
     }
 
-    /**
-     * 标签云页设置（/tag/ 的封面图、SEO 与模板）
-     *
-     * 单个标签的文章列表模板仍在标签编辑页维护，这里只管标签云聚合页。
-     */
+ /**
+ * 标签云页设置（/tag/ 的封面图、SEO 与模板）
+ *
+ * 单个标签的文章列表模板仍在标签编辑页维护，这里只管标签云聚合页。
+ */
     public function settings() {
         if (!$this->hasPermission('tag')) {
             $this->adminDisplay('no_permission', ['admin' => $this->getAdmin()]);
@@ -174,9 +174,9 @@ class TagController extends Controller
         ]);
     }
 
-    /**
-     * 保存标签云页设置
-     */
+ /**
+ * 保存标签云页设置
+ */
     public function saveSettings() {
         if (!$this->hasPermission('tag')) {
             $this->adminDisplay('no_permission', ['admin' => $this->getAdmin()]);
@@ -196,9 +196,9 @@ class TagController extends Controller
         redirect(admin_url('Tag', 'settings') . '&saved=1');
     }
 
-    /**
-     * 获取可选的tags列表页模板（递归扫描子目录）
-     */
+ /**
+ * 获取可选的tags列表页模板（递归扫描子目录）
+ */
     private function getTagTemplates() {
         $templates = [];
         $dir = TEMPLATE_PATH . '/' . site_config('template', DEFAULT_TEMPLATE);
@@ -210,10 +210,10 @@ class TagController extends Controller
         return $templates;
     }
 
-    /**
-     * 合并tags
-     * 将源tags合并到目标tags，删除源tags，保留文章关联
-     */
+ /**
+ * 合并tags
+ * 将源tags合并到目标tags，删除源tags，保留文章关联
+ */
     public function merge() {
         $tagModel = $this->model('Tag');
 
@@ -249,9 +249,9 @@ class TagController extends Controller
         redirect(admin_url('Tag') . '&saved=1');
     }
 
-    /**
-     * 批量删除tags（仅删除关联，不删除文章）
-     */
+ /**
+ * 批量删除tags（仅删除关联，不删除文章）
+ */
     public function batchDelete() {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(admin_url('Tag'));
@@ -271,9 +271,9 @@ class TagController extends Controller
             $tag = $tagModel->findById($id);
             if (!$tag) continue;
 
-            // 先删除所有关联
+ // 先删除所有关联
             $articleTagModel->delete('tag_id = ?', [$id]);
-            // 再删除tags本身
+ // 再删除tags本身
             $tagModel->deleteById($id);
 
             Log::record('tag', 'delete', $id, $tag['name']);
@@ -283,11 +283,11 @@ class TagController extends Controller
         redirect(admin_url('Tag') . '&deleted=' . $count);
     }
 
-    /**
-     * 删除tags（仅删除关联，不删除文章）
-     */
+ /**
+ * 删除tags（仅删除关联，不删除文章）
+ */
     public function delete() {
-        // M1 修复：删除操作强制 POST，防止 CSRF 诱导
+ // 删除操作强制 POST，防止 CSRF 诱导
         if (PHP_SAPI !== 'cli' && $_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(admin_url('Tag'));
         }
@@ -304,19 +304,19 @@ class TagController extends Controller
             redirect(admin_url('Tag'));
         }
 
-        // 先删除所有关联
+ // 先删除所有关联
         $articleTagModel->delete('tag_id = ?', [$id]);
 
-        // 再删除tags本身
+ // 再删除tags本身
         $tagModel->deleteById($id);
 
         Log::record('tag', 'delete', $id, $tag['name']);
         redirect(admin_url('Tag') . '&deleted=1');
     }
 
-    /**
-     * AJAX 自动补全：返回匹配的tags列表（JSON）
-     */
+ /**
+ * AJAX 自动补全：返回匹配的tags列表（JSON）
+ */
     public function ajaxSearch() {
         $keyword = trim(input('q', '', 'get'));
         $tagModel = $this->model('Tag');

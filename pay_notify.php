@@ -3,9 +3,9 @@
  * 支付网关异步回调入口（免登录、免 CSRF、免会员会话）
  *
  * 用法：在支付平台把异步通知地址配置成
- *   https://站点域名/pay_notify.php?channel=wechat     微信支付 APIv3
- *   https://站点域名/pay_notify.php?channel=alipay     支付宝
- *   https://站点域名/pay_notify.php?channel=aggregate  聚合支付
+ * https://站点域名/pay_notify.php?channel=wechat 微信支付 APIv3
+ * https://站点域名/pay_notify.php?channel=alipay 支付宝
+ * https://站点域名/pay_notify.php?channel=aggregate 聚合支付
  *
  * 处理顺序：识别渠道 → 验签 → 取订单 → 核对金额与交易状态 → 幂等确认收款 → 联动业务 5→0。
  * 任何一步失败都不会改变订单或业务状态，并按渠道要求返回失败应答（支付平台会重试）。
@@ -56,9 +56,9 @@ require APP_PATH . '/Core/Helper.php';
  * 输出应答：按渠道返回其要求的格式，并结束请求
  *
  * @param string $channel wechat|alipay|aggregate
- * @param bool   $ok
+ * @param bool $ok
  * @param string $message
- * @param int    $code    微信失败时用 400，其余固定 200 只回 success/fail
+ * @param int $code 微信失败时用 400，其余固定 200 只回 success/fail
  */
 function pay_notify_reply($channel, $ok, $message = '', $code = 0)
 {
@@ -70,7 +70,7 @@ function pay_notify_reply($channel, $ok, $message = '', $code = 0)
             : ['code' => 'FAIL', 'message' => $message !== '' ? $message : '验签失败'], JSON_UNESCAPED_UNICODE);
         exit;
     }
-    // 支付宝与聚合：成功回 success，失败回 fail（平台会按策略重试）
+ // 支付宝与聚合：成功回 success，失败回 fail（平台会按策略重试）
     http_response_code(200);
     header('Content-Type: text/plain; charset=utf-8');
     echo $ok ? 'success' : 'fail';
@@ -87,12 +87,12 @@ function pay_notify_log($order, array $detail, $result)
     try {
         \qbcms\Core\Log::record('payment', 'notify', $orderId, $orderName, $detail, $result);
     } catch (\Throwable $e) {
-        // 日志失败不影响应答
+ // 日志失败不影响应答
     }
     try {
         error_log('[qbcms-pay-notify] ' . json_encode($detail + ['result' => $result], JSON_UNESCAPED_UNICODE));
     } catch (\Throwable $e) {
-        // 忽略
+ // 忽略
     }
 }
 
@@ -110,7 +110,7 @@ $headers = \qbcms\Core\PaymentGateway::requestHeaders();
 
 $channel = strtolower(trim((string)($_GET['channel'] ?? '')));
 if ($channel === '') {
-    // 没带 channel 时按报文特征推断，便于平台误配时不至于完全无响应
+ // 没带 channel 时按报文特征推断，便于平台误配时不至于完全无响应
     if (\qbcms\Core\PaymentGateway::header($headers, 'wechatpay-signature') !== '') {
         $channel = 'wechat';
     } elseif (isset($_POST['sign_type'])) {
@@ -179,8 +179,8 @@ if ($isRefund) {
         $refundNo  = isset($data['out_biz_no']) ? (string)$data['out_biz_no'] : (isset($data['out_request_no']) ? (string)$data['out_request_no'] : '');
         $refundFen = isset($data['refund_fee']) ? (int)round(((float)$data['refund_fee']) * 100) : 0;
         $rawStatus = isset($data['refund_status']) ? strtoupper((string)$data['refund_status']) : 'REFUND_SUCCESS';
-        // 支付宝退款通知不带独立状态，以「是否给出有效退款金额」作为可信前提，
-        // 金额缺失时不再默认成功，交由下方金额校验拒绝。
+ // 支付宝退款通知不带独立状态，以「是否给出有效退款金额」作为可信前提，
+ // 金额缺失时不默认成功，交由下方金额校验拒绝。
         $refundOk  = ($refundFen > 0);
         $refundId  = isset($data['trade_no']) ? (string)$data['trade_no'] : '';
     } else {
@@ -204,7 +204,7 @@ if ($isRefund) {
     $payModel = new \model\PaymentModel();
     $order    = $payModel->findByOrderNo($orderNo);
     if (!$order) {
-        // 订单不存在时重试也无意义，回成功避免平台无限重试
+ // 订单不存在时重试也无意义，回成功避免平台无限重试
         pay_notify_log(null, $payload + ['reason' => 'order_not_found'], 'refund_ignored');
         pay_notify_reply($channel, true);
     }
@@ -214,7 +214,7 @@ if ($isRefund) {
         pay_notify_reply($channel, true);
     }
     $expect = (int)$order['amount'];
-    // 当前只支持全额退款：渠道未返回金额或与订单不一致，一律拒绝落定，交人工核对
+ // 当前只支持全额退款：渠道未返回金额或与订单不一致，一律拒绝落定，交人工核对
     if ($refundFen <= 0 || $refundFen !== $expect) {
         pay_notify_log($order, $payload + ['expect' => $expect, 'got' => $refundFen], 'refund_amount_mismatch');
         pay_notify_reply($channel, false, 'refund_amount_mismatch');
@@ -263,7 +263,7 @@ if ($orderNo === '') {
     pay_notify_reply($channel, false, 'order_no_missing');
 }
 if (!$paid) {
-    // 非成功状态（关单、支付失败等）只记录，不作为错误重试
+ // 非成功状态（关单、支付失败等）只记录，不作为错误重试
     pay_notify_log(null, $payload, 'ignored_state');
     pay_notify_reply($channel, true);
 }
@@ -279,7 +279,7 @@ if ((int)$order['amount'] !== $amountFen) {
     pay_notify_reply($channel, false, 'amount_mismatch');
 }
 
-// 已支付/已退款订单收到重复支付通知：直接回成功，避免渠道无限重试（状态不再变化）
+// 已支付/已退款订单收到重复支付通知：直接回成功，避免渠道无限重试（状态不变化）
 if (in_array((int)$order['status'], [
     \qbcms\Core\Db\BusinessSchema::PAYMENT_PAID,
     \qbcms\Core\Db\BusinessSchema::PAYMENT_REFUNDED,

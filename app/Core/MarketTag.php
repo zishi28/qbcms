@@ -5,23 +5,23 @@ namespace qbcms\Core;
  * 市场前台标签
  *
  * 用法（自闭合与块级两种写法均支持；块级写法忽略标签体）：
- *   {qbcms:market type="theme" num="8"}
- *   {qbcms:market type="plugin" num="24"}
+ * {qbcms:market type="theme" num="8"}
+ * {qbcms:market type="plugin" num="24"}
  *
  * 数据来自 update.qbcms.com 的插件 / 主题清单（与后台「应用中心」同源），
  * 取数与缓存由 MarketFeed 负责；本类只做展示，不写库、不下载、不校验安装包。
  */
 class MarketTag
 {
-    /** 单次最多输出条数 */
+ /** 单次最多输出条数 */
     const MAX_NUM = 60;
 
-    /**
-     * 幂等注册本标签
-     *
-     * 与 DynamicContentTag 同理：静态化生成在后台进程内渲染前台模板，
-     * 不经过 index.php 的注册代码，因此后台静态生成入口也需调用本方法。
-     */
+ /**
+ * 幂等注册本标签
+ *
+ * 与 DynamicContentTag 同理：静态化生成在后台进程内渲染前台模板，
+ * 不经过 index.php 的注册代码，因此后台静态生成入口也需调用本方法。
+ */
     public static function register()
     {
         View::registerTag('market', [__CLASS__, 'render']);
@@ -39,14 +39,14 @@ class MarketTag
         ]);
     }
 
-    /**
-     * 渲染市场卡片
-     *
-     * @param string $content 标签体（块级写法下存在，本标签不使用）
-     * @param array  $attrs   标签属性
-     * @param array  $data    模板上下文
-     * @return string
-     */
+ /**
+ * 渲染市场卡片
+ *
+ * @param string $content 标签体（块级写法下存在，本标签不使用）
+ * @param array $attrs 标签属性
+ * @param array $data 模板上下文
+ * @return string
+ */
     public static function render($content = '', $attrs = [], $data = [])
     {
         $type = isset($attrs['type']) ? strtolower(trim((string)$attrs['type'])) : 'plugin';
@@ -81,9 +81,9 @@ class MarketTag
         return $html;
     }
 
-    /**
-     * 单张卡片
-     */
+ /**
+ * 单张卡片
+ */
     private static function card(array $item)
     {
         $title  = self::h($item['title']);
@@ -101,7 +101,7 @@ class MarketTag
                     $authorText = \plugin\market\core\MarketSubmission::displayAuthor($submission, $authorText);
                 }
             } catch (\Throwable $e) {
-                // 市场页保持可用，投稿人解析失败时回退到清单作者
+ // 市场页保持可用，投稿人解析失败时回退到清单作者
             }
         }
         $author = self::h($authorText);
@@ -116,7 +116,7 @@ class MarketTag
             $cover = '<img class="market-cover-img" src="' . self::h($item['cover'])
                 . '" alt="' . $title . '" loading="lazy">';
         } else {
-            // 无封面时用首字色块占位，避免破图；插件图标为字符实体也一并走占位
+ // 无封面时用首字色块占位，避免破图；插件图标为字符实体也一并走占位
             $cover = '<span class="market-cover-ph" aria-hidden="true">'
                 . self::h(mb_substr($item['title'], 0, 1, 'UTF-8')) . '</span>';
         }
@@ -171,9 +171,9 @@ class MarketTag
             . '</article>';
     }
 
-    /**
-     * 截断文本（按字符，UTF-8）
-     */
+ /**
+ * 截断文本（按字符，UTF-8）
+ */
     private static function short($text, $limit)
     {
         $text = trim((string)$text);
@@ -183,9 +183,9 @@ class MarketTag
         return mb_substr($text, 0, $limit, 'UTF-8') . '…';
     }
 
-    /**
-     * 体积格式化
-     */
+ /**
+ * 体积格式化
+ */
     private static function size($bytes)
     {
         if ($bytes >= 1048576) {
@@ -197,9 +197,9 @@ class MarketTag
         return $bytes . ' B';
     }
 
-    /**
-     * HTML 转义
-     */
+ /**
+ * HTML 转义
+ */
     private static function h($value)
     {
         return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');

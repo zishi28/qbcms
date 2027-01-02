@@ -14,9 +14,9 @@ use qbcms\Core\FormService;
  */
 class ContributionController extends Controller
 {
-    /**
-     * 无投稿权限时的提示页（页面级入口守卫：不进入可填写页面）
-     */
+ /**
+ * 无投稿权限时的提示页（页面级入口守卫：不进入可填写页面）
+ */
     private function renderNoContributionPermission() {
         $member = member_is_logged_in() ? member_current() : null;
         $memberData = $member ? $this->model('Member')->findById($member['id']) : null;
@@ -30,15 +30,15 @@ class ContributionController extends Controller
         ]);
     }
 
-    /**
-     * 投稿列表（会员自己的投稿）
-     */
+ /**
+ * 投稿列表（会员自己的投稿）
+ */
     public function list() {
         if (!member_is_logged_in()) {
             redirect(member_url('login', ['redirect' => urlencode($this->currentUrl())]));
         }
 
-        // 页面级权限守卫：无投稿权限时不进入投稿页面，直接给出提示
+ // 页面级权限守卫：无投稿权限时不进入投稿页面，直接给出提示
         if (!member_has_permission('contribution')) {
             $this->renderNoContributionPermission();
             return;
@@ -50,8 +50,8 @@ class ContributionController extends Controller
         $page = max(1, (int)input('page', 1, 'get'));
         $pageSize = 15;
 
-        // 合并两类记录：在办的业务记录（business，biz_type=contribute）+ 已落库文章（articles，
-        // 已由业务记录上架者不重复展示），统一分页，避免投稿入口泛化后「待审投稿不可见」的回退。
+ // 合并两类记录：在办的业务记录（business，biz_type=contribute）+ 已落库文章（articles，
+ // 已由业务记录上架者不重复展示），统一分页，避免投稿入口泛化后「待审投稿不可见」的回退。
         $items = $this->collectContributionItems((int)$member['id'], $memberModel);
 
         $total = count($items);
@@ -79,15 +79,15 @@ class ContributionController extends Controller
         ]);
     }
 
-    /**
-     * 创建投稿
-     */
+ /**
+ * 创建投稿
+ */
     public function create() {
         if (!member_is_logged_in()) {
             redirect(member_url('login', ['redirect' => urlencode($this->currentUrl())]));
         }
 
-        // 页面级权限守卫：无投稿权限时不进入投稿页面，直接给出提示
+ // 页面级权限守卫：无投稿权限时不进入投稿页面，直接给出提示
         if (!member_has_permission('contribution')) {
             $this->renderNoContributionPermission();
             return;
@@ -98,16 +98,16 @@ class ContributionController extends Controller
         $memberData = $memberModel->findById($member['id']);
         $catModel = $this->model('Category');
 
-        // 会员可投栏目（角色授权 ∪ 个人追加，实时查库）
+ // 会员可投栏目（角色授权 ∪ 个人追加，实时查库）
         $allowedIds = $memberModel->getCategories($member['id']);
 
-        // 可投稿栏目树：栏目开关 + 模型开关共同决定
+ // 可投稿栏目树：栏目开关 + 模型开关共同决定
         $tree = $this->postableCategoryTree($catModel);
 
-        // 三种无栏目场景分别提示（v1.12.0）：
-        //   ① 无任何栏目授权 → 管理员未按角色/个人授权栏目
-        //   ② 有授权但授权栏目均未开放投稿 → 栏目开关或模型开关未开
-        //   ③ 正常：有授权且至少一栏目可投 → 继续渲染表单
+ // 三种无栏目场景分别提示：
+ // ① 无任何栏目授权 → 管理员未按角色/个人授权栏目
+ // ② 有授权但授权栏目均未开放投稿 → 栏目开关或模型开关未开
+ // ③ 正常：有授权且至少一栏目可投 → 继续渲染表单
         if (empty($allowedIds)) {
             $this->display('member/contribution/message', [
                 'title'   => '暂无可投稿栏目',
@@ -134,16 +134,16 @@ class ContributionController extends Controller
             ]);
             return;
         }
-        // 已选栏目（切换栏目走 GET、提交失败回显走 POST）：下拉要回选，避免刷新后看起来"跳回选栏目"
+ // 已选栏目（切换栏目走 GET、提交失败回显走 POST）：下拉要回选，避免刷新后看起来"跳回选栏目"
         $selCatId = (int)input('category_id', 0, 'post');
         if ($selCatId <= 0) {
             $selCatId = (int)input('category_id', 0, 'get');
         }
         $categoryOptions = $this->renderCategoryOptions($tree, $allowedIds, $selCatId);
 
-        // ===== QBCMS-OFFICIAL:BEGIN market-submit =====
-        // 市场投稿：主题 / 插件栏目提交安装包，直接落投稿包（pending），后台「投稿包」审核后签名上架。
-        // 仅官网站启用：发布标准版时由构建脚本剔除本标记段（含下方 market_form 模板）。
+ // ===== QBCMS-OFFICIAL:BEGIN market-submit =====
+ // 市场投稿：主题 / 插件栏目提交安装包，直接落投稿包（pending），后台「投稿包」审核后签名上架。
+ // 仅官网站启用：发布标准版时由构建脚本剔除本标记段（含下方 market_form 模板）。
         $marketType = $this->marketCategoryType($selCatId);
         if ($marketType !== '' && in_array($selCatId, $allowedIds, true)
             && $this->isPostableCategory($catModel, $selCatId)) {
@@ -178,13 +178,13 @@ class ContributionController extends Controller
             ]);
             return;
         }
-        // ===== QBCMS-OFFICIAL:END market-submit =====
+ // ===== QBCMS-OFFICIAL:END market-submit =====
 
         $error = '';
         $success = '';
 
             if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-                // 检查投稿权限
+ // 检查投稿权限
                 if (!member_has_permission('contribution')) {
                     $error = '您的账号暂无投稿权限，请联系管理员。';
                 } else {
@@ -196,12 +196,12 @@ class ContributionController extends Controller
                 }
             }
 
-        // Pre-render error/success boxes
+ // Pre-render error/success boxes
         $errorHtml = !empty($error) ? '<div class="error-box">' . e($error) . '</div>' : '';
         $successHtml = !empty($success) ? '<div class="success-box">' . e($success) . '</div>' : '';
 
-        // 非文章模型栏目：切到「按模型字段」的表单页（先选栏目，再填该模型的结构化字段）
-        // $selCatId 已在上方解析（POST 优先，其次 GET）
+ // 非文章模型栏目：切到「按模型字段」的表单页（先选栏目，再填该模型的结构化字段）
+ // $selCatId 已在上方解析（POST 优先，其次 GET）
         $selModel   = $selCatId > 0 ? $this->categoryModelName($catModel, $selCatId) : '';
         $isModelPost = ($selModel !== '' && $selModel !== 'article'
             && in_array($selCatId, $allowedIds)
@@ -242,7 +242,7 @@ $switchForm = '<form method="get" action="' . e($this->url('create')) . '" class
             return;
         }
 
-        // Captcha
+ // Captcha
         $captchaHtml = '';
         if (Captcha::isEnabled('contribution')) {
             $captchaHtml = $this->renderCaptchaRow('contribution');
@@ -264,15 +264,15 @@ $switchForm = '<form method="get" action="' . e($this->url('create')) . '" class
         ]);
     }
 
-    /**
-     * 编辑投稿
-     */
+ /**
+ * 编辑投稿
+ */
     public function edit() {
         if (!member_is_logged_in()) {
             redirect(member_url('login', ['redirect' => urlencode($this->currentUrl())]));
         }
 
-        // 页面级权限守卫：无投稿权限时不进入投稿页面，直接给出提示
+ // 页面级权限守卫：无投稿权限时不进入投稿页面，直接给出提示
         if (!member_has_permission('contribution')) {
             $this->renderNoContributionPermission();
             return;
@@ -285,7 +285,7 @@ $switchForm = '<form method="get" action="' . e($this->url('create')) . '" class
         $articleModel = $this->model('Article');
         $catModel = $this->model('Category');
 
-        // Find the article and verify ownership
+ // Find the article and verify ownership
         $article = $articleModel->findById($id);
         if (!$article || (int)$article['member_id'] !== (int)$member['id']) {
             $this->display('member/contribution/message', [
@@ -306,12 +306,12 @@ $switchForm = '<form method="get" action="' . e($this->url('create')) . '" class
             $error = $this->validateAndUpdate($article, $member, $memberModel, $catModel);
             if (empty($error)) {
                 $success = '修改成功！';
-                // Reload article
+ // Reload article
                 $article = $articleModel->findById($id);
             }
         }
 
-        // Pre-render error/success boxes
+ // Pre-render error/success boxes
         $errorHtml = !empty($error) ? '<div class="error-box">' . e($error) . '</div>' : '';
         $successHtml = !empty($success) ? '<div class="success-box">' . e($success) . '</div>' : '';
 
@@ -320,7 +320,7 @@ $switchForm = '<form method="get" action="' . e($this->url('create')) . '" class
         $tree = $this->postableCategoryTree($catModel);
         $categoryOptions = $this->renderCategoryOptions($tree, $allowedIds, (int)$article['category_id']);
 
-        // Escape title for HTML attribute, keep content raw for textarea
+ // Escape title for HTML attribute, keep content raw for textarea
         $article['title'] = e($article['title']);
         $article['keywords'] = e($article['keywords'] ?? '');
         $article['source'] = e($article['source'] ?? '');
@@ -341,25 +341,25 @@ $switchForm = '<form method="get" action="' . e($this->url('create')) . '" class
         ]);
     }
 
-    /**
-     * 删除投稿
-     *
-     * L1 加固：删除属于状态变更，只接受 POST（token 由 Controller 构造函数中的 csrf_guard() 校验）；
-     * GET 仅用于展示确认页，本身不再触发删除，避免被第三方页面以 <img>/链接等方式顺手删除。
-     */
+ /**
+ * 删除投稿
+ *
+ * 加固：删除属于状态变更，只接受 POST（token 由 Controller 构造函数中的 csrf_guard 校验）；
+ * GET 仅用于展示确认页，本身不触发删除，避免被第三方页面以 <img>/链接等方式顺手删除。
+ */
     public function delete() {
         if (!member_is_logged_in()) {
             redirect(member_url('login'));
         }
 
-        // 页面级权限守卫：无投稿权限时不进入投稿页面，直接给出提示
+ // 页面级权限守卫：无投稿权限时不进入投稿页面，直接给出提示
         if (!member_has_permission('contribution')) {
             $this->renderNoContributionPermission();
             return;
         }
 
         $member = member_current();
-        // 确认页通过 GET 传入 id，真正的删除请求通过 POST 提交 id
+ // 确认页通过 GET 传入 id，真正的删除请求通过 POST 提交 id
         $id = (int)input('id', 0, 'post');
         if ($id <= 0) {
             $id = (int)input('id', 0, 'get');
@@ -382,13 +382,13 @@ $switchForm = '<form method="get" action="' . e($this->url('create')) . '" class
             return;
         }
 
-        // 仅 POST + confirm 才真正执行删除（token 已由 csrf_guard() 校验）
+ // 仅 POST + confirm 才真正执行删除（token 已由 csrf_guard 校验）
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && input('confirm', 0, 'post')) {
             $articleModel->deleteById($id);
             redirect($this->url('list'));
         }
 
-        // GET：展示确认页；确认动作改为带 token 的 POST 表单
+ // GET：展示确认页；确认动作采用带 token 的 POST 表单
         $confirmForm = '<span class="sep">|</span>'
             . '<form method="post" action="' . e($this->url('delete')) . '" style="display:inline">'
             . '<input type="hidden" name="id" value="' . (int)$id . '">'
@@ -406,11 +406,11 @@ $switchForm = '<form method="get" action="' . e($this->url('create')) . '" class
         ]);
     }
 
-    /**
-     * 撤回投稿（仍在待处理 / 处理中的业务记录）
-     *
-     * 与删除同理：状态变更只接受 POST（token 由基类 csrf_guard 校验），GET 仅展示确认页。
-     */
+ /**
+ * 撤回投稿（仍在待处理 / 处理中的业务记录）
+ *
+ * 与删除同理：状态变更只接受 POST（token 由基类 csrf_guard 校验），GET 仅展示确认页。
+ */
     public function cancel() {
         if (!member_is_logged_in()) {
             redirect(member_url('login'));
@@ -444,13 +444,13 @@ $switchForm = '<form method="get" action="' . e($this->url('create')) . '" class
             return;
         }
 
-        // 仅 POST 执行撤回
+ // 仅 POST 执行撤回
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $bizModel->cancelByMember($id, (int)$member['id']);
             redirect($this->url('list'));
         }
 
-        // GET：展示确认页
+ // GET：展示确认页
         $confirmForm = '<span class="sep">|</span>'
             . '<form method="post" action="' . e($this->url('cancel')) . '" style="display:inline">'
             . '<input type="hidden" name="id" value="' . (int)$id . '">'
@@ -467,18 +467,18 @@ $switchForm = '<form method="get" action="' . e($this->url('create')) . '" class
         ]);
     }
 
-    /**
-     * 撤回后修改并重新提交投稿
-     *
-     * 仅「已取消（撤回）」状态的投稿可修改重提：编辑表单回显原提交快照，
-     * 提交后回写快照与标题，状态回到「待处理」，重新进入后台待审队列。
-     */
+ /**
+ * 撤回后修改并重新提交投稿
+ *
+ * 仅「已取消（撤回）」状态的投稿可修改重提：编辑表单回显原提交快照，
+ * 提交后回写快照与标题，状态回到「待处理」，重新进入后台待审队列。
+ */
     public function resubmit() {
         if (!member_is_logged_in()) {
             redirect(member_url('login', ['redirect' => urlencode($this->currentUrl())]));
         }
 
-        // 页面级权限守卫：无投稿权限时不进入投稿页面，直接给出提示
+ // 页面级权限守卫：无投稿权限时不进入投稿页面，直接给出提示
         if (!member_has_permission('contribution')) {
             $this->renderNoContributionPermission();
             return;
@@ -524,7 +524,7 @@ $switchForm = '<form method="get" action="' . e($this->url('create')) . '" class
 
 $error = '';
 
-        // 非文章模型：按记录上的目标模型回填并校验（文章保持原有重提表单）
+ // 非文章模型：按记录上的目标模型回填并校验（文章保持原有重提表单）
         $rowModel = strtolower(trim((string)(isset($row['model']) ? $row['model'] : '')));
         if ($rowModel === '') {
             $rowModel = 'article';
@@ -573,7 +573,7 @@ $error = '';
             }
         }
 
-        // 回显：默认取原提交快照；本次提交失败时以刚提交的内容为准
+ // 回显：默认取原提交快照；本次提交失败时以刚提交的内容为准
         $values = $this->payloadValues($row);
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $values['title']       = (string)input('title', $values['title'], 'post');
@@ -590,7 +590,7 @@ $allowedIds = $memberModel->getCategories($memberId);
         $tree = $this->postableCategoryTree($catModel);
         $categoryOptions = $this->renderCategoryOptions($tree, $allowedIds, (int)$values['category_id']);
 
-        // {var:} 会转义，故此处传原值；正文以 {raw:} 原样输出供编辑器接管
+ // {var:} 会转义，故此处传原值；正文以 {raw:} 原样输出供编辑器接管
         $item = [
             'title'       => $values['title'],
             'description' => $values['description'],
@@ -613,21 +613,21 @@ $allowedIds = $memberModel->getCategories($memberId);
         ]);
     }
 
-    // ===== Private helpers =====
+ // ===== Private helpers =====
 
-    /**
-     * Validate and store new contribution
-     */
+ /**
+ * Validate and store new contribution
+ */
 // ===== QBCMS-OFFICIAL:BEGIN market-submit-helpers =====
-    /**
-     * 判断栏目是否为「市场投稿」栏目（主题 / 插件安装包）
-     *
-     * 优先用设置项映射（market_theme_category / market_plugin_category = 栏目 ID），
-     * 其次按栏目别名或名称识别；投稿包插件未启用时返回空串（回落到普通文章投稿）。
-     *
-     * @param int $categoryId
-     * @return string theme|plugin|''
-     */
+ /**
+ * 判断栏目是否为「市场投稿」栏目（主题 / 插件安装包）
+ *
+ * 优先用设置项映射（market_theme_category / market_plugin_category = 栏目 ID），
+ * 其次按栏目别名或名称识别；投稿包插件未启用时返回空串（回落到普通文章投稿）。
+ *
+ * @param int $categoryId
+ * @return string theme|plugin|''
+ */
     private function marketCategoryType($categoryId) {
         $categoryId = (int)$categoryId;
         if ($categoryId <= 0 || !class_exists('\\plugin\\market\\core\\MarketSubmission')) {
@@ -663,15 +663,15 @@ $allowedIds = $memberModel->getCategories($memberId);
         return '';
     }
 
-    /**
-     * 保存前台提交的主题 / 插件安装包到投稿包（pending）
-     *
-     * 只做结构与体积校验（复用 MarketSubmission::inspect），不安装、不执行包内代码。
-     *
-     * @param string $type theme|plugin
-     * @param array  $member
-     * @return array ['success'=>bool,'message'=>string,'id'=>int]
-     */
+ /**
+ * 保存前台提交的主题 / 插件安装包到投稿包（pending）
+ *
+ * 只做结构与体积校验（复用 MarketSubmission::inspect），不安装、不执行包内代码。
+ *
+ * @param string $type theme|plugin
+ * @param array $member
+ * @return array ['success'=>bool,'message'=>string,'id'=>int]
+ */
     private function storeMarketSubmission($type, $member) {
         $cls = '\\plugin\\market\\core\\MarketSubmission';
         if (!class_exists($cls)) {
@@ -713,12 +713,12 @@ $allowedIds = $memberModel->getCategories($memberId);
         return ['success' => true, 'id' => (int)($res['id'] ?? 0), 'message' => (string)($res['message'] ?? '已提交待审')];
     }
 
-    // ===== QBCMS-OFFICIAL:END market-submit-helpers =====
+ // ===== QBCMS-OFFICIAL:END market-submit-helpers =====
     private function validateAndStore($member, $memberModel, $catModel, $allowedIds) {
         $categoryId = (int)input('category_id', 0, 'post');
 
-        // 先按目标模型分流：非文章模型的字段结构与文章完全不同，必须在校验文章字段之前处理，
-        // 否则会被「内容不能为空」这类文章规则提前拒绝。
+ // 先按目标模型分流：非文章模型的字段结构与文章完全不同，必须在校验文章字段之前处理，
+ // 否则会被「内容不能为空」这类文章规则提前拒绝。
         $postModel = $categoryId > 0 ? $this->categoryModelName($catModel, $categoryId) : '';
         if ($postModel !== '' && $postModel !== 'article') {
             if (!in_array($categoryId, $allowedIds)) {
@@ -736,7 +736,7 @@ $allowedIds = $memberModel->getCategories($memberId);
         $keywords = trim(strip_tags(strip_template_tags(input('keywords', '', 'post'))));
         $source = trim(strip_tags(strip_template_tags(input('source', '', 'post'))));
 
-        // 内容安全：敏感词过滤（投稿人 + 标题 + 描述 + 关键词 + 来源 + 正文）
+ // 内容安全：敏感词过滤（投稿人 + 标题 + 描述 + 关键词 + 来源 + 正文）
         $filterUser = ['id' => $member['id'], 'name' => $member['display_name'] ?: $member['username']];
         $title       = filter_sensitive_words($title,       'contribution', $filterUser);
         $description = filter_sensitive_words($description, 'contribution', $filterUser);
@@ -763,13 +763,13 @@ if (!$this->isPostableCategory($catModel, $categoryId)) {
             return '该栏目当前不允许会员投稿';
         }
 
-        // 非文章模型：按目标模型的字段结构校验并写入（文章保持原有投稿表单口径）
+ // 非文章模型：按目标模型的字段结构校验并写入（文章保持原有投稿表单口径）
         $postModel = $this->categoryModelName($catModel, $categoryId);
         if ($postModel !== 'article') {
             return $this->validateAndStoreModel($member, $categoryId, $postModel);
         }
 
-        // Captcha check
+ // Captcha check
         if (Captcha::isEnabled('contribution')) {
             $captchaInput = input('captcha', '', 'post');
             if (!Captcha::verify($captchaInput, 'contribution')) {
@@ -777,14 +777,14 @@ if (!$this->isPostableCategory($catModel, $categoryId)) {
             }
         }
 
-        // Auto-generate description if empty
+ // Auto-generate description if empty
         if (empty($description)) {
             $description = truncate($content, 200);
         }
 
-        // 投稿提交收口到通用机制：写入 business（biz_type=contribute），
-        // 由注册表（model=article、publish=1）与表单定义驱动；管理员在工作台审核通过后
-        // 按快照落 article 并直接上架。原有的栏目授权、敏感词、标题长度等投稿语义在提交前已校验。
+ // 投稿提交收口到通用机制：写入 business（biz_type=contribute），
+ // 由注册表（model=article、publish=1）与表单定义驱动；管理员在工作台审核通过后
+ // 按快照落 article 并直接上架。原有的栏目授权、敏感词、标题长度等投稿语义在提交前已校验。
         $forms = new FormService();
         $result = $forms->submit('contribute', [
             'title'       => $title,
@@ -811,14 +811,14 @@ if (!$this->isPostableCategory($catModel, $categoryId)) {
 return '';
     }
 
-    /**
-     * 非文章模型投稿：按目标模型字段校验并写入业务记录
-     *
-     * 写入 business（biz_type=contribute、model=目标模型）；后台业务工作台审核通过后
-     * 由 BusinessAudit 按记录上的模型落库，与「像后台一样添加该模型内容」等价。
-     *
-     * @return string 错误信息；空串表示成功
-     */
+ /**
+ * 非文章模型投稿：按目标模型字段校验并写入业务记录
+ *
+ * 写入 business（biz_type=contribute、model=目标模型）；后台业务工作台审核通过后
+ * 由 BusinessAudit 按记录上的模型落库，与「像后台一样添加该模型内容」等价。
+ *
+ * @return string 错误信息；空串表示成功
+ */
     private function validateAndStoreModel($member, $categoryId, $model) {
         if (Captcha::isEnabled('contribution')) {
             $captchaInput = input('captcha', '', 'post');
@@ -831,7 +831,7 @@ return '';
         if (empty($fields)) {
             return '该模型暂无可供会员填写的字段';
         }
-        // 复选框提交为数组，先把 $_POST 归一化，再交给统一校验；category_id 属于业务上下文，不参与字段校验
+ // 复选框提交为数组，先把 $_POST 归一化，再交给统一校验；category_id 属于业务上下文，不参与字段校验
         $input = $_POST;
         unset($input['category_id']);
         foreach ($fields as $f) {
@@ -888,7 +888,7 @@ return '';
         $title = mb_substr($title, 0, 255);
 
         $payload = FormService::buildPayload($fields, $data);
-        // 栏目作为业务上下文同时写入快照：审核落库时据此写入 category_id，列表也据此显示栏目名
+ // 栏目作为业务上下文同时写入快照：审核落库时据此写入 category_id，列表也据此显示栏目名
         $payload[] = ['name' => 'category_id', 'label' => '栏目', 'value' => (string)$categoryId];
 
         $formDef = (new FormService())->getDefinition('contribute');
@@ -912,25 +912,25 @@ try {
                 $notifier->notifyAdminNew($row);
             }
         } catch (\Throwable $e) {
-            // 通知失败不影响提交
+ // 通知失败不影响提交
         }
         return '';
     }
 
-    /**
-     * 栏目名称（按 id 查一次缓存）
-     *
-     * @param int $categoryId
-     * @return string
-     */
+ /**
+ * 栏目名称（按 id 查一次缓存）
+ *
+ * @param int $categoryId
+ * @return string
+ */
     private function categoryName($categoryId) {
         $map = $this->categoryNameMap();
         return isset($map[(int)$categoryId]) ? $map[(int)$categoryId] : '';
     }
 
-    /**
-     * Validate and update existing contribution
-     */
+ /**
+ * Validate and update existing contribution
+ */
     private function validateAndUpdate($article, $member, $memberModel, $catModel) {
         $categoryId = (int)input('category_id', 0, 'post');
         $title = trim(strip_tags(strip_template_tags(input('title', '', 'post'))));
@@ -939,7 +939,7 @@ try {
         $keywords = trim(strip_tags(strip_template_tags(input('keywords', '', 'post'))));
         $source = trim(strip_tags(strip_template_tags(input('source', '', 'post'))));
 
-        // 内容安全：敏感词过滤（投稿人 + 标题 + 描述 + 关键词 + 来源 + 正文）
+ // 内容安全：敏感词过滤（投稿人 + 标题 + 描述 + 关键词 + 来源 + 正文）
         $filterUser = ['id' => $member['id'], 'name' => $member['display_name'] ?: $member['username']];
         $title       = filter_sensitive_words($title,       'contribution', $filterUser);
         $description = filter_sensitive_words($description, 'contribution', $filterUser);
@@ -972,7 +972,7 @@ $allowedIds = $memberModel->getCategories($member['id']);
             $description = truncate($content, 200);
         }
 
-        // If article was already published (status=1), reset to pending after edit
+ // If article was already published (status=1), reset to pending after edit
         $newStatus = ($article['status'] == 1) ? 0 : $article['status'];
 
         $articleModel = $this->model('Article');
@@ -990,9 +990,9 @@ $allowedIds = $memberModel->getCategories($member['id']);
         return '';
     }
 
-    /**
-     * 从业务快照取出投稿字段（撤回后编辑回显用）
-     */
+ /**
+ * 从业务快照取出投稿字段（撤回后编辑回显用）
+ */
     private function payloadValues($row) {
         $values = [
             'title'       => '',
@@ -1012,11 +1012,11 @@ $allowedIds = $memberModel->getCategories($member['id']);
     }
 
 /**
-     * 业务快照 → name => value 映射（不做字段过滤，供按模型回填表单）
-     *
-     * @param array $row 业务记录
-     * @return array
-     */
+ * 业务快照 → name => value 映射（不做字段过滤，供按模型回填表单）
+ *
+ * @param array $row 业务记录
+ * @return array
+ */
     private function payloadMap($row) {
         $out = [];
         foreach (\model\BusinessModel::decodePayload(isset($row['payload']) ? (string)$row['payload'] : '') as $it) {
@@ -1028,11 +1028,11 @@ $allowedIds = $memberModel->getCategories($member['id']);
         return $out;
     }
 
-    /**
-     * 非文章模型的重提校验：按记录上的目标模型字段校验并回写快照
-     *
-     * @return string 错误信息；空串表示成功
-     */
+ /**
+ * 非文章模型的重提校验：按记录上的目标模型字段校验并回写快照
+ *
+ * @return string 错误信息；空串表示成功
+ */
     private function validateAndResubmitModel($row, $member, $bizModel, $model, $categoryId) {
         if ($categoryId > 0 && !$this->isPostableCategory($this->model('Category'), $categoryId)) {
             return '该栏目当前不允许会员投稿';
@@ -1094,9 +1094,9 @@ $filterUser  = ['id' => $member['id'], 'name' => $member['display_name'] ?: $mem
         return empty($res['ok']) ? '重新提交失败，请稍后再试' : '';
     }
 
-    /**
-     * 校验并重新提交撤回的投稿：回写快照 + 标题，状态回到「待处理」
-     */
+ /**
+ * 校验并重新提交撤回的投稿：回写快照 + 标题，状态回到「待处理」
+ */
     private function validateAndResubmit($row, $member, $memberModel, $bizModel) {
         $categoryId = (int)input('category_id', 0, 'post');
         $title = trim(strip_tags(strip_template_tags(input('title', '', 'post'))));
@@ -1105,7 +1105,7 @@ $filterUser  = ['id' => $member['id'], 'name' => $member['display_name'] ?: $mem
         $keywords = trim(strip_tags(strip_template_tags(input('keywords', '', 'post'))));
         $source = trim(strip_tags(strip_template_tags(input('source', '', 'post'))));
 
-        // 内容安全：敏感词过滤（与新建投稿同口径）
+ // 内容安全：敏感词过滤（与新建投稿同口径）
         $filterUser = ['id' => $member['id'], 'name' => $member['display_name'] ?: $member['username']];
         $title       = filter_sensitive_words($title,       'contribution', $filterUser);
         $description = filter_sensitive_words($description, 'contribution', $filterUser);
@@ -1138,7 +1138,7 @@ $allowedIds = $memberModel->getCategories($member['id']);
             $description = truncate($content, 200);
         }
 
-        // 快照结构与新建投稿一致（与表单定义同构）
+ // 快照结构与新建投稿一致（与表单定义同构）
         $forms   = new FormService();
         $fields  = $forms->fieldsFor('contribute');
         $payload = FormService::buildPayload($fields, [
@@ -1157,13 +1157,13 @@ $allowedIds = $memberModel->getCategories($member['id']);
         return '';
     }
 
-    /**
-     * Render category <select> options, filtered by allowed IDs
-     */
+ /**
+ * Render category <select> options, filtered by allowed IDs
+ */
     private function renderCategoryOptions($tree, $allowedIds, $selectedId = 0) {
-        // v1.13.0：与后台「栏目管理」同款树形结构 —— 顶级 📁、子级缩进 + └─ 引导线；
-        // 不可投稿的父栏目作为 disabled 骨架行补出，保证层级完整、能看出子栏目挂在哪。
-        // 层级符号由 Helper/Category.php 统一生成，后台/前台一处改动全局一致。
+ // 与后台「栏目管理」同款树形结构 —— 顶级 📁、子级缩进 + └─ 引导线；
+ // 不可投稿的父栏目作为 disabled 骨架行补出，保证层级完整、能看出子栏目挂在哪。
+ // 层级符号由 Helper/Category.php 统一生成，后台/前台一处改动全局一致。
         $html = '';
         $emitted = [];
         foreach ($tree as $cat) {
@@ -1179,7 +1179,7 @@ $allowedIds = $memberModel->getCategories($member['id']);
             $name = $parts ? (string)array_pop($parts) : (string)$cat['name'];
             $parents = $parts; // 剩余即父链
 
-            // 补出尚未输出的父级骨架（不可选，仅用于显示层级）
+ // 补出尚未输出的父级骨架（不可选，仅用于显示层级）
             foreach ($parents as $i => $parentName) {
                 $key = implode(' / ', array_slice($parents, 0, $i + 1));
                 if (isset($emitted[$key])) {
@@ -1188,7 +1188,7 @@ $allowedIds = $memberModel->getCategories($member['id']);
                 $emitted[$key] = true;
                 $html .= '<option value="" disabled>' . e(category_tree_prefix($i) . $parentName) . '</option>';
             }
-            // 真实可投稿项的路径也登记，避免随后被当作骨架重复输出
+ // 真实可投稿项的路径也登记，避免随后被当作骨架重复输出
             $emitted[$path] = true;
             $label = category_tree_prefix(count($parents)) . $name;
             $sel = ($id === $selectedId) ? ' selected' : '';
@@ -1200,14 +1200,14 @@ $allowedIds = $memberModel->getCategories($member['id']);
     }
 
 /**
-     * 投稿可选栏目树：栏目「允许会员投稿」开启，且所属模型「允许前台投稿」开启
-     *
-     * @param mixed $catModel 栏目模型
-     * @return array 按层级平铺、含 level / level_prefix
-     */
+ * 投稿可选栏目树：栏目「允许会员投稿」开启，且所属模型「允许前台投稿」开启
+ *
+ * @param mixed $catModel 栏目模型
+ * @return array 按层级平铺、含 level / level_prefix
+ */
     private function postableCategoryTree($catModel) {
-        // 可见栏目决定可选范围（与原口径一致），全量树只用于回溯父栏目名拼路径，
-        // 这样父栏目本身不可投稿（如入口型栏目）时仍能显示「父栏目 / 子栏目」。
+ // 可见栏目决定可选范围（与原口径一致），全量树只用于回溯父栏目名拼路径，
+ // 这样父栏目本身不可投稿（如入口型栏目）时仍能显示「父栏目 / 子栏目」。
         $visible = $catModel->getTree();
         $all = $catModel->getTree(0, 0, false);
         $byId = [];
@@ -1225,14 +1225,14 @@ $allowedIds = $memberModel->getCategories($member['id']);
         return $out;
     }
 
-    /**
-     * 拼栏目完整路径（父 / 子 …），用于前台投稿下拉的可读标签
-     *
-     * @param int   $id        栏目 ID
-     * @param array $byId      全量栏目 [id => 行]，需含 parent_id / name
-     * @param int   $maxDepth  防环上限
-     * @return string
-     */
+ /**
+ * 拼栏目完整路径（父 / 子 …），用于前台投稿下拉的可读标签
+ *
+ * @param int $id 栏目 ID
+ * @param array $byId 全量栏目 [id => 行]，需含 parent_id / name
+ * @param int $maxDepth 防环上限
+ * @return string
+ */
     private function categoryPath($id, array $byId, $maxDepth = 20) {
         $parts = [];
         $guard = 0;
@@ -1243,17 +1243,17 @@ $allowedIds = $memberModel->getCategories($member['id']);
         return $parts ? implode(' / ', $parts) : '';
     }
 
-    /**
-     * 栏目行是否可投稿（栏目开关 + 模型开关）
-     *
-     * @param array $cat 栏目行
-     * @return bool
-     */
+ /**
+ * 栏目行是否可投稿（栏目开关 + 模型开关）
+ *
+ * @param array $cat 栏目行
+ * @return bool
+ */
     private function categoryPostable($cat) {
         if (!is_array($cat)) {
             return false;
         }
-        // v1.14.0：频道型只聚合子栏目，不可作为直接可投稿栏目
+ // 频道型只聚合子栏目，不可作为直接可投稿栏目
         if (!category_accepts_content($cat)) {
             return false;
         }
@@ -1264,12 +1264,12 @@ $allowedIds = $memberModel->getCategories($member['id']);
         return $this->modelAllowsMemberPost($model);
     }
 
-    /**
-     * 模型是否允许前台投稿（异常时按 article 默认口径兜底）
-     *
-     * @param string $model
-     * @return bool
-     */
+ /**
+ * 模型是否允许前台投稿（异常时按 article 默认口径兜底）
+ *
+ * @param string $model
+ * @return bool
+ */
     private function modelAllowsMemberPost($model) {
         try {
             return \qbcms\Core\ModelRegistry::instance()->allowsMemberPost((string)$model);
@@ -1278,13 +1278,13 @@ $allowedIds = $memberModel->getCategories($member['id']);
         }
     }
 
-    /**
-     * 指定栏目是否可投稿（提交/编辑/重提的服务端兜底校验）
-     *
-     * @param mixed $catModel
-     * @param int   $categoryId
-     * @return bool
-     */
+ /**
+ * 指定栏目是否可投稿（提交/编辑/重提的服务端兜底校验）
+ *
+ * @param mixed $catModel
+ * @param int $categoryId
+ * @return bool
+ */
     private function isPostableCategory($catModel, $categoryId) {
         $categoryId = (int)$categoryId;
         if ($categoryId <= 0) {
@@ -1297,13 +1297,13 @@ $allowedIds = $memberModel->getCategories($member['id']);
         return $this->categoryPostable($row);
     }
 
-    /**
-     * 栏目对应的内容模型（不存在时返回空串）
-     *
-     * @param mixed $catModel
-     * @param int   $categoryId
-     * @return string
-     */
+ /**
+ * 栏目对应的内容模型（不存在时返回空串）
+ *
+ * @param mixed $catModel
+ * @param int $categoryId
+ * @return string
+ */
     private function categoryModelName($catModel, $categoryId) {
         $categoryId = (int)$categoryId;
         if ($categoryId <= 0) {
@@ -1317,15 +1317,15 @@ $allowedIds = $memberModel->getCategories($member['id']);
         return $model !== '' ? $model : 'article';
     }
 
-    /**
-     * 会员投稿可填写的模型字段（按模型定义生成 FormService 口径的字段清单）
-     *
-     * 排除系统托管列（状态/点击/时间/归属/置顶推荐等）与图片附件类字段：
-     * 会员端只做结构化文本填写，图片与附件由管理员在审核后补充。
-     *
-     * @param string $model
-     * @return array [{name,label,type,required,options,placeholder}]
-     */
+ /**
+ * 会员投稿可填写的模型字段（按模型定义生成 FormService 口径的字段清单）
+ *
+ * 排除系统托管列（状态/点击/时间/归属/置顶推荐等）与图片附件类字段：
+ * 会员端只做结构化文本填写，图片与附件由管理员在审核后补充。
+ *
+ * @param string $model
+ * @return array [{name,label,type,required,options,placeholder}]
+ */
     private function modelPostFields($model) {
         $skipNames = [
             'id', 'category_id', 'topic_id', 'member_id', 'member_only', 'member_roles', 'status',
@@ -1344,7 +1344,7 @@ $allowedIds = $memberModel->getCategories($member['id']);
             $name = (string)$name;
             $type = isset($def['type']) ? (string)$def['type'] : 'text';
             $type = ($type === 'int' || $type === 'bigint' || $type === 'decimal' || $type === 'float') ? 'number' : $type;
-            // url 记入「单行文本」：FormService 无 url 类型，会员端按文本填写即可（后台仍按 url 列校验长度）
+ // url 记入「单行文本」：FormService 无 url 类型，会员端按文本填写即可（后台仍按 url 列校验长度）
             if ($type === 'url') {
                 $type = 'text';
             }
@@ -1370,14 +1370,14 @@ $allowedIds = $memberModel->getCategories($member['id']);
         return $fields;
     }
 
-    /**
-     * 渲染模型投稿表单（会员端）
-     *
-     * @param string $model  模型标识
-     * @param array  $values 回填值（name => value）
-     * @param int    $categoryId 已选栏目
-     * @return string
-     */
+ /**
+ * 渲染模型投稿表单（会员端）
+ *
+ * @param string $model 模型标识
+ * @param array $values 回填值（name => value）
+ * @param int $categoryId 已选栏目
+ * @return string
+ */
     private function renderModelForm($model, array $values = [], $categoryId = 0, $action = '') {
         $fields = $this->modelPostFields($model);
         $h = function ($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); };
@@ -1387,7 +1387,7 @@ $html = '<form action="' . $h($action) . '" method="post" class="contribution-fo
         if (function_exists('csrf_field')) {
             $html .= csrf_field();
         }
-        // 蜜罐：正常用户不可见、不会填写；服务端 validate() 命中即拒绝
+ // 蜜罐：正常用户不可见、不会填写；服务端 validate 命中即拒绝
         $html .= '<div style="position:absolute;left:-9999px;top:-9999px;height:0;overflow:hidden;" aria-hidden="true">'
                . '<input type="text" name="_form_hp" value="" tabindex="-1" autocomplete="off"></div>';
         foreach ($fields as $f) {
@@ -1483,9 +1483,9 @@ case 'email':
         return $html;
     }
 
-    /**
-     * Render captcha row HTML
-     */
+ /**
+ * Render captcha row HTML
+ */
     private function renderCaptchaRow($name) {
         $html = '<div class="captcha-row">';
         $html .= '<input type="text" name="captcha" class="captcha-input" placeholder="验证码" required>';
@@ -1494,13 +1494,13 @@ case 'email':
         return $html;
     }
 
-    /**
-     * 汇总会员的「投稿」条目：在办业务记录（business:contribute）+ 已落库文章（articles）
-     *
-     * 已由业务记录上架的文章（business.target_id == article.id）不再重复展示，
-     * 避免同一条投稿在「业务已完成」与「已发布文章」两处出现两份。
-     * 返回按时间倒序的归一化条目数组：{kind,id,title,category,status,status_text,time,target_id,note}
-     */
+ /**
+ * 汇总会员的「投稿」条目：在办业务记录（business:contribute）+ 已落库文章（articles）
+ *
+ * 已由业务记录上架的文章（business.target_id == article.id）不重复展示，
+ * 避免同一条投稿在「业务已完成」与「已发布文章」两处出现两份。
+ * 返回按时间倒序的归一化条目数组：{kind,id,title,category,status,status_text,time,target_id,note}
+ */
     private function collectContributionItems($memberId, $memberModel) {
         $items = [];
 
@@ -1556,10 +1556,10 @@ case 'email':
     }
 
 /**
-     * 会员投稿表单的上传脚本：图片/图集/附件上传到 /business/upload，成功回填隐藏域
-     *
-     * @return string
-     */
+ * 会员投稿表单的上传脚本：图片/图集/附件上传到 /business/upload，成功回填隐藏域
+ *
+ * @return string
+ */
     private function modelFormUploadJs() {
         return <<<'HTML'
 <script>
@@ -1646,13 +1646,13 @@ case 'email':
 HTML;
     }
 
-    /**
-     * 上传字段值清洗：只接受本站 uploads 路径，图集最多 3 个，其余丢弃
-     *
-     * @param array $fields 字段清单
-     * @param array $data   已校验的数据
-     * @return array
-     */
+ /**
+ * 上传字段值清洗：只接受本站 uploads 路径，图集最多 3 个，其余丢弃
+ *
+ * @param array $fields 字段清单
+ * @param array $data 已校验的数据
+ * @return array
+ */
     private function sanitizeUploadValues(array $fields, array $data) {
         foreach ($fields as $f) {
             $name = $f['name'];
@@ -1678,9 +1678,9 @@ HTML;
         return $data;
     }
 
-    /**
-     * 栏目 id => 名称（一次查询，供列表展示栏目名）
-     */
+ /**
+ * 栏目 id => 名称（一次查询，供列表展示栏目名）
+ */
     private function categoryNameMap() {
         $map = [];
         try {
@@ -1695,9 +1695,9 @@ HTML;
         return $map;
     }
 
-    /**
-     * 从业务快照中取 category_id 对应的栏目名
-     */
+ /**
+ * 从业务快照中取 category_id 对应的栏目名
+ */
     private function payloadCategoryName($bizRow, $catNames) {
         foreach (\model\BusinessModel::decodePayload(isset($bizRow['payload']) ? $bizRow['payload'] : '') as $it) {
             if (isset($it['name']) && $it['name'] === 'category_id') {
@@ -1708,9 +1708,9 @@ HTML;
         return '';
     }
 
-    /**
-     * 状态徽标（业务记录用统一状态机文案；文章用发布/待审）
-     */
+ /**
+ * 状态徽标（业务记录用统一状态机文案；文章用发布/待审）
+ */
     private function statusBadge($kind, $status) {
         $status = (int)$status;
         if ($kind === 'article') {
@@ -1723,9 +1723,9 @@ HTML;
         return '<span class="' . $cls . '">' . e($text) . '</span>';
     }
 
-    /**
-     * Render contribution list HTML with edit/delete links
-     */
+ /**
+ * Render contribution list HTML with edit/delete links
+ */
     private function renderList($list) {
         if (empty($list)) {
             return '<p class="no-data">暂无投稿，点击上方"我要投稿"发布你的第一篇文章。</p>';
@@ -1779,9 +1779,9 @@ HTML;
         return $html;
     }
 
-    /**
-     * Render pagination HTML
-     */
+ /**
+ * Render pagination HTML
+ */
     private function renderPagination($page, $totalPages) {
         if ($totalPages <= 1) {
             return '';
@@ -1797,9 +1797,9 @@ HTML;
         return $html;
     }
 
-    /**
-     * Generate contribution URL
-     */
+ /**
+ * Generate contribution URL
+ */
     private function url($action, $params = []) {
         $base = SITE_URL ?: '';
         $url = $base . '/contribution/' . $action;
@@ -1809,21 +1809,21 @@ HTML;
         return $url;
     }
 
-    /**
-     * Get current URL
-     */
+ /**
+ * Get current URL
+ */
     private function currentUrl() {
         $uri = $_SERVER['REQUEST_URI'] ?? '';
         return $uri;
     }
 
-    /**
-     * KindEditor 静态资源基础路径
-     *
-     * 后台目录名可能被改名（config.php 中的 ADMIN_DIR，如 qb / rdgl），
-     * 前台页面引用后台静态资源必须用 ADMIN_DIR 动态拼装：
-     * 硬编码 /admin/ 会在后台改名后 404，导致前台富文本编辑器脚本无法加载。
-     */
+ /**
+ * KindEditor 静态资源基础路径
+ *
+ * 后台目录名可能被改名（config.php 中的 ADMIN_DIR，如 qb / rdgl），
+ * 前台页面引用后台静态资源必须用 ADMIN_DIR 动态拼装：
+ * 硬编码 /admin/ 会在后台改名后 404，导致前台富文本编辑器脚本无法加载。
+ */
     private function keBasePath() {
         $adminDir = (defined('ADMIN_DIR') && ADMIN_DIR !== '') ? ADMIN_DIR : 'admin';
         return '/' . $adminDir . '/assets/kindeditor/';

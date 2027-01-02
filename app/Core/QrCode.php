@@ -4,9 +4,9 @@
  *
  * 用途：微信 Native 与支付宝当面付都只返回一串支付链接，PC 站必须自己把链接画成二维码。
  * 本站不依赖第三方 SDK / 外部图片服务，因此内置一个够用的编码器：
- *   - 只实现 Byte 模式与纠错等级 M（支付链接多为 100~250 字节，v1-v10 足够）；
- *   - 输出 SVG（矢量、体积小、可直接内嵌），不依赖 GD；
- *   - 容量不足时返回空串，由调用方降级为「复制链接」。
+ * - 只实现 Byte 模式与纠错等级 M（支付链接多为 100~250 字节，v1-v10 足够）；
+ * - 输出 SVG（矢量、体积小、可直接内嵌），不依赖 GD；
+ * - 容量不足时返回空串，由调用方降级为「复制链接」。
  *
  * 参考：ISO/IEC 18004 与 Nayuki QR Code generator 的算法结构。
  *
@@ -17,43 +17,43 @@ namespace qbcms\Core;
 
 class QrCode
 {
-    /** 各版本（纠错 M）数据码字数 */
+ /** 各版本（纠错 M）数据码字数 */
     private static $capacity = [
         1 => 16, 2 => 28, 3 => 44, 4 => 64, 5 => 86,
         6 => 108, 7 => 124, 8 => 154, 9 => 182, 10 => 216,
     ];
 
-    /** 各版本每块纠错码字数（M） */
+ /** 各版本每块纠错码字数（M） */
     private static $ecPerBlock = [
         1 => 10, 2 => 16, 3 => 26, 4 => 18, 5 => 24,
         6 => 16, 7 => 18, 8 => 22, 9 => 22, 10 => 26,
     ];
 
-    /** 各版本分块数（M） */
+ /** 各版本分块数（M） */
     private static $blocks = [
         1 => 1, 2 => 1, 3 => 1, 4 => 2, 5 => 2,
         6 => 4, 7 => 4, 8 => 4, 9 => 5, 10 => 5,
     ];
 
-    /** 各版本对齐图形中心坐标 */
+ /** 各版本对齐图形中心坐标 */
     private static $align = [
         1 => [], 2 => [6, 18], 3 => [6, 22], 4 => [6, 26], 5 => [6, 30],
         6 => [6, 34], 7 => [6, 22, 38], 8 => [6, 24, 42], 9 => [6, 26, 46], 10 => [6, 28, 50],
     ];
 
-    /** GF(256) 指数/对数表 */
+ /** GF(256) 指数/对数表 */
     private static $gfExp = [];
     private static $gfLog = [];
     private static $gfReady = false;
 
-    /**
-     * 生成 SVG 二维码
-     *
-     * @param string $text       内容（UTF-8）
-     * @param int    $moduleSize 单个模块像素
-     * @param int    $margin     静区模块数（标准 4）
-     * @return string SVG；内容过长或为空时返回空串
-     */
+ /**
+ * 生成 SVG 二维码
+ *
+ * @param string $text 内容（UTF-8）
+ * @param int $moduleSize 单个模块像素
+ * @param int $margin 静区模块数（标准 4）
+ * @return string SVG；内容过长或为空时返回空串
+ */
     public static function svg($text, $moduleSize = 6, $margin = 4)
     {
         $matrix = self::matrix($text);
@@ -79,11 +79,11 @@ class QrCode
             . '<path d="' . implode('', $path) . '" fill="#000000"/></svg>';
     }
 
-    /**
-     * 生成模块矩阵（true = 深色）
-     *
-     * @return array|null 二维数组；不支持的内容返回 null
-     */
+ /**
+ * 生成模块矩阵（true = 深色）
+ *
+ * @return array|null 二维数组；不支持的内容返回 null
+ */
     public static function matrix($text)
     {
         $text = (string)$text;
@@ -132,7 +132,7 @@ class QrCode
             $k++;
         }
 
-        // 分块 + 纠错 + 交错
+ // 分块 + 纠错 + 交错
         $blockCount = self::$blocks[$version];
         $ecLen = self::$ecPerBlock[$version];
         $totalData = count($data);
@@ -164,7 +164,7 @@ class QrCode
             }
         }
 
-        // 试 8 种掩码，取罚分最低
+ // 试 8 种掩码，取罚分最低
         $best = null;
         $bestPenalty = PHP_INT_MAX;
         for ($mask = 0; $mask < 8; $mask++) {
@@ -178,13 +178,13 @@ class QrCode
         return $best;
     }
 
-    // ================================================================
-    // 矩阵渲染
-    // ================================================================
+ // ================================================================
+ // 矩阵渲染
+ // ================================================================
 
-    /**
-     * 按指定版本与掩码渲染矩阵
-     */
+ /**
+ * 按指定版本与掩码渲染矩阵
+ */
     private static function renderMatrix($version, array $codewords, $mask)
     {
         $size = 17 + 4 * $version;
@@ -199,7 +199,7 @@ class QrCode
             $fn[$y][$x] = true;
         };
 
-        // 定位图形 + 分隔符
+ // 定位图形 + 分隔符
         foreach ([[0, 0], [$size - 7, 0], [0, $size - 7]] as $p) {
             for ($dy = -1; $dy <= 7; $dy++) {
                 for ($dx = -1; $dx <= 7; $dx++) {
@@ -209,7 +209,7 @@ class QrCode
             }
         }
 
-        // 对齐图形（排除与定位图形重叠的三个角）
+ // 对齐图形（排除与定位图形重叠的三个角）
         $align = self::$align[$version];
         $last = count($align) - 1;
         for ($i = 0; $i <= $last; $i++) {
@@ -227,13 +227,13 @@ class QrCode
             }
         }
 
-        // 定时图形
+ // 定时图形
         for ($i = 8; $i < $size - 8; $i++) {
             $set($i, 6, $i % 2 === 0);
             $set(6, $i, $i % 2 === 0);
         }
 
-        // 预留格式信息区（x=8 / y=8 两条，跳过 (8,6)/(6,8)：这两个模块属于定时图形）
+ // 预留格式信息区（x=8 / y=8 两条，跳过 (8,6)/(6,8)：这两个模块属于定时图形）
         for ($i = 0; $i <= 8; $i++) {
             if ($i === 6) {
                 continue;
@@ -248,7 +248,7 @@ class QrCode
             $set(8, $size - 7 + $i, false);
         }
 
-        // 预留版本信息区（v7+）
+ // 预留版本信息区（v7+）
         if ($version >= 7) {
             for ($i = 0; $i < 18; $i++) {
                 $a = $size - 11 + $i % 3;
@@ -258,7 +258,7 @@ class QrCode
             }
         }
 
-        // 数据放置：右下角起，两列一组之字形向上/向下
+ // 数据放置：右下角起，两列一组之字形向上/向下
         $i = 0;
         $total = count($codewords) * 8;
         for ($right = $size - 1; $right >= 1; $right -= 2) {
@@ -278,7 +278,7 @@ class QrCode
             }
         }
 
-        // 应用掩码（仅数据区）
+ // 应用掩码（仅数据区）
         for ($y = 0; $y < $size; $y++) {
             for ($x = 0; $x < $size; $x++) {
                 if ($fn[$y][$x]) {
@@ -290,7 +290,7 @@ class QrCode
             }
         }
 
-        // 格式信息（纠错 M = 00）
+ // 格式信息（纠错 M = 00）
         $data = (0 << 3) | $mask;
         $rem = $data;
         for ($k = 0; $k < 10; $k++) {
@@ -314,7 +314,7 @@ class QrCode
         }
         $m[$size - 8][8] = 1; // 固定深色模块
 
-        // 版本信息（v7+）
+ // 版本信息（v7+）
         if ($version >= 7) {
             $rem = $version;
             for ($k = 0; $k < 12; $k++) {
@@ -333,9 +333,9 @@ class QrCode
         return $m;
     }
 
-    /**
-     * 掩码条件
-     */
+ /**
+ * 掩码条件
+ */
     private static function maskBit($mask, $x, $y)
     {
         switch ($mask) {
@@ -351,15 +351,15 @@ class QrCode
         return false;
     }
 
-    /**
-     * 罚分（标准四条规则的近似实现，仅用于挑掩码）
-     */
+ /**
+ * 罚分（标准四条规则的近似实现，仅用于挑掩码）
+ */
     private static function penalty(array $m)
     {
         $size = count($m);
         $p = 0;
 
-        // 规则 1：连续同色 ≥5
+ // 规则 1：连续同色 ≥5
         for ($y = 0; $y < $size; $y++) {
             $run = 1;
             for ($x = 1; $x < $size; $x++) {
@@ -393,7 +393,7 @@ class QrCode
             }
         }
 
-        // 规则 2：2×2 同色块
+ // 规则 2：2×2 同色块
         for ($y = 0; $y < $size - 1; $y++) {
             for ($x = 0; $x < $size - 1; $x++) {
                 $v = $m[$y][$x];
@@ -403,7 +403,7 @@ class QrCode
             }
         }
 
-        // 规则 3：1:1:3:1:1 且一侧有 4 个白模块
+ // 规则 3：1:1:3:1:1 且一侧有 4 个白模块
         $patternA = [1, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0];
         $patternB = [0, 0, 0, 0, 1, 0, 1, 1, 1, 0, 1];
         for ($y = 0; $y < $size; $y++) {
@@ -447,7 +447,7 @@ class QrCode
             }
         }
 
-        // 规则 4：深色比例偏离 50%
+ // 规则 4：深色比例偏离 50%
         $dark = 0;
         for ($y = 0; $y < $size; $y++) {
             for ($x = 0; $x < $size; $x++) {
@@ -463,13 +463,13 @@ class QrCode
         return $p;
     }
 
-    // ================================================================
-    // Reed-Solomon
-    // ================================================================
+ // ================================================================
+ // Reed-Solomon
+ // ================================================================
 
-    /**
-     * 计算纠错码字
-     */
+ /**
+ * 计算纠错码字
+ */
     private static function rsEncode(array $data, $ecLen)
     {
         self::initGf();
@@ -525,9 +525,9 @@ class QrCode
         }
     }
 
-    /**
-     * 追加定长比特
-     */
+ /**
+ * 追加定长比特
+ */
     private static function appendBits(array &$bits, $value, $len)
     {
         for ($i = $len - 1; $i >= 0; $i--) {

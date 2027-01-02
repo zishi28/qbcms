@@ -8,14 +8,14 @@ use qbcms\Core\Log;
  * 日志管理控制器
  *
  * 功能：
- * - index:      日志列表（支持按模块/操作/管理员/关键词/时间范围筛选 + 分页）  [log_view]
- * - detail:     日志详情                                                         [log_view]
- * - config:     日志配置规则（查看 + 保存各模块开关、是否记录详细数据）           [log_config]
- * - delete:     标记删除单条日志（等保合规：软删除，非物理删除）                     [log_delete]
- * - clear:      标记清空全部日志（等保合规：软删除，非物理删除）                     [log_clear]
- * - batchDelete: 按条件批量标记删除日志（等保合规：软删除）                         [log_delete]
- * - audit:      等保审计：查看已标记删除的日志列表（超级管理员专属）
- * - restore:    等保审计：恢复已标记删除的单条日志（超级管理员专属）
+ * - index: 日志列表（支持按模块/操作/管理员/关键词/时间范围筛选 + 分页） [log_view]
+ * - detail: 日志详情 [log_view]
+ * - config: 日志配置规则（查看 + 保存各模块开关、是否记录详细数据） [log_config]
+ * - delete: 标记删除单条日志（等保合规：软删除，非物理删除） [log_delete]
+ * - clear: 标记清空全部日志（等保合规：软删除，非物理删除） [log_clear]
+ * - batchDelete: 按条件批量标记删除日志（等保合规：软删除） [log_delete]
+ * - audit: 等保审计：查看已标记删除的日志列表（超级管理员专属）
+ * - restore: 等保审计：恢复已标记删除的单条日志（超级管理员专属）
  *
  * 等保 2.0 合规说明：
  * - 审计记录不可物理删除，仅做 is_deleted=1 标记
@@ -25,7 +25,7 @@ use qbcms\Core\Log;
  */
 class LogController extends Controller
 {
-    /** 模块中文名映射 */
+ /** 模块中文名映射 */
     private static $moduleLabels = [
         'category'  => '栏目',
         'article'   => '文章',
@@ -43,7 +43,7 @@ class LogController extends Controller
         'log'       => '日志',
     ];
 
-    /** 操作类型中文名映射 */
+ /** 操作类型中文名映射 */
     private static $actionLabels = [
         'add'     => '新增',
         'edit'    => '编辑',
@@ -61,9 +61,9 @@ class LogController extends Controller
         $this->checkAdminLogin();
     }
 
-    /**
-     * 日志列表（筛选 + 分页）
-     */
+ /**
+ * 日志列表（筛选 + 分页）
+ */
     public function index() {
         if (!$this->hasPermission('log_view')) {
             $this->adminDisplay('no_permission', ['admin' => $this->getAdmin()]);
@@ -77,7 +77,7 @@ class LogController extends Controller
             $pageSize = get_admin_pagesize('log');
         }
 
-        // 筛选参数
+ // 筛选参数
         $filters = [
             'module'     => input('module', '', 'get'),
             'action'     => input('action', '', 'get'),
@@ -87,7 +87,7 @@ class LogController extends Controller
             'end_time'   => 0,
         ];
 
-        // 日期范围 → 时间戳
+ // 日期范围 → 时间戳
         $startDate = input('start_date', '', 'get');
         $endDate   = input('end_date', '', 'get');
         if ($startDate) {
@@ -99,7 +99,7 @@ class LogController extends Controller
             if ($ts) $filters['end_time'] = $ts;
         }
 
-        // 模块白名单校验
+ // 模块白名单校验
         if (!isset(self::$moduleLabels[$filters['module']])) {
             $filters['module'] = '';
         }
@@ -111,7 +111,7 @@ class LogController extends Controller
 
         $adminDisplayMap = $this->adminDisplayMap();
 
-        // 为每条记录附加中文名
+ // 为每条记录附加中文名
         foreach ($result['list'] as &$row) {
             $row['module_label'] = self::$moduleLabels[$row['module']] ?? $row['module'];
             $row['action_label'] = self::$actionLabels[$row['action']] ?? $row['action'];
@@ -139,9 +139,9 @@ class LogController extends Controller
         ]);
     }
 
-    /**
-     * 日志详情
-     */
+ /**
+ * 日志详情
+ */
     public function detail() {
         if (!$this->hasPermission('log_view')) {
             $this->adminDisplay('no_permission', ['admin' => $this->getAdmin()]);
@@ -163,14 +163,14 @@ class LogController extends Controller
             return;
         }
 
-        // 附加中文名
+ // 附加中文名
         $log['module_label'] = self::$moduleLabels[$log['module']] ?? $log['module'];
         $log['action_label'] = self::$actionLabels[$log['action']] ?? $log['action'];
         $log['time_str'] = !empty($log['create_time'])
             ? date('Y-m-d H:i:s', $log['create_time'])
             : '-';
 
-        // 解析 object_data
+ // 解析 object_data
         $objectData = null;
         if (!empty($log['object_data'])) {
             $decoded = json_decode($log['object_data'], true);
@@ -185,9 +185,9 @@ class LogController extends Controller
         ]);
     }
 
-    /**
-     * 日志配置规则（查看 + 保存）
-     */
+ /**
+ * 日志配置规则（查看 + 保存）
+ */
     public function config() {
         if (!$this->hasPermission('log_config')) {
             $this->adminDisplay('no_permission', ['admin' => $this->getAdmin()]);
@@ -197,7 +197,7 @@ class LogController extends Controller
         $saved = false;
         $errorMsg = '';
 
-        // POST: 保存配置
+ // POST: 保存配置
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $modules = input('modules', [], 'post');
             if (!is_array($modules)) {
@@ -216,7 +216,7 @@ class LogController extends Controller
                 }
             }
 
-            // 保存保留天数设置
+ // 保存保留天数设置
             $retentionDays = (int)input('log_retention_days', 90, 'post');
             if ($retentionDays < 0) $retentionDays = 0;
             $settingsModel = $this->model('Settings');
@@ -224,11 +224,11 @@ class LogController extends Controller
 
             $saved = true;
 
-            // 记录配置操作日志
+ // 记录配置操作日志
             Log::record('setting', 'config', 0, '日志配置规则', ['modules' => count($modules), 'retention' => $retentionDays]);
         }
 
-        // GET: 获取当前配置
+ // GET: 获取当前配置
         $configs = Log::getModuleConfig();
         $configMap = [];
         foreach ($configs as $cfg) {
@@ -248,11 +248,11 @@ class LogController extends Controller
         ]);
     }
 
-    /**
-     * 标记删除单条日志（等保合规：软删除，非物理删除）
-     */
+ /**
+ * 标记删除单条日志（等保合规：软删除，非物理删除）
+ */
     public function delete() {
-        // M1 修复：删除操作强制 POST，防止 CSRF 诱导
+ // 删除操作强制 POST，防止 CSRF 诱导
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(admin_url('Log'));
         }
@@ -269,18 +269,18 @@ class LogController extends Controller
         $log = Log::getById($id);
         if ($log) {
             Log::delete($id);
-            // 等保合规：删除行为本身也必须被审计记录
+ // 等保合规：删除行为本身也必须被审计记录
             Log::record('log', 'delete', $id, $log['object_name'] ?: '日志#' . $id);
         }
         redirect(admin_url('Log') . '&deleted=1');
     }
 
-    /**
-     * 标记清空全部日志（等保合规：软删除，非物理删除）
-     */
+ /**
+ * 标记清空全部日志（等保合规：软删除，非物理删除）
+ */
     public function clear() {
 
-        // M1 修复：删除操作强制 POST，防止 CSRF 诱导
+ // 删除操作强制 POST，防止 CSRF 诱导
         if (PHP_SAPI !== 'cli' && $_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(admin_url('Log'));
         }
@@ -291,14 +291,14 @@ class LogController extends Controller
         }
 
         Log::clearAll();
-        // 等保合规：清空行为本身也必须被审计记录
+ // 等保合规：清空行为本身也必须被审计记录
         Log::record('log', 'clear', 0, '清空全部操作日志');
         redirect(admin_url('Log') . '&cleared=1');
     }
 
-    /**
-     * 按条件批量标记删除日志（等保合规：软删除）
-     */
+ /**
+ * 按条件批量标记删除日志（等保合规：软删除）
+ */
     public function batchDelete() {
         if (!$this->hasPermission('log_delete')) {
             $this->adminDisplay('no_permission', ['admin' => $this->getAdmin()]);
@@ -336,17 +336,17 @@ class LogController extends Controller
         }
 
         $deleted = Log::deleteByFilter($filters);
-        // 等保合规：批量删除行为本身也必须被审计记录
+ // 等保合规：批量删除行为本身也必须被审计记录
         Log::record('log', 'delete', 0, '批量删除操作日志', ['count' => $deleted, 'filters' => $filters]);
         redirect(admin_url('Log') . '&batch_deleted=' . $deleted);
     }
 
-    /**
-     * 管理员 ID → 展示名（昵称优先，回退用户名）
-     *
-     * 日志表写入时只落 username，展示层按 admin_id 现查昵称；
-     * 账号已被删除时回退日志中记录的历史用户名，避免列表出现空白。
-     */
+ /**
+ * 管理员 ID → 展示名（昵称优先，回退用户名）
+ *
+ * 日志表写入时只落 username，展示层按 admin_id 现查昵称；
+ * 账号已被删除时回退日志中记录的历史用户名，避免列表出现空白。
+ */
     private function adminDisplayMap() {
         $map = [];
         try {
@@ -359,11 +359,11 @@ class LogController extends Controller
         return $map;
     }
 
-    /**
-     * 等保审计：查看已标记删除的日志列表（超级管理员专属）
-     */
+ /**
+ * 等保审计：查看已标记删除的日志列表（超级管理员专属）
+ */
     public function audit() {
-        // 仅超级管理员可访问等保审计记录
+ // 仅超级管理员可访问等保审计记录
         $admin = $this->getAdmin();
         $perms = $admin['permissions'] ?? [];
         if (!$this->hasPermission('log_view') || !in_array('*', $perms)) {
@@ -430,15 +430,15 @@ class LogController extends Controller
         ]);
     }
 
-    /**
-     * 等保审计：恢复已标记删除的单条日志（超级管理员专属）
-     */
+ /**
+ * 等保审计：恢复已标记删除的单条日志（超级管理员专属）
+ */
 public function restore() {
-        // M1 修复：恢复操作强制 POST，防止 CSRF 诱导
+ // 恢复操作强制 POST，防止 CSRF 诱导
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(admin_url('Log', 'audit'));
         }
-        // 仅超级管理员可恢复已删除的审计记录
+ // 仅超级管理员可恢复已删除的审计记录
         $admin = $this->getAdmin();
         $perms = $admin['permissions'] ?? [];
         if (!$this->hasPermission('log_view') || !in_array('*', $perms)) {

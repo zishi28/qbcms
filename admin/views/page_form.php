@@ -4,10 +4,10 @@
  * 集成编辑器（通过 editor.php 统一加载）
  *
  * 接收变量：
- * @var string $action    create 或 edit
- * @var array  $page      编辑时为单页数据，创建时为空数组
- * @var array  $templates 可用模板列表（含 .html 后缀的文件名）
- * @var array  $admin     管理员信息
+ * @var string $action create 或 edit
+ * @var array $page 编辑时为单页数据，创建时为空数组
+ * @var array $templates 可用模板列表（含 .html 后缀的文件名）
+ * @var array $admin 管理员信息
  */
 
 if (!function_exists('page_val')) {
@@ -186,7 +186,7 @@ $formAction = ($action === 'edit')
 .settings-form .checkbox-group label { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; cursor: pointer; }
 .settings-form .checkbox-group input[type="checkbox"] { width: 16px; height: 16px; }
 
-.form-actions { text-align: center; padding: 20px 0; }
+
 .form-actions .btn { margin: 0 6px; }
 
 /* 封面图区域样式 */
@@ -204,7 +204,7 @@ $formAction = ($action === 'edit')
     .thumb-preview { width: 100%; }
 }
 
-/* 修复 KindEditor 弹窗外边框 */
+/* 调整 KindEditor 弹窗外边框 */
 .ke-dialog-content {
     border: 1px solid var(--admin-text-muted) !important;
     border-radius: 6px;
@@ -256,7 +256,7 @@ KindEditor.ready(function(K) {
         imageSizeLimit: '<?php echo \qbcms\Core\MediaPicker::clientImageSizeLimit(); ?>',
         fileManagerJson: '<?php echo media_browse_url(); ?>',
         allowFileManager: true,
-        // v1.11.0：正文区字号与 TinyMCE 对齐（原为浏览器默认，观感偏小）
+ // 正文区字号与 TinyMCE 对齐（原为浏览器默认，观感偏小）
         cssData: 'body{font-size:14px;line-height:1.7;}',
         width: '100%',
         height: '500px',

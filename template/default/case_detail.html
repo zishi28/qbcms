@@ -521,7 +521,7 @@
     var thumb   = (root.getAttribute('data-thumb') || '').trim();
     var metrics = root.getAttribute('data-metrics') || '';
 
-    // 图集 / 多选字段：优先按 JSON 数组解析，老数据或纯文本时按逗号拆分
+ // 图集 / 多选字段：优先按 JSON 数组解析，老数据或纯文本时按逗号拆分
     function splitList(raw) {
         raw = (raw || '').trim();
         if (raw === '') { return []; }
@@ -547,7 +547,7 @@
         return splitList(box.textContent);
     }
 
-    // ---- 封面缺图：用真实排版画「站点预览窗」，不伪造截图 ----
+ // ---- 封面缺图：用真实排版画「站点预览窗」，不伪造截图 ----
     window.caseHeroFallback = function (img) {
         var box = img.parentNode;
         if (!box || box.querySelector('.case-mock')) { return; }
@@ -579,7 +579,7 @@
         if (heroImg) { window.caseHeroFallback(heroImg); }
     }
 
-    // ---- 服务内容 / 案例标签：checkbox 多值拆成标签 ----
+ // ---- 服务内容 / 案例标签：checkbox 多值拆成标签 ----
     function renderChips(selector, attr) {
         var box = root.querySelector(selector);
         if (!box) { return; }
@@ -597,7 +597,7 @@
     renderChips('.chips[data-service]', 'data-service');
     renderChips('.chips[data-tags]', 'data-tags');
 
-    // ---- 空字段整块隐藏（后台没填就不占版面）----
+ // ---- 空字段整块隐藏（后台没填就不占版面）----
     var urlCell = root.querySelector('[data-site-url]');
     if (urlCell && (urlCell.getAttribute('data-site-url') || '').trim() === '') {
         urlCell.closest('tr').style.display = 'none';
@@ -620,7 +620,7 @@
         quote.style.display = 'none';
     }
 
-    // ---- 置顶 / 推荐角标只在该标记为 1 时显示 ----
+ // ---- 置顶 / 推荐角标只在该标记为 1 时显示 ----
     root.querySelectorAll('.badge[data-top], .badge[data-recommend]').forEach(function (b) {
         var flag = b.getAttribute('data-recommend') !== null
             ? b.getAttribute('data-recommend')
@@ -628,7 +628,7 @@
         b.style.display = (flag === '1') ? '' : 'none';
     });
 
-    // ---- 关键数据：每行「指标｜数值｜说明」，用｜或|分隔 ----
+ // ---- 关键数据：每行「指标｜数值｜说明」，用｜或|分隔 ----
     var kpiBox = document.getElementById('caseKpi');
     var kpiCount = 0;
     if (kpiBox && metrics.trim() !== '') {
@@ -663,7 +663,7 @@
     }
     if (kpiCount === 0 && kpiBox) { kpiBox.style.display = 'none'; }
 
-    // ---- 页面截图：主图缩略 + 大图网格 + 灯箱查看 ----
+ // ---- 页面截图：主图缩略 + 大图网格 + 灯箱查看 ----
     var gallery = readGallery();
     var viewer   = document.getElementById('caseViewer');
     var viewerImg = viewer ? viewer.querySelector('img') : null;
@@ -689,7 +689,7 @@
         });
     }
 
-    // 封面下方缩略图（最多 4 张）
+ // 封面下方缩略图（最多 4 张）
     var thumbBox = document.getElementById('caseHeroThumbs');
     if (thumbBox && gallery.length > 0) {
         gallery.slice(0, 4).forEach(function (src) {
@@ -704,7 +704,7 @@
         });
     }
 
-    // 截图区块
+ // 截图区块
     var shotsBox = document.getElementById('caseShots');
     var shotsSection = root.querySelector('[data-section="shots"]');
     if (shotsBox && gallery.length > 0) {
@@ -722,7 +722,7 @@
         shotsSection.style.display = 'none';
     }
 
-    // ---- 相关案例：剔除当前这条（同模型列表按 id 比对，不能比 URL 前缀）----
+ // ---- 相关案例：剔除当前这条（同模型列表按 id 比对，不能比 URL 前缀）----
     var currentId = '{var:id}';
     document.querySelectorAll('.case-related-card').forEach(function (card) {
         if ((card.getAttribute('data-card-id') || '') === currentId) {
@@ -736,7 +736,7 @@
         relGrid.querySelectorAll('.case-related-card').forEach(function (c) {
             if (c.style.display !== 'none') { visible++; }
         });
-        // 只有当前这一条案例时，相关推荐整块不渲染，避免空标题
+ // 只有当前这一条案例时，相关推荐整块不渲染，避免空标题
         if (visible === 0) { relSection.style.display = 'none'; }
     }
 })();

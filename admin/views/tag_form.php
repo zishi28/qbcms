@@ -3,9 +3,9 @@
  * tags表单视图（创建/编辑共用）
  *
  * 接收变量：
- * @var string $action     create 或 edit
- * @var array  $tag        编辑时为tags数据，创建时为空数组
- * @var array  $admin      管理员信息
+ * @var string $action create 或 edit
+ * @var array $tag 编辑时为tags数据，创建时为空数组
+ * @var array $admin 管理员信息
  */
 
 $errorMsg = input('error', '', 'get');
@@ -75,6 +75,6 @@ $formAction = ($action === 'edit')
 .settings-form .form-group .hint { font-size: 12px; color: var(--admin-text-muted); margin-top: 4px; }
 .static-value { font-size: 14px; color: var(--admin-text); padding: 8px 0; }
 
-.form-actions { text-align: center; padding: 20px 0; }
+
 .form-actions .btn { margin: 0 6px; }
 </style>

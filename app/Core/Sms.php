@@ -6,18 +6,18 @@
  * 业务代码只关心「发给谁、用哪个模板、哪些变量」，不关心签名算法与报文格式。
  *
  * 支持的服务商：
- *   - aliyun  阿里云短信（SendSms，RPC 签名 HMAC-SHA1，2017-05-25 版）
- *   - tencent 腾讯云短信（SendSms，TC3-HMAC-SHA256，2021-01-11 版）
- *   - custom  自定义 HTTP 接口（URL + 方法 + 报文体模板 + 成功关键字），
- *             用于对接聚合短信平台、自建网关或企业内网短信服务
+ * - aliyun 阿里云短信（SendSms，RPC 签名 HMAC-SHA1，2017-05-25 版）
+ * - tencent 腾讯云短信（SendSms，TC3-HMAC-SHA256，2021-01-11 版）
+ * - custom 自定义 HTTP 接口（URL + 方法 + 报文体模板 + 成功关键字），
+ * 用于对接聚合短信平台、自建网关或企业内网短信服务
  *
  * 设计约定：
- *   1. 配置全部来自 site_config()（后台「网站设置 → 短信通知」），密钥以 SecretBox 加密落库；
- *   2. 任何失败都不抛异常到调用方，只返回 ['ok'=>bool,'message'=>string]，通知失败不影响主流程
- *      （注册、留言、业务流转都不因短信不可用而中断）；
- *   3. 每次真实投递都写 sms_logs，既是发送记录也是「单号每日上限 / 最小间隔」的计数依据；
- *   4. 模板参数统一用「变量名有序列表」表达：阿里云按名成 JSON 对象，腾讯云按序成数组，
- *      两种服务商共用一套后台配置，切换服务商不必重配参数顺序。
+ * 1. 配置全部来自 site_config（后台「网站设置 → 短信通知」），密钥以 SecretBox 加密落库；
+ * 2. 任何失败都不抛异常到调用方，只返回 ['ok'=>bool,'message'=>string]，通知失败不影响主流程
+ * （注册、留言、业务流转都不因短信不可用而中断）；
+ * 3. 每次真实投递都写 sms_logs，既是发送记录也是「单号每日上限 / 最小间隔」的计数依据；
+ * 4. 模板参数统一用「变量名有序列表」表达：阿里云按名成 JSON 对象，腾讯云按序成数组，
+ * 两种服务商共用一套后台配置，切换服务商不必重配参数顺序。
  *
  * @package qbcms\Core
  */
@@ -29,20 +29,20 @@ class Sms
     const PROVIDER_TENCENT = 'tencent';
     const PROVIDER_CUSTOM  = 'custom';
 
-    /** 场景：验证码（登录 / 找回密码 / 绑定手机） */
+ /** 场景：验证码（登录 / 找回密码 / 绑定手机） */
     const SCENE_CODE = 'code';
 
-    /** 场景：业务通知（注册欢迎、业务状态、管理员提醒） */
+ /** 场景：业务通知（注册欢迎、业务状态、管理员提醒） */
     const SCENE_NOTIFY = 'notify';
 
-    /** 默认参数顺序 */
+ /** 默认参数顺序 */
     const DEFAULT_CODE_PARAMS   = 'code';
     const DEFAULT_NOTIFY_PARAMS = 'content';
 
-    /** 请求超时（秒） */
+ /** 请求超时（秒） */
     const TIMEOUT = 8;
 
-    /** @var string aliyun | tencent | custom */
+ /** @var string aliyun | tencent | custom */
     private $provider = self::PROVIDER_ALIYUN;
     private $accessKey = '';
     private $accessSecret = '';
@@ -64,15 +64,15 @@ class Sms
     private $dailyLimit = 10;
     private $minInterval = 60;
 
-    // ================================================================
-    // 构造与配置
-    // ================================================================
+ // ================================================================
+ // 构造与配置
+ // ================================================================
 
-    /**
-     * 从网站设置构造实例
-     *
-     * @return self
-     */
+ /**
+ * 从网站设置构造实例
+ *
+ * @return self
+ */
     public static function fromSettings()
     {
         $s = function_exists('site_config') ? site_config() : [];
@@ -105,12 +105,12 @@ class Sms
         return $m;
     }
 
-    /**
-     * 解析密钥：库中为密文时解密，历史明文原样使用，密钥损坏返回空串
-     *
-     * @param string $stored
-     * @return string
-     */
+ /**
+ * 解析密钥：库中为密文时解密，历史明文原样使用，密钥损坏返回空串
+ *
+ * @param string $stored
+ * @return string
+ */
     private static function resolveSecret($stored)
     {
         $stored = trim((string)$stored);
@@ -127,9 +127,9 @@ class Sms
         }
     }
 
-    /**
-     * 服务商取值收敛，非法值回落阿里云
-     */
+ /**
+ * 服务商取值收敛，非法值回落阿里云
+ */
     private static function normalizeProvider($provider)
     {
         $provider = strtolower(trim((string)$provider));
@@ -137,9 +137,9 @@ class Sms
         return in_array($provider, $allowed, true) ? $provider : self::PROVIDER_ALIYUN;
     }
 
-    /**
-     * 参数顺序字符串 → 数组（去空、去重、只留合法变量名）
-     */
+ /**
+ * 参数顺序字符串 → 数组（去空、去重、只留合法变量名）
+ */
     private static function normalizeParams($raw, $default)
     {
         $raw = trim((string)$raw);
@@ -156,11 +156,11 @@ class Sms
         return $names ? implode(',', $names) : $default;
     }
 
-    /**
-     * 总开关 + 接入参数是否就绪
-     *
-     * @return bool
-     */
+ /**
+ * 总开关 + 接入参数是否就绪
+ *
+ * @return bool
+ */
     public static function enabled()
     {
         if (!function_exists('site_config')) {
@@ -173,14 +173,14 @@ class Sms
         }
     }
 
-    /**
-     * 验证码通道是否可用（总开关 + 接入参数 + 验证码模板）
-     *
-     * 前台「手机找回密码」等入口用它决定是否展示手机通道，
-     * 避免用户选了手机却注定收不到验证码。
-     *
-     * @return bool
-     */
+ /**
+ * 验证码通道是否可用（总开关 + 接入参数 + 验证码模板）
+ *
+ * 前台「手机找回密码」等入口用它决定是否展示手机通道，
+ * 避免用户选了手机却注定收不到验证码。
+ *
+ * @return bool
+ */
     public static function isCodeReady()
     {
         try {
@@ -194,11 +194,11 @@ class Sms
         }
     }
 
-    /**
-     * 当前配置是否足以发出一条短信（不含总开关）
-     *
-     * @return bool
-     */
+ /**
+ * 当前配置是否足以发出一条短信（不含总开关）
+ *
+ * @return bool
+ */
     public function isConfigured()
     {
         if ($this->provider === self::PROVIDER_CUSTOM) {
@@ -213,18 +213,18 @@ class Sms
         return true;
     }
 
-    // ================================================================
-    // 对外发送入口
-    // ================================================================
+ // ================================================================
+ // 对外发送入口
+ // ================================================================
 
-    /**
-     * 发送通知类短信（注册欢迎、业务状态、管理员提醒）
-     *
-     * @param string $phone   手机号
-     * @param string $content 通知正文（自定义接口/单参数模板直接使用；多参数模板可作为 {content} 变量）
-     * @param array  $vars    其余模板变量，如 ['name'=>'张三']
-     * @return array ['ok'=>bool,'message'=>string]
-     */
+ /**
+ * 发送通知类短信（注册欢迎、业务状态、管理员提醒）
+ *
+ * @param string $phone 手机号
+ * @param string $content 通知正文（自定义接口/单参数模板直接使用；多参数模板可作为 {content} 变量）
+ * @param array $vars 其余模板变量，如 ['name'=>'张三']
+ * @return array ['ok'=>bool,'message'=>string]
+ */
     public static function notify($phone, $content, array $vars = [])
     {
         try {
@@ -236,7 +236,7 @@ class Sms
                 return self::result(false, '未配置通知类短信模板');
             }
             $vars = array_merge(['content' => (string)$content], $vars);
-            // 正文支持 {site_name} 占位符，避免每个调用点各拼一遍站名
+ // 正文支持 {site_name} 占位符，避免每个调用点各拼一遍站名
             $siteName = function_exists('site_config') ? (string)site_config('site_name', '本站') : '本站';
             $vars['content'] = str_replace('{site_name}', $siteName, $vars['content']);
             return $m->send($phone, $m->tplNotify, $vars, $m->tplNotifyParams, self::SCENE_NOTIFY);
@@ -245,16 +245,16 @@ class Sms
         }
     }
 
-    /**
-     * 发送验证码短信
-     *
-     * 验证码的生成、存储与校验由调用方负责（如会员手机验证流程），
-     * 本方法只负责把 6 位数字按验证码模板发出去。
-     *
-     * @param string $phone
-     * @param string $code
-     * @return array
-     */
+ /**
+ * 发送验证码短信
+ *
+ * 验证码的生成、存储与校验由调用方负责（如会员手机验证流程），
+ * 本方法只负责把 6 位数字按验证码模板发出去。
+ *
+ * @param string $phone
+ * @param string $code
+ * @return array
+ */
     public static function sendCode($phone, $code)
     {
         try {
@@ -271,14 +271,14 @@ class Sms
         }
     }
 
-    /**
-     * 管理员提醒：发往后台设置的「管理员手机号」
-     *
-     * @param string $content
-     * @param string $settingKey 场景开关键（sms_admin_guestbook / sms_admin_comment / sms_admin_business）
-     * @param array  $vars
-     * @return array
-     */
+ /**
+ * 管理员提醒：发往后台设置的「管理员手机号」
+ *
+ * @param string $content
+ * @param string $settingKey 场景开关键（sms_admin_guestbook / sms_admin_comment / sms_admin_business）
+ * @param array $vars
+ * @return array
+ */
     public static function notifyAdmin($content, $settingKey = '', array $vars = [])
     {
         try {
@@ -298,16 +298,16 @@ class Sms
         }
     }
 
-    /**
-     * 按模板发送（核心流程：频率限制 → 调用服务商 → 写发送记录）
-     *
-     * @param string $phone        手机号（可带 +86 / 空格 / 短横线）
-     * @param string $templateId   服务商模板 ID
-     * @param array  $vars         变量表
-     * @param string $paramNames   该模板的变量顺序（逗号分隔）
-     * @param string $scene        code | notify
-     * @return array ['ok'=>bool,'message'=>string,'request_id'=>string]
-     */
+ /**
+ * 按模板发送（核心流程：频率限制 → 调用服务商 → 写发送记录）
+ *
+ * @param string $phone 手机号（可带 +86 / 空格 / 短横线）
+ * @param string $templateId 服务商模板 ID
+ * @param array $vars 变量表
+ * @param string $paramNames 该模板的变量顺序（逗号分隔）
+ * @param string $scene code | notify
+ * @return array ['ok'=>bool,'message'=>string,'request_id'=>string]
+ */
     public function send($phone, $templateId, array $vars, $paramNames, $scene = self::SCENE_NOTIFY)
     {
         $phone = self::normalizePhone($phone);
@@ -321,7 +321,7 @@ class Sms
             return self::result(false, '短信模板 ID 为空');
         }
 
-        // 频率限制：最小间隔 + 单号每日上限（只统计已投递成功的记录）
+ // 频率限制：最小间隔 + 单号每日上限（只统计已投递成功的记录）
         $throttle = $this->checkThrottle($phone);
         if ($throttle !== '') {
             return self::result(false, $throttle);
@@ -350,13 +350,13 @@ class Sms
         ];
     }
 
-    // ================================================================
-    // 服务商实现
-    // ================================================================
+ // ================================================================
+ // 服务商实现
+ // ================================================================
 
-    /**
-     * 阿里云短信（RPC 风格，HMAC-SHA1 签名）
-     */
+ /**
+ * 阿里云短信（RPC 风格，HMAC-SHA1 签名）
+ */
     private function sendAliyun($phone, $templateId, array $nameList, array $vars)
     {
         $endpoint = $this->endpoint !== '' ? $this->endpoint : 'https://dysmsapi.aliyuncs.com/';
@@ -364,7 +364,7 @@ class Sms
             $endpoint = 'https://' . $endpoint;
         }
 
-        // 变量按「名字 → 值」组成 JSON：{"code":"123456"}
+ // 变量按「名字 → 值」组成 JSON：{"code":"123456"}
         $paramObj = [];
         foreach ($nameList as $name) {
             $paramObj[$name] = isset($vars[$name]) ? (string)$vars[$name] : '';
@@ -420,9 +420,9 @@ class Sms
         ];
     }
 
-    /**
-     * 腾讯云短信（TC3-HMAC-SHA256 签名）
-     */
+ /**
+ * 腾讯云短信（TC3-HMAC-SHA256 签名）
+ */
     private function sendTencent($phone, $templateId, array $nameList, array $vars)
     {
         $host    = 'sms.tencentcloudapi.com';
@@ -512,12 +512,12 @@ class Sms
         ];
     }
 
-    /**
-     * 自定义 HTTP 接口
-     *
-     * 报文体模板支持占位符：{phone} {template_id} {sign} {content} {params}
-     * 成功判定：HTTP 2xx 且（未配置成功关键字，或响应体包含该关键字）。
-     */
+ /**
+ * 自定义 HTTP 接口
+ *
+ * 报文体模板支持占位符：{phone} {template_id} {sign} {content} {params}
+ * 成功判定：HTTP 2xx 且（未配置成功关键字，或响应体包含该关键字）。
+ */
     private function sendCustom($phone, $templateId, array $vars)
     {
         $content = isset($vars['content']) ? (string)$vars['content'] : '';
@@ -535,7 +535,7 @@ class Sms
             '{params}'      => json_encode($vars, JSON_UNESCAPED_UNICODE),
         ];
         $body = str_replace(array_keys($map), array_values($map), $body);
-        // 额外支持按变量名直接占位，如验证码模板可用 {code}：只替换标量，未知占位符原样保留
+ // 额外支持按变量名直接占位，如验证码模板可用 {code}：只替换标量，未知占位符原样保留
         foreach ($vars as $k => $v) {
             if (is_scalar($v)) {
                 $body = str_replace('{' . $k . '}', (string)$v, $body);
@@ -579,24 +579,24 @@ class Sms
         ];
     }
 
-    /**
-     * 自定义接口地址（空时回落 sms_endpoint）
-     */
+ /**
+ * 自定义接口地址（空时回落 sms_endpoint）
+ */
     private function customUrl()
     {
         $url = trim($this->endpoint);
         return $url;
     }
 
-    /**
-     * 执行 HTTP 请求，返回 status / body / error
-     *
-     * @param string      $method
-     * @param string      $url
-     * @param string|null $body
-     * @param array       $headers
-     * @return array
-     */
+ /**
+ * 执行 HTTP 请求，返回 status / body / error
+ *
+ * @param string $method
+ * @param string $url
+ * @param string|null $body
+ * @param array $headers
+ * @return array
+ */
     private function http($method, $url, $body, array $headers)
     {
         if (!function_exists('curl_init')) {
@@ -613,7 +613,7 @@ class Sms
             CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_HTTPHEADER     => $headers,
         ];
-        // 与支付 / 市场 / 升级通道共用同一套 CA 取用优先级
+ // 与支付 / 市场 / 升级通道共用同一套 CA 取用优先级
         if (class_exists('\qbcms\Core\CaStore')) {
             CaStore::applyCurl($ch);
         }
@@ -624,7 +624,7 @@ class Sms
         $out    = curl_exec($ch);
         $err    = curl_error($ch);
         $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-        // PHP 8 起 curl_close() 已是空操作（8.5 标记弃用），仅在旧版本显式释放
+ // PHP 8 起 curl_close 已是空操作（8.5 标记弃用），仅在既有版本显式释放
         if (PHP_VERSION_ID < 80000) {
             curl_close($ch);
         }
@@ -635,16 +635,16 @@ class Sms
         return ['status' => $status, 'body' => (string)$out, 'error' => (string)$err];
     }
 
-    // ================================================================
-    // 频率限制与发送记录
-    // ================================================================
+ // ================================================================
+ // 频率限制与发送记录
+ // ================================================================
 
-    /**
-     * 频率限制：最小间隔 + 单号每日上限
-     *
-     * @param string $phone
-     * @return string 空串表示放行，否则为拦截原因
-     */
+ /**
+ * 频率限制：最小间隔 + 单号每日上限
+ *
+ * @param string $phone
+ * @return string 空串表示放行，否则为拦截原因
+ */
     private function checkThrottle($phone)
     {
         try {
@@ -673,14 +673,14 @@ class Sms
                 }
             }
         } catch (\Throwable $e) {
-            // 记录表不可用时不做限制，优先保证通知能发出
+ // 记录表不可用时不做限制，优先保证通知能发出
         }
         return '';
     }
 
-    /**
-     * 写入发送记录（失败也不影响发送结果）
-     */
+ /**
+ * 写入发送记录（失败也不影响发送结果）
+ */
     private function log($phone, $scene, $templateId, array $vars, array $res)
     {
         try {
@@ -691,7 +691,7 @@ class Sms
                 'scene'       => (string)$scene,
                 'provider'    => $this->provider,
                 'template'    => mb_substr((string)$templateId, 0, 64),
-                // 验证码 / 口令类变量脱敏后再落库，避免发送记录里留存可用验证码
+ // 验证码 / 口令类变量脱敏后再落库，避免发送记录里留存可用验证码
                 'params'      => mb_substr(json_encode(self::maskSensitiveVars($vars), JSON_UNESCAPED_UNICODE), 0, 1000),
                 'status'      => !empty($res['ok']) ? 1 : 0,
                 'http_status' => (int)($res['http_status'] ?? 0),
@@ -702,19 +702,19 @@ class Sms
                 'created_at'  => time(),
             ]);
         } catch (\Throwable $e) {
-            // 记录失败忽略
+ // 记录失败忽略
         }
     }
 
-    /**
-     * 日志脱敏：验证码 / 口令 / 令牌类变量只保留掩码
-     *
-     * 发送记录是运维排查入口，但验证码在有效期内可直接用于登录或找回密码，
-     * 不应以明文出现在 sms_logs.params 中。
-     *
-     * @param array $vars
-     * @return array
-     */
+ /**
+ * 日志脱敏：验证码 / 口令 / 令牌类变量只保留掩码
+ *
+ * 发送记录是运维排查入口，但验证码在有效期内可直接用于登录或找回密码，
+ * 不应以明文出现在 sms_logs.params 中。
+ *
+ * @param array $vars
+ * @return array
+ */
     private static function maskSensitiveVars(array $vars)
     {
         $masked = [];
@@ -729,12 +729,12 @@ class Sms
         return $masked;
     }
 
-    /**
-     * 后台「最近发送记录」
-     *
-     * @param int $limit
-     * @return array
-     */
+ /**
+ * 后台「最近发送记录」
+ *
+ * @param int $limit
+ * @return array
+ */
     public static function recent($limit = 10)
     {
         try {
@@ -749,12 +749,12 @@ class Sms
         }
     }
 
-    /**
-     * 清理过期的发送记录（保留最近 N 天，供定时任务调用）
-     *
-     * @param int $days
-     * @return int 删除条数
-     */
+ /**
+ * 清理过期的发送记录（保留最近 N 天，供定时任务调用）
+ *
+ * @param int $days
+ * @return int 删除条数
+ */
     public static function prune($days = 90)
     {
         try {
@@ -769,11 +769,11 @@ class Sms
         }
     }
 
-    /**
-     * 发送记录表自动建表（与 login_attempts 同思路：运行库缺表时兜底，双库各一套 DDL）
-     *
-     * @return void
-     */
+ /**
+ * 发送记录表自动建表（与 login_attempts 同思路：运行库缺表时兜底，双库各一套 DDL）
+ *
+ * @return void
+ */
     private static function ensureTable()
     {
         static $ensured = false;
@@ -827,20 +827,20 @@ class Sms
                 $db->exec("CREATE INDEX IF NOT EXISTS {$table}_idx_created ON {$table}(created_at)");
             }
         } catch (\Throwable $e) {
-            // 表已存在或权限不足，交给后续查询兜底
+ // 表已存在或权限不足，交给后续查询兜底
         }
     }
 
-    // ================================================================
-    // 工具方法
-    // ================================================================
+ // ================================================================
+ // 工具方法
+ // ================================================================
 
-    /**
-     * 手机号归一化：去掉空格/短横线/括号与 +86、86 前缀，返回 11 位号码或空串
-     *
-     * @param string $phone
-     * @return string
-     */
+ /**
+ * 手机号归一化：去掉空格/短横线/括号与 +86、86 前缀，返回 11 位号码或空串
+ *
+ * @param string $phone
+ * @return string
+ */
     public static function normalizePhone($phone)
     {
         $phone = preg_replace('/[\s\-\(\)]/', '', (string)$phone);
@@ -848,12 +848,12 @@ class Sms
         return preg_match('/^1[3-9]\d{9}$/', $phone) ? $phone : '';
     }
 
-    /**
-     * 手机号脱敏：138****8000
-     *
-     * @param string $phone
-     * @return string
-     */
+ /**
+ * 手机号脱敏：138****8000
+ *
+ * @param string $phone
+ * @return string
+ */
     public static function maskPhone($phone)
     {
         $phone = (string)$phone;
@@ -863,17 +863,17 @@ class Sms
         return substr($phone, 0, 3) . '****' . substr($phone, -4);
     }
 
-    /**
-     * 阿里云签名用的 percentEncode（RFC 3986）
-     */
+ /**
+ * 阿里云签名用的 percentEncode（RFC 3986）
+ */
     private static function percentEncode($value)
     {
         return str_replace(['+', '*', '%7E'], ['%20', '%2A', '~'], rawurlencode((string)$value));
     }
 
-    /**
-     * 统一结果结构
-     */
+ /**
+ * 统一结果结构
+ */
     private static function result($ok, $message)
     {
         return ['ok' => (bool)$ok, 'message' => (string)$message, 'request_id' => ''];

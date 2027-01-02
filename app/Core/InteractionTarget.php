@@ -8,9 +8,9 @@
  *
  * 设计纪律：
  * - 记录已删除 / 已下架，或历史行无法归属（target_type='model' 而 target_key 为空）
- *   时，一律返回 resolved=false 并给出 reason，由调用方降级为统一占位文案；
+ * 时，一律返回 resolved=false 并给出 reason，由调用方降级为统一占位文案；
  * - 绝不按记录 ID 猜测模型：不同自定义模型的同号记录会被指派成错误标题，
- *   宁可显示「不可解析」也不显示错误内容。
+ * 宁可显示「不可解析」也不显示错误内容。
  * - 只读：不写库、不改互动表结构、不递增 SCHEMA_REVISION。
  *
  * @package qbcms\Core
@@ -19,51 +19,51 @@ namespace qbcms\Core;
 
 class InteractionTarget
 {
-    /** 目标类型 */
+ /** 目标类型 */
     const TYPE_ARTICLE     = 'article';
     const TYPE_MODEL       = 'model';
     const TYPE_TOPIC       = 'topic';
     const TYPE_GUESTBOOK   = 'guestbook';
-    /** 相册（相册插件） */
+ /** 相册（相册插件） */
     const TYPE_ALBUM       = 'album';
-    /** 相册图片（相册插件，评论目标） */
+ /** 相册图片（相册插件，评论目标） */
     const TYPE_ALBUM_PHOTO = 'album_photo';
 
-    /** 解析结果原因 */
+ /** 解析结果原因 */
     const REASON_OK             = 'ok';
     const REASON_DELETED        = 'deleted';
     const REASON_UNATTRIBUTABLE = 'unattributable';
     const REASON_UNSUPPORTED    = 'unsupported';
 
-    /** 解析失败时对外统一使用的占位文案（三处列表口径一致） */
+ /** 解析失败时对外统一使用的占位文案（三处列表口径一致） */
     const PLACEHOLDER = '内容已删除或不可解析';
 
-    /** 模型标题字段候选（按优先级取第一个既有值） */
+ /** 模型标题字段候选（按优先级取第一个既有值） */
     private static $titleCandidates = ['title', 'name', 'subject', 'question', 'heading'];
 
-    /** 模型图片字段候选（按优先级取第一个既有值） */
+ /** 模型图片字段候选（按优先级取第一个既有值） */
     private static $imageCandidates = ['thumb', 'image', 'cover', 'pic', 'logo', 'avatar', 'photo'];
 
-    /** 不作为标题的字段类型 */
+ /** 不作为标题的字段类型 */
     private static $nonTitleTypes = ['image', 'images', 'file', 'editor', 'textarea'];
 
-    /** 进程内缓存：同一请求内同目标多次解析只查一次 */
+ /** 进程内缓存：同一请求内同目标多次解析只查一次 */
     private static $cache = [];
 
-    /**
-     * 清空进程内缓存（测试用）
-     */
+ /**
+ * 清空进程内缓存（测试用）
+ */
     public static function flush()
     {
         self::$cache = [];
     }
 
-    /**
-     * 解析单条互动记录（接受互动表原始行，读取 target_type / article_id / target_key）
-     *
-     * @param array $row 互动记录行
-     * @return array
-     */
+ /**
+ * 解析单条互动记录（接受互动表原始行，读取 target_type / article_id / target_key）
+ *
+ * @param array $row 互动记录行
+ * @return array
+ */
     public static function resolveRow(array $row)
     {
         $targetId = 0;
@@ -77,12 +77,12 @@ class InteractionTarget
         return self::resolve($targetType, $targetId, $targetKey);
     }
 
-    /**
-     * 批量解析：返回 index => 解析结果（不修改调用方数组）
-     *
-     * @param array $rows
-     * @return array
-     */
+ /**
+ * 批量解析：返回 index => 解析结果（不修改调用方数组）
+ *
+ * @param array $rows
+ * @return array
+ */
     public static function resolveMany(array $rows)
     {
         $out = [];
@@ -92,14 +92,14 @@ class InteractionTarget
         return $out;
     }
 
-    /**
-     * 解析目标
-     *
-     * @param string $targetType 目标类型（空串视同 article）
-     * @param int    $targetId   目标 ID（互动表的 article_id 列）
-     * @param string $targetKey  目标模型标识（仅 target_type=model 时有值）
-     * @return array
-     */
+ /**
+ * 解析目标
+ *
+ * @param string $targetType 目标类型（空串视同 article）
+ * @param int $targetId 目标 ID（互动表的 article_id 列）
+ * @param string $targetKey 目标模型标识（仅 target_type=model 时有值）
+ * @return array
+ */
     public static function resolve($targetType, $targetId, $targetKey = '')
     {
         $type = strtolower(trim((string)$targetType));
@@ -146,13 +146,13 @@ class InteractionTarget
         return self::$cache[$cacheKey] = $result;
     }
 
-    // ================================================================
-    // 各目标类型解析
-    // ================================================================
+ // ================================================================
+ // 各目标类型解析
+ // ================================================================
 
-    /**
-     * 文章目标（含 target_type 为空串的旧行）
-     */
+ /**
+ * 文章目标（含 target_type 为空串的旧行）
+ */
     private static function resolveArticle($id)
     {
         $table = self::db()->table('articles');
@@ -171,13 +171,13 @@ class InteractionTarget
         );
     }
 
-    /**
-     * 自定义模型目标：必须带 target_key，否则判为不可归属
-     */
+ /**
+ * 自定义模型目标：必须带 target_key，否则判为不可归属
+ */
     private static function resolveModel($id, $key)
     {
         if ($key === '') {
-            // 历史行：引入 target_key 之前的记录缺少模型归属，按记录 ID 猜模型会串号
+ // 历史行：引入 target_key 之前的记录缺少模型归属，按记录 ID 猜模型会串号
             return self::fail(self::REASON_UNATTRIBUTABLE, self::TYPE_MODEL, $id, '');
         }
 
@@ -211,9 +211,9 @@ class InteractionTarget
         );
     }
 
-    /**
-     * 专题目标
-     */
+ /**
+ * 专题目标
+ */
     private static function resolveTopic($id)
     {
         $row = self::fetchRow(self::db()->table('topics'), $id);
@@ -231,9 +231,9 @@ class InteractionTarget
         );
     }
 
-    /**
-     * 留言板目标（无逐条链接，标题取内容摘要）
-     */
+ /**
+ * 留言板目标（无逐条链接，标题取内容摘要）
+ */
     private static function resolveGuestbook($id)
     {
         $row = self::fetchRow(self::db()->table('guestbook'), $id);
@@ -256,9 +256,9 @@ class InteractionTarget
         );
     }
 
-    /**
-     * 相册目标（相册插件的相册；相册表缺失时按已删除处理，不抛异常）
-     */
+ /**
+ * 相册目标（相册插件的相册；相册表缺失时按已删除处理，不抛异常）
+ */
     private static function resolveAlbum($id)
     {
         $row = self::fetchRow(self::db()->table('album'), $id);
@@ -276,19 +276,19 @@ class InteractionTarget
         );
     }
 
-    /**
-     * 相册图片目标（相册插件的单张图片，作为评论/互动目标）
-     *
-     * 说明：相册插件未安装时 album_photo 表不存在，fetchRow 返回 null，
-     * 按「已删除」统一降级，不影响其它目标类型的解析。
-     */
+ /**
+ * 相册图片目标（相册插件的单张图片，作为评论/互动目标）
+ *
+ * 说明：相册插件未安装时 album_photo 表不存在，fetchRow 返回 null，
+ * 按「已删除」统一降级，不影响其它目标类型的解析。
+ */
     private static function resolveAlbumPhoto($id)
     {
         $row = self::fetchRow(self::db()->table('album_photo'), $id);
         if (!self::rowUsable($row)) {
             return self::fail(self::REASON_DELETED, self::TYPE_ALBUM_PHOTO, $id, '');
         }
-        // 回收站中的图片按已删除处理
+ // 回收站中的图片按已删除处理
         if (isset($row['is_deleted']) && (int)$row['is_deleted'] === 1) {
             return self::fail(self::REASON_DELETED, self::TYPE_ALBUM_PHOTO, $id, '');
         }
@@ -306,10 +306,10 @@ class InteractionTarget
         );
     }
 
-    /**
-     * 取行内时间：按候选字段返回首个可解析为 Unix 时间戳的值
-     * （兼容整型时间列与 DATETIME 字符串，如相册插件的 created_at）
-     */
+ /**
+ * 取行内时间：按候选字段返回首个可解析为 Unix 时间戳的值
+ * （兼容整型时间列与 DATETIME 字符串，如相册插件的 created_at）
+ */
     private static function rowTime(array $row, array $fields)
     {
         foreach ($fields as $f) {
@@ -328,13 +328,13 @@ class InteractionTarget
         return 0;
     }
 
-    // ================================================================
-    // 模型元数据取值
-    // ================================================================
+ // ================================================================
+ // 模型元数据取值
+ // ================================================================
 
-    /**
-     * 按模型定义取标题：候选字段 → 首个可搜索文本字段 → 记录#id
-     */
+ /**
+ * 按模型定义取标题：候选字段 → 首个可搜索文本字段 → 记录#id
+ */
     private static function modelTitle(DynamicModel $model, array $row)
     {
         $fields = $model->fields();
@@ -355,9 +355,9 @@ class InteractionTarget
         return '记录#' . (int)(isset($row['id']) ? $row['id'] : 0);
     }
 
-    /**
-     * 按模型定义取图片：取候选字段中首个既有值的实际列
-     */
+ /**
+ * 按模型定义取图片：取候选字段中首个既有值的实际列
+ */
     private static function modelImage(DynamicModel $model, array $row)
     {
         $fields = $model->fields();
@@ -369,20 +369,20 @@ class InteractionTarget
         return '';
     }
 
-    // ================================================================
-    // 基础设施
-    // ================================================================
+ // ================================================================
+ // 基础设施
+ // ================================================================
 
-    /** @return \qbcms\Core\Database */
+ /** @return \qbcms\Core\Database */
     private static function db()
     {
         return Database::getInstance();
     }
 
-    /**
-     * 取单行（表名表达式须来自 table()/fullTable()，不含用户输入）
-     * @return array|null
-     */
+ /**
+ * 取单行（表名表达式须来自 table/fullTable，不含用户输入）
+ * @return array|null
+ */
     private static function fetchRow($tableExpr, $id)
     {
         try {
@@ -393,9 +393,9 @@ class InteractionTarget
         return is_array($row) ? $row : null;
     }
 
-    /**
-     * 目标行是否可访问（存在且有 status 列时须为 1）
-     */
+ /**
+ * 目标行是否可访问（存在且有 status 列时须为 1）
+ */
     private static function rowUsable($row)
     {
         if (!is_array($row)) {
@@ -407,9 +407,9 @@ class InteractionTarget
         return true;
     }
 
-    /**
-     * 构造成功结果
-     */
+ /**
+ * 构造成功结果
+ */
     private static function ok($type, $id, $key, $title, $url, $thumb, $time)
     {
         return [
@@ -425,9 +425,9 @@ class InteractionTarget
         ];
     }
 
-    /**
-     * 构造失败结果（title 统一为占位文案，url 置空）
-     */
+ /**
+ * 构造失败结果（title 统一为占位文案，url 置空）
+ */
     private static function fail($reason, $type, $id, $key)
     {
         return [

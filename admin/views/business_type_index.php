@@ -3,14 +3,14 @@
  * 业务类型列表视图
  *
  * 接收变量：
- * @var array $rows       业务类型表记录
- * @var array $formNames  表单定义 biz_type => 名称
+ * @var array $rows 业务类型表记录
+ * @var array $formNames 表单定义 biz_type => 名称
  * @var array $formFields 表单定义 biz_type => 字段数
- * @var array $counts     biz_type => 业务记录数
- * @var array $usedQuota  biz_type => 占名额用量（待处理+处理中+已完成）
+ * @var array $counts biz_type => 业务记录数
+ * @var array $usedQuota biz_type => 占名额用量（待处理+处理中+已完成）
  * @var array $categoryMap 栏目 ID => 名称（展示默认落库栏目）
- * @var array $seed       本次幂等播种报告 ['created'=>[], 'kept'=>[]]
- * @var array $admin     管理员信息
+ * @var array $seed 本次幂等播种报告 ['created'=>[], 'kept'=>[]]
+ * @var array $admin 管理员信息
  */
 $saved    = (int)input('saved', 0, 'get');
 $deleted  = (int)input('deleted', 0, 'get');
@@ -63,18 +63,18 @@ $created  = isset($seed['created']) && is_array($seed['created']) ? $seed['creat
         <table class="data-table">
             <thead>
                 <tr>
-                    <th style="width:120px;">标识</th>
-                    <th style="width:140px;">名称</th>
+                    <th class="w-120">标识</th>
+                    <th class="w-140">名称</th>
                     <th style="width:170px;">绑定表单</th>
-                    <th style="width:110px;">落库模型</th>
-                    <th style="width:110px;">权限键</th>
-                    <th style="width:80px;">业务量</th>
+                    <th class="w-110">落库模型</th>
+                    <th class="w-110">权限键</th>
+                    <th class="w-80">业务量</th>
                     <th style="width:96px;">名额</th>
-                    <th style="width:120px;">默认栏目</th>
-                    <th style="width:120px;">收费</th>
-                    <th style="width:80px;">状态</th>
-                    <th style="width:110px;">配置状态</th>
-                    <th style="width:60px;">排序</th>
+                    <th class="w-120">默认栏目</th>
+                    <th class="w-120">收费</th>
+                    <th class="w-80">状态</th>
+                    <th class="w-110">配置状态</th>
+                    <th class="w-60">排序</th>
                     <th style="width:230px;">操作</th>
                 </tr>
             </thead>
@@ -97,16 +97,16 @@ $created  = isset($seed['created']) && is_array($seed['created']) ? $seed['creat
                         <span class="badge badge-muted">未绑定</span>
                         <?php else: ?>
                         <?php echo e(isset($formNames[$fkey]) ? $formNames[$fkey] : $fkey); ?>
-                        <span style="color:var(--admin-text-muted);font-size:12px;">（<?php echo $fnum; ?> 字段）</span>
+                        <span class="u-muted u-fs-12">（<?php echo $fnum; ?> 字段）</span>
                         <?php endif; ?>
                     </td>
                     <td><?php echo $r['model'] !== '' ? e($r['model']) : '<span class="badge badge-muted">不落库</span>'; ?></td>
-                    <td><?php echo $r['perm'] !== '' ? e($r['perm']) : '<span style="color:var(--admin-text-muted);">仅需登录</span>'; ?></td>
+                    <td><?php echo $r['perm'] !== '' ? e($r['perm']) : '<span class="u-muted">仅需登录</span>'; ?></td>
                     <td><?php echo isset($counts[$key]) ? (int)$counts[$key] : 0; ?></td>
                     <?php /* 单元格顺序必须与表头一致：名额 → 默认栏目（曾错位，导致两列内容互换） */ ?>
                     <td>
                         <?php if ($cap <= 0): ?>
-                        <span style="color:var(--admin-text-muted);">不限</span>
+                        <span class="u-muted">不限</span>
                         <?php elseif ($uite >= $cap): ?>
                         <span class="badge badge-warn">已满 <?php echo $uite; ?>/<?php echo $cap; ?></span>
                         <?php else: ?>
@@ -128,7 +128,7 @@ $created  = isset($seed['created']) && is_array($seed['created']) ? $seed['creat
                         $feeOn  = !empty($r['fee_enabled']);
                         $feeFen = isset($r['fee_amount']) ? (int)$r['fee_amount'] : 0;
                         if (!$feeOn) {
-                            echo '<span style="color:var(--admin-text-muted);">不收费</span>';
+                            echo '<span class="u-muted">不收费</span>';
                         } elseif ($feeFen <= 0) {
                             echo '<span class="badge badge-warn">金额未填</span>';
                         } else {

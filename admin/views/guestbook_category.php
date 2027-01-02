@@ -4,11 +4,11 @@
  * 含类别添加/编辑表单 + 类别列表
  *
  * 接收变量：
- * @var array  $list       类别列表
+ * @var array $list 类别列表
  * @var array|null $editItem 当前编辑项
- * @var string $error     错误信息
- * @var int    $success   成功标记 (1=类别保存, 2=删除)
- * @var array  $admin     管理员信息
+ * @var string $error 错误信息
+ * @var int $success 成功标记 (1=类别保存, 2=删除)
+ * @var array $admin 管理员信息
  */
 
 $isEdit = !empty($editItem);
@@ -57,7 +57,7 @@ $memberOnlyVal = $isEdit ? (int)($editItem['member_only'] ?? 0) : 0;
                 </div>
                 <div class="form-group-inline">
                     <label>状态</label>
-                    <select name="status" style="width:80px;">
+                    <select class="w-80" name="status">
                         <option value="1" <?php echo $statusVal === 1 ? 'selected' : ''; ?>>启用</option>
                         <option value="0" <?php echo $statusVal === 0 ? 'selected' : ''; ?>>禁用</option>
                     </select>
@@ -86,27 +86,25 @@ $memberOnlyVal = $isEdit ? (int)($editItem['member_only'] ?? 0) : 0;
     <div class="panel-header">
         <h3>类别列表</h3>
     </div>
-    <div class="panel-body" style="padding:0;">
+    <div class="panel-body u-p0">
         <table class="data-table">
             <thead>
                 <tr>
-                    <th style="width:60px;">ID</th>
+                    <th class="w-60">ID</th>
                     <th>类别名称</th>
-                    <th style="width:100px;">排序</th>
-                    <th style="width:100px;">状态</th>
-                    <th style="width:140px;">会员限制</th>
-                    <th style="width:160px;">操作</th>
+                    <th class="w-100">排序</th>
+                    <th class="w-100">状态</th>
+                    <th class="w-140">会员限制</th>
+                    <th class="w-160">操作</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($list)): ?>
-                <tr>
-                    <td colspan="6" style="text-align:center;padding:40px;color:var(--admin-text-muted);">暂无类别</td>
-                </tr>
+                <?php echo admin_empty_row(6, '暂无类别'); ?>
                 <?php else: ?>
                     <?php foreach ($list as $row): ?>
                     <tr>
-                        <td style="text-align:center;"><?php echo (int)$row['id']; ?></td>
+                        <td class="u-center"><?php echo (int)$row['id']; ?></td>
                         <td><?php echo e($row['name']); ?></td>
                         <td><?php echo (int)$row['sort_order']; ?></td>
                         <td>
@@ -173,7 +171,7 @@ $memberOnlyVal = $isEdit ? (int)($editItem['member_only'] ?? 0) : 0;
 .form-group-inline input:focus,
 .form-group-inline select:focus { border-color: #1a73e8; outline: none; }
 .form-group-inline-actions { align-items: flex-end !important; }
-.form-actions { display: flex; flex-direction: row; gap: 8px; align-items: flex-end; }
+
 
 .btn { display: inline-block; padding: 8px 18px; border: none; border-radius: 4px; color: var(--admin-surface); font-size: 14px; cursor: pointer; text-decoration: none; }
 

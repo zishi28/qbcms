@@ -3,8 +3,8 @@
  * 标签云页设置（/tag/）
  *
  * 接收变量：
- * @var array $pageSettings  [image, seo_title, seo_keywords, seo_description, template]
- * @var array $templates     模板候选 [存值 => 显示名]
+ * @var array $pageSettings [image, seo_title, seo_keywords, seo_description, template]
+ * @var array $templates 模板候选 [存值 => 显示名]
  */
 
 $psTitle     = '标签云页设置';

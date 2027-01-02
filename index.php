@@ -37,7 +37,7 @@ require_once APP_PATH . '/Core/PluginClassLoader.php';
 spl_autoload_register(function ($class) {
     $class = ltrim(str_replace('\\', '/', $class), '/');
 
-    // 命名空间前缀与目录的映射（插件命名空间见下方统一解析）
+ // 命名空间前缀与目录的映射（插件命名空间见下方统一解析）
     $map = [
         'qbcms/Core/'          => APP_PATH . '/Core/',
         'model/'               => __DIR__ . '/model/',
@@ -55,7 +55,7 @@ spl_autoload_register(function ($class) {
         }
     }
 
-    // 插件命名空间（plugin\... 与 qbcms\Plugin\...）统一解析
+ // 插件命名空间（plugin\... 与 qbcms\Plugin\...）统一解析
     $pluginFile = \qbcms\Core\PluginClassLoader::resolve($class);
     if ($pluginFile !== null) {
         require $pluginFile;
@@ -74,11 +74,11 @@ if (DEBUG_MODE) {
 }
 
 // 检查是否已安装：锁文件存在，或 install 目录已被用户删除（安全习惯）
-// 锁文件为 .installed（Linux 下默认隐藏）；兼容旧版本生成的 install.lock
+// 锁文件为 .installed（Linux 下默认隐藏）；兼容既有版本生成的 install.lock
 $installLock = file_exists(INSTALL_PATH . '/.installed') ? INSTALL_PATH . '/.installed' : INSTALL_PATH . '/install.lock';
 $installDir  = INSTALL_PATH;
 if (!file_exists($installLock) && is_dir($installDir)) {
-    // install 目录仍在但无锁文件，视为未安装，跳转安装程序
+ // install 目录仍在但无锁文件，视为未安装，跳转安装程序
     $base = dirname($_SERVER['SCRIPT_NAME']);
     if ($base === '/' || $base === '\\') { $base = ''; }
     redirect(base_url() . $base . '/install/index.php');
@@ -112,28 +112,37 @@ if (strpos($requestUri, 'captcha.php') !== false) {
 
 // ===== 动态内容模型 · 通用前台标签 =====
 // {qbcms:contentlist name="auto" num="20" page="true" keyword="auto" by="time" order="desc"}
-//     <li>[field:all]</li>   或   [field:title] / [field:url] / [field:time] ...
+// <li>[field:all]</li> 或 [field:title] / [field:url] / [field:time] ...
 // {/qbcms:contentlist}
-//   -> 动态模型列表（循环体支持 [field:xxx] 与 [field:all]）
+// -> 动态模型列表（循环体支持 [field:xxx] 与 [field:all]）
 //
 // {qbcms:content name="auto" id="auto"} [field:all] {/qbcms:content}
-//   -> 动态模型单条记录
+// -> 动态模型单条记录
 //
 // {qbcms:contentlist_pagination name="auto" num="20"}
-//   -> 列表分页栏（自闭合，独立于控制器使用）
+// -> 列表分页栏（自闭合，独立于控制器使用）
 \qbcms\Core\DynamicContentTag::register();
 
 // ===== 市场标签（官网「市场」栏目）=====
 // {qbcms:market type="plugin|theme" num="12"} -> 读取更新服务器清单并输出市场卡片
 \qbcms\Core\MarketTag::register();
 
-// ===== 业务化运行期幂等自愈（B0–B2） =====
+// ===== 业务化运行期幂等自愈（–） =====
 // 升级现场执行升级任务的是升级前的旧代码，故业务域数据补齐放在请求启动链上：
 // 默认业务表单定义、会员业务权限键、旧插件登记清理；带完成标记，之后仅一次极低成本读取。
 try {
     \qbcms\Core\BizMigration::ensure();
 } catch (\Throwable $e) {
-    // 自愈失败不得阻断站点访问
+ // 自愈失败不得阻断站点访问
+}
+
+// ===== 媒体可见性列自愈（2.0.0）=====
+// 既有站点 attachments 表已在、visibility 列还缺，而公开读会拼 visibility = 'public'，
+// 缺列即 SQL 报错；故升级后首个请求补列并按目录重算存量（带完成标记，之后仅一次低成本读取）。
+try {
+    \qbcms\Core\Db\MediaMigration::ensure();
+} catch (\Throwable $e) {
+ // 自愈失败不得阻断站点访问
 }
 
 // ===== 插件系统启动 =====
@@ -144,6 +153,20 @@ try {
     error_log('[QBCMS Plugin] boot failed: ' . $e->getMessage());
 }
 
+// 无头 API 公开读保持无状态，禁止下发会话 Cookie（避免破坏 ETag/CDN 缓存）
+// 登录 / 写入 / 会员态端点需要会话承载图形验证码，故仅对 /api/v1/public/* 关闭 Cookie
+$apiV1Path = \qbcms\Core\Router::apiV1Path();
+if ($apiV1Path !== null && ($apiV1Path === '' || strpos($apiV1Path, '/public') === 0)) {
+    ini_set('session.use_cookies', '0');
+}
+
 // 路由分发
 $router = new \qbcms\Core\Router();
+
+// Webhook 出站订阅：请求结束顺手处理待投递队列（开关关闭时为空操作）
+try {
+    \qbcms\Core\Api\Webhook::boot();
+} catch (\Throwable $e) {
+ // 通知通道异常不阻断前台访问
+}
 $router->dispatch();

@@ -9,7 +9,7 @@
  * 全局快捷函数，便于在业务代码中直接调用
  *
  * @param string $event 事件标识
- * @param mixed  ...$args 传递给监听器的参数
+ * @param mixed ...$args 传递给监听器的参数
  * @return void
  */
 function hook($event, ...$args)
@@ -21,8 +21,8 @@ function hook($event, ...$args)
  * 全局快捷函数，便于在业务代码中直接过滤数据
  *
  * @param string $event 事件标识
- * @param mixed  $value 初始值
- * @param mixed  ...$args 额外参数
+ * @param mixed $value 初始值
+ * @param mixed ...$args 额外参数
  * @return mixed 经过监听器修改后的值
  */
 function apply_filter($event, $value, ...$args)
@@ -34,7 +34,7 @@ function apply_filter($event, $value, ...$args)
  *
  * 取值优先级：站点设置 `url_rewrite`（'1' 开 / '0' 关）→ 常量 URL_REWRITE → 默认开启。
  * 老站点没有该设置项时回退常量，行为与升级前完全一致。
- * 单请求内静态缓存，保存设置后由 clear_site_config() 的重载机制刷新。
+ * 单请求内静态缓存，保存设置后由 clear_site_config 的重载机制刷新。
  *
  * @return bool
  */
@@ -58,9 +58,9 @@ function url_rewrite_enabled() {
 }
 
 /**
- * 文章别名功能开关（v1.12.0）
+ * 文章别名功能开关
  * 取值：站点设置 article_alias_enabled（'1' 开 / '0' 关），缺省关闭。
- * 单请求内静态缓存，保存设置后由 clear_site_config() 重载机制刷新。
+ * 单请求内静态缓存，保存设置后由 clear_site_config 重载机制刷新。
  * 注意：只控制「新出链」与「新填写」；解析服务常驻，关闭后已有 slug 仍可解析。
  *
  * @return bool
@@ -110,9 +110,9 @@ function html_static_auto_enabled() {
 function url($controller = 'Index', $action = 'index', $params = []) {
     $base = SITE_URL ?: '';
 
-    // 伪静态模式：URL_REWRITE=true 时生成简洁 URL
+ // 伪静态模式：URL_REWRITE=true 时生成简洁 URL
     if (url_rewrite_enabled()) {
-        // 首页 / 首页分页
+ // 首页 / 首页分页
         if ($controller === 'Home' || $controller === 'Index') {
             if (empty($params)) {
                 return $base . '/';
@@ -121,7 +121,7 @@ function url($controller = 'Index', $action = 'index', $params = []) {
                 return $base . '/page-' . (int)$params['page'] . '/';
             }
         }
-        // 搜索
+ // 搜索
         if ($controller === 'Search') {
             $kw = isset($params['keyword']) ? urlencode($params['keyword']) : '';
             $scope = isset($params['scope']) ? urlencode($params['scope']) : '';
@@ -133,11 +133,11 @@ function url($controller = 'Index', $action = 'index', $params = []) {
             }
             return $base . '/search/' . $kw . '/';
         }
-        // 友情链接申请
+ // 友情链接申请
         if ($controller === 'Link' && $action === 'apply') {
             return $base . '/link/apply/';
         }
-        // 留言板分页
+ // 留言板分页
         if ($controller === 'Guestbook' && $action === 'index') {
             $page = isset($params['page']) ? (int)$params['page'] : 1;
             $cat = isset($params['cat_id']) ? (int)$params['cat_id'] : 0;
@@ -151,7 +151,7 @@ function url($controller = 'Index', $action = 'index', $params = []) {
         }
     }
 
-    // 默认模式：index.php?c=xxx&a=xxx
+ // 默认模式：index.php?c=xxx&a=xxx
     $url = $base . '/index.php?c=' . $controller . '&a=' . $action;
     if (!empty($params)) {
         foreach ($params as $k => $v) {
@@ -170,7 +170,7 @@ function list_url($id) {
     $base  = SITE_URL ?: '';
     $alias = '';
 
-    // 如果传入数组，先取其中的 alias（模式判断优先于别名，完全动态时一律走查询串）
+ // 如果传入数组，先取其中的 alias（模式判断优先于别名，完全动态时一律走查询串）
     if (is_array($id)) {
         $alias = trim((string)($id['alias'] ?? ''));
         $id = (int)($id['id'] ?? 0);
@@ -178,12 +178,12 @@ function list_url($id) {
         $id = (int)$id;
     }
 
-    // 完全动态模式：统一回退到查询串地址
+ // 完全动态模式：统一回退到查询串地址
     if (!url_rewrite_enabled()) {
         return $base . '/index.php?c=List&a=index&id=' . $id;
     }
 
-    // 尝试从缓存中查找别名
+ // 尝试从缓存中查找别名
     if ($alias === '') {
         $alias = get_category_alias($id);
     }
@@ -197,12 +197,12 @@ function list_url($id) {
  * 生成栏目的前台链接（按栏目绑定的内容模型分派）
  *
  * 规则（模型缺失、停用或非自定义模型时一律回退栏目别名，保证不破坏现状）：
- *   空 / article（内置）            -> /{栏目别名}/
- *   内置 page                       -> /{栏目别名}/（未绑定）或 /page/{单页别名}.html（已绑定单页）
- *   内置 topic                      -> /topic/{专题别名}/（已关联专题）或 /topic/（未关联）
- *   内置 guestbook（留言）          -> /guestbook.html（留言本地址）
- *   自定义模型 url_mode=category    -> /{栏目别名}/
- *   自定义模型 url_mode=prefix      -> content_list_url(模型标识)（默认）
+ * 空 / article（内置） -> /{栏目别名}/
+ * 内置 page -> /{栏目别名}/（未绑定）或 /page/{单页别名}.html（已绑定单页）
+ * 内置 topic -> /topic/{专题别名}/（已关联专题）或 /topic/（未关联）
+ * 内置 guestbook（留言） -> /guestbook.html（留言本地址）
+ * 自定义模型 url_mode=category -> /{栏目别名}/
+ * 自定义模型 url_mode=prefix -> content_list_url(模型标识)（默认）
  *
  * @param array|int $cat 栏目数组（含 id/alias/model）或栏目 ID
  * @return string
@@ -244,7 +244,7 @@ function category_url($cat) {
         return list_url($cat);
     }
 
-    // 通用转向优先：命中有效目标时直接返回，不再按模型分派
+ // 通用转向优先：命中有效目标时直接返回，不按模型分派
     $linkTarget = category_link_target($cat);
     if ($linkTarget !== '') {
         return $linkTarget;
@@ -255,7 +255,7 @@ function category_url($cat) {
         return list_url($cat);
     }
 
-    // 内置 page：绑定已有单页时指向该单页地址，否则由栏目别名承载
+ // 内置 page：绑定已有单页时指向该单页地址，否则由栏目别名承载
     if ($model === 'page') {
         $pageId = isset($cat['page_id']) ? (int)$cat['page_id'] : 0;
         if ($pageId > 0 && function_exists('page_url')) {
@@ -264,12 +264,12 @@ function category_url($cat) {
         return list_url($cat);
     }
 
-    // 留言：栏目只作入口，链接落到留言本地址
+ // 留言：栏目只作入口，链接落到留言本地址
     if ($model === 'guestbook') {
         return function_exists('guestbook_url') ? guestbook_url() : list_url($cat);
     }
 
-    // 内置 topic：栏目是专题入口，链接落到专题地址（未关联则落到专题列表）
+ // 内置 topic：栏目是专题入口，链接落到专题地址（未关联则落到专题列表）
     if ($model === 'topic') {
         $topicId = isset($cat['topic_id']) ? (int)$cat['topic_id'] : 0;
         if ($topicId > 0 && function_exists('topic_url')) {
@@ -300,7 +300,7 @@ function category_url($cat) {
 /**
  * 生成文章链接
  * 有栏目别名时输出 /{栏目别名}/{id}.html（与 Router 栏目详情分支口径一致）
- * @param int    $id    文章 ID
+ * @param int $id 文章 ID
  * @param string $alias 栏目别名（留空则按文章所属栏目自动查询）
  * @return string
  */
@@ -308,7 +308,7 @@ function article_url($id, $alias = '') {
     $base = SITE_URL ?: '';
     $slug = '';
     $catAlias = $alias;
-    // 第一参数允许传文章数组（含 id / alias / category_alias），保持旧 int 调用兼容
+ // 第一参数允许传文章数组（含 id / alias / category_alias），保持旧 int 调用兼容
     if (is_array($id)) {
         $row = $id;
         $id = (int)($row['id'] ?? 0);
@@ -321,12 +321,12 @@ function article_url($id, $alias = '') {
     }
     $id = (int)$id;
 
-    // 完全动态模式：统一回退到查询串地址（不再依赖栏目别名）
+ // 完全动态模式：统一回退到查询串地址（不依赖栏目别名）
     if (!url_rewrite_enabled()) {
         return apply_filter('article.url', $base . '/index.php?c=Article&a=index&id=' . $id, $id, $catAlias);
     }
 
-    // 栏目别名或文章别名缺失时，按 id 一次 JOIN 同时取两个 alias（共享缓存，防 N+1）
+ // 栏目别名或文章别名缺失时，按 id 一次 JOIN 同时取两个 alias（共享缓存，防 N+1）
     if ($catAlias === '' || $slug === '') {
         $parts = article_url_parts($id);
         if ($catAlias === '') {
@@ -337,7 +337,7 @@ function article_url($id, $alias = '') {
         }
     }
 
-    // v1.12.0：开关开启且文章有 slug 时输出语义化地址，否则维持原数字地址
+ // 开关开启且文章有 slug 时输出语义化地址，否则维持原数字地址
     $segment = (article_alias_enabled() && $slug !== '') ? $slug : (string)$id;
     if ($catAlias !== '') {
         $url = $base . '/' . $catAlias . '/' . $segment . '.html';
@@ -356,7 +356,7 @@ function page_url($id) {
     $base = SITE_URL ?: '';
     $alias = '';
 
-    // 如果传入数组，直接使用其中的 alias
+ // 如果传入数组，直接使用其中的 alias
     if (is_array($id)) {
         $alias = trim((string)($id['alias'] ?? ''));
         $id = (int)($id['id'] ?? 0);
@@ -364,12 +364,12 @@ function page_url($id) {
         $id = (int)$id;
     }
 
-    // 完全动态模式：统一回退到查询串地址
+ // 完全动态模式：统一回退到查询串地址
     if (!url_rewrite_enabled()) {
         return $base . '/index.php?c=Page&a=show&id=' . $id;
     }
 
-    // 尝试从缓存中查找别名
+ // 尝试从缓存中查找别名
     if ($alias === '') {
         $alias = get_page_alias($id);
     }
@@ -408,7 +408,7 @@ function topic_url($id) {
     $base = SITE_URL ?: '';
     $alias = '';
 
-    // 如果传入数组，直接使用其中的 alias
+ // 如果传入数组，直接使用其中的 alias
     if (is_array($id)) {
         $alias = trim((string)($id['alias'] ?? ''));
         $id = (int)($id['id'] ?? 0);
@@ -416,12 +416,12 @@ function topic_url($id) {
         $id = (int)$id;
     }
 
-    // 完全动态模式：统一回退到查询串地址
+ // 完全动态模式：统一回退到查询串地址
     if (!url_rewrite_enabled()) {
         return $base . '/index.php?c=Topic&a=show&id=' . $id;
     }
 
-    // 尝试从缓存中查找别名
+ // 尝试从缓存中查找别名
     if ($alias === '') {
         $alias = get_topic_alias($id);
     }
@@ -508,9 +508,9 @@ function model_category_alias($name) {
 
 /**
  * 生成模型的规范访问基址（与 Router 的模型一级段/栏目别名口径一致）
- *  - 模型不可用、系统内置            -> /content/{name}（保持旧口径，交由旧路径 301 处理）
- *  - url_mode=category 且有绑定别名   -> /{栏目别名}
- *  - url_mode=prefix（默认）         -> /{url_prefix}
+ * - 模型不可用、系统内置 -> /content/{name}（保持旧口径，交由旧路径 301 处理）
+ * - url_mode=category 且有绑定别名 -> /{栏目别名}
+ * - url_mode=prefix（默认） -> /{url_prefix}
  * @param string $name 模型标识
  * @return string 以 / 开头
  */
@@ -564,9 +564,9 @@ function model_url_base($name) {
  * （url_mode=category 且已绑定栏目时使用 /{栏目别名}/）
  * 否则回退：/index.php?c=Content&a=index&name={model}&page=N
  *
- * @param string $name   模型标识
- * @param int    $page   页码（1 为首页，可省略）
- * @param array  $params 附加查询参数（如 keyword）
+ * @param string $name 模型标识
+ * @param int $page 页码（1 为首页，可省略）
+ * @param array $params 附加查询参数（如 keyword）
  * @return string
  */
 function content_list_url($name, $page = 1, array $params = []) {
@@ -598,7 +598,7 @@ function content_list_url($name, $page = 1, array $params = []) {
  * 否则回退：/index.php?c=Content&a=show&name={model}&id=N
  *
  * @param string $name 模型标识
- * @param int    $id   记录 ID
+ * @param int $id 记录 ID
  * @return string
  */
 function content_url($name, $id) {
@@ -606,7 +606,7 @@ function content_url($name, $id) {
     $name = strtolower(preg_replace('/[^A-Za-z0-9_]/', '', (string)$name));
     $id   = (int)$id;
 
-    // 内置单页模型：统一生成 /page/{别名}.html
+ // 内置单页模型：统一生成 /page/{别名}.html
     if ($name === 'page' && function_exists('page_url')) {
         return page_url($id);
     }
@@ -664,7 +664,7 @@ function article_category_alias($id) {
 
 /**
  * 单篇文章的 URL 要素：栏目别名 + 文章别名，一次 JOIN 取出并进程内缓存。
- * article_url() / article_category_alias() 共用，避免出链逐行重复查库（防 N+1）。
+ * article_url / article_category_alias 共用，避免出链逐行重复查库（防 N+1）。
  * @return array{category:string, slug:string}
  */
 function article_url_parts($id) {
@@ -740,12 +740,14 @@ function redirect($url) {
  * JSON 输出
  */
 function json_output($data, $code = 200) {
-    // 前置输出（Deprecated/Notice 等）会让前端 JSON 解析失败；JSON 响应一律从干净缓冲开始
+ // 前置输出（Deprecated/Notice 等）会让前端 JSON 解析失败；JSON 响应一律从干净缓冲开始
     while (ob_get_level() > 0) {
         @ob_end_clean();
     }
     http_response_code($code);
     header('Content-Type: application/json; charset=utf-8');
+ // 浮点按最短形式输出，避免 1.3332999999999999 这类噪声
+    ini_set('serialize_precision', '-1');
     echo json_encode($data, JSON_UNESCAPED_UNICODE);
     exit;
 }
@@ -794,7 +796,7 @@ function input($key, $default = '', $type = 'get') {
         return $default;
     }
     $val = $source[$key];
-    // 数组类型直接返回（如 categories[]）
+ // 数组类型直接返回（如 categories[]）
     if (is_array($val)) {
         return $val;
     }
@@ -838,19 +840,19 @@ function guestbook_url() {
  * @return string
  */
 function member_sidebar($active = '', $member = null) {
-    // 自动获取会员数据（如果未传入且已登录）
+ // 自动获取会员数据（如果未传入且已登录）
     if ($member === null) {
         $member = member_current();
     }
 
 $base = SITE_URL ?: '';
 
-    // 菜单项来自声明式注册表（\qbcms\Core\MemberMenu）：
-    // 按启用状态与会员权限键过滤，并按 order 排序；插件可在 member.menu 事件上追加或改写。
-    // 需要新增会员中心入口时，注册一项即可，不必改动本函数。
+ // 菜单项来自声明式注册表（\qbcms\Core\MemberMenu）：
+ // 按启用状态与会员权限键过滤，并按 order 排序；插件可在 member.menu 事件上追加或改写。
+ // 需要新增会员中心入口时，注册一项即可，不必改动本函数。
     $items = \qbcms\Core\MemberMenu::available($member);
 
-    // 构建用户信息卡 HTML
+ // 构建用户信息卡 HTML
     $userCard = '';
     if ($member && !empty($member)) {
         $size = 72;
@@ -901,7 +903,7 @@ $html = $userCard;
             continue;
         }
 
-        // 二级菜单：默认收拢，当前页属于该分组时自动展开；点击父项整行切换展开/收起
+ // 二级菜单：默认收拢，当前页属于该分组时自动展开；点击父项整行切换展开/收起
         $groupOpen = $isActive;
         $html .= '<div class="member-nav-group' . ($groupOpen ? ' is-open' : '') . '">';
         $html .= '<a href="' . \qbcms\Core\MemberMenu::url($item) . '"'
@@ -919,7 +921,7 @@ $html = $userCard;
     }
     $html .= '<a href="' . member_url('logout') . '" class="member-nav-logout">退出</a>';
     $html .= '</nav>';
-    // 折叠交互：点击父项整行展开/收起（无脚本时父项仍可跳转我的业务）
+ // 折叠交互：点击父项整行展开/收起（无脚本时父项仍可跳转我的业务）
     $html .= '<script>(function(){if(window.__memberNavToggleBound){return;}window.__memberNavToggleBound=1;'
            . 'document.addEventListener("click",function(ev){'
            . 'var t=ev.target&&ev.target.closest?ev.target.closest(".member-nav-parent[data-nav-toggle]"):null;'
@@ -942,7 +944,7 @@ function get_admin_pagesize($type) {
         $n = (int)$val;
         if ($n > 0) return $n;
     }
-    // 无配置时返回通用默认值
+ // 无配置时返回通用默认值
     return 20;
 }
 /**
@@ -950,7 +952,7 @@ function get_admin_pagesize($type) {
  * @return string
  */
 function get_client_ip() {
-    // M2 修复：默认只信任 REMOTE_ADDR；仅在配置可信反代后才解析 XFF
+ // 默认只信任 REMOTE_ADDR；仅在配置可信反代后才解析 XFF
     $ip = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
     if (!empty(getenv('QBCMS_TRUSTED_PROXY')) && !empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
         $xff = $_SERVER['HTTP_X_FORWARDED_FOR'];
@@ -968,7 +970,7 @@ function get_client_ip() {
  *
  * 文章未上传封面图（thumb 为空）而模板调用了封面图时，用它输出预置图，避免空 src / 破图。
  * 取图优先级：站点配置 default_image → 当前主题 images/no-image.png
- *              → 内置主题 default/images/no-image.png → 内核 static/images/no-image.png。
+ * → 内置主题 default/images/no-image.png → 内核 static/images/no-image.png。
  * 内置主题图排在内核 static/ 之前：static/ 属升级器保护路径，在线升级的站点取不到其中的新图，
  * 而 template/ 可随升级包下发，保证升级后同样有占位图。
  * @return string

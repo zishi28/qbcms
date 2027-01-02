@@ -3,17 +3,17 @@
  * 日志列表视图
  *
  * 接收变量：
- * @var array  $list          日志记录列表
- * @var int    $total         总数
- * @var int    $totalPages    总页数
- * @var int    $page          当前页
- * @var int    $pageSize      每页条数
- * @var array  $filters       筛选条件 [module, action, admin_id, keyword, start_time, end_time]
- * @var array  $moduleLabels  模块中文名映射
- * @var array  $actionLabels  操作类型中文名映射
- * @var string $startDate     开始日期（Y-m-d）
- * @var string $endDate       结束日期（Y-m-d）
- * @var array  $admin         管理员信息
+ * @var array $list 日志记录列表
+ * @var int $total 总数
+ * @var int $totalPages 总页数
+ * @var int $page 当前页
+ * @var int $pageSize 每页条数
+ * @var array $filters 筛选条件 [module, action, admin_id, keyword, start_time, end_time]
+ * @var array $moduleLabels 模块中文名映射
+ * @var array $actionLabels 操作类型中文名映射
+ * @var string $startDate 开始日期（Y-m-d）
+ * @var string $endDate 结束日期（Y-m-d）
+ * @var array $admin 管理员信息
  */
 
 $deleted       = (int)input('deleted', 0, 'get');
@@ -65,13 +65,13 @@ $canConfig = in_array('*', $admin['permissions'] ?? []) || in_array('log_config'
         <?php if ($canClear && !empty($list)): ?>
         <a href="<?php echo admin_url('Log', 'clear'); ?>"
            class="btn btn-danger"
-           onclick="return confirm('警告：确定清空全部日志吗？记录将标记删除并从列表隐藏（等保合规不物理删除），可在日志审计中恢复。');">清空日志</a>
+           onclick="return confirm('确定清空全部日志吗？记录将标记删除并从列表隐藏（等保合规不物理删除），可在日志审计中恢复。');">清空日志</a>
         <?php endif; ?>
     </div>
 </div>
 
 <!-- 筛选面板 -->
-<div class="panel" style="margin-bottom: 16px;">
+<div class="panel u-mb-16">
     <div class="panel-body">
         <form method="get" action="" class="filter-bar">
             <input type="hidden" name="c" value="Log">
@@ -115,16 +115,7 @@ $canConfig = in_array('*', $admin['permissions'] ?? []) || in_array('log_config'
 </div>
 
 <!-- 分页条数 -->
-<div style="display:flex;justify-content:flex-end;align-items:center;gap:4px;font-size:13px;color:var(--admin-text-secondary);margin-bottom:12px;">
-    <label style="font-size:13px;color:var(--admin-text-secondary);">每页</label>
-    <select class="form-select-inline" onchange="location.href='<?php echo log_page_url(1, $filters, $startDate, $endDate, $pageSize); ?>&pageSize='+this.value">
-        <option value="10" <?php echo $pageSize==10?'selected':''; ?>>10</option>
-        <option value="20" <?php echo $pageSize==20?'selected':''; ?>>20</option>
-        <option value="50" <?php echo $pageSize==50?'selected':''; ?>>50</option>
-        <option value="100" <?php echo $pageSize==100?'selected':''; ?>>100</option>
-    </select>
-    <label style="font-size:13px;color:var(--admin-text-secondary);">条</label>
-</div>
+<?php echo admin_page_size($pageSize, log_page_url(1, $filters, $startDate, $endDate, $pageSize), [], true); ?>
 
 <!-- 日志表格 -->
 <div class="panel">
@@ -132,35 +123,31 @@ $canConfig = in_array('*', $admin['permissions'] ?? []) || in_array('log_config'
         <table class="data-table">
             <thead>
                 <tr>
-                    <th style="width: 50px;">ID</th>
-                    <th style="width: 90px;">管理员</th>
-                    <th style="width: 80px;">模块</th>
-                    <th style="width: 70px;">操作</th>
+                    <th class="w-50">ID</th>
+                    <th class="w-90">管理员</th>
+                    <th class="w-80">模块</th>
+                    <th class="w-70">操作</th>
                     <th>对象</th>
-                    <th style="width: 130px;">IP</th>
-                    <th style="width: 150px;">时间</th>
-                    <th style="width: 100px;">操作</th>
+                    <th class="w-130">IP</th>
+                    <th class="w-150">时间</th>
+                    <th class="w-100">操作</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($list)): ?>
-                <tr>
-                    <td colspan="8" style="text-align: center; padding: 40px; color: var(--admin-text-muted);">
-                        暂无日志记录
-                    </td>
-                </tr>
+                <?php echo admin_empty_row(8, '暂无日志记录'); ?>
                 <?php else: ?>
                     <?php foreach ($list as $row): ?>
                     <tr>
-                        <td style="text-align: center;"><?php echo (int)$row['id']; ?></td>
-                        <td style="font-size: 13px;"><?php echo e($row['admin_display'] ?? $row['admin_username']); ?></td>
+                        <td class="u-center"><?php echo (int)$row['id']; ?></td>
+                        <td class="u-fs-13"><?php echo e($row['admin_display'] ?? $row['admin_username']); ?></td>
                         <td>
                             <span class="badge badge-module-<?php echo e($row['module']); ?>"><?php echo e($row['module_label']); ?></span>
                         </td>
                         <td>
                             <span class="badge badge-action-<?php echo e($row['action']); ?>"><?php echo e($row['action_label']); ?></span>
                         </td>
-                        <td style="font-size: 13px; color: var(--admin-text-secondary);">
+                        <td class="u-fs-13 u-secondary">
                             <?php if (!empty($row['object_name'])): ?>
                                 <?php echo e(mb_substr($row['object_name'], 0, 60)); ?>
                                 <?php if (mb_strlen($row['object_name']) > 60) echo '...'; ?>
@@ -170,8 +157,8 @@ $canConfig = in_array('*', $admin['permissions'] ?? []) || in_array('log_config'
                                 <span style="color:#ccc;">-</span>
                             <?php endif; ?>
                         </td>
-                        <td style="font-size: 12px; color: var(--admin-text-muted);"><?php echo e($row['ip']); ?></td>
-                        <td style="font-size: 12px; color: var(--admin-text-muted);"><?php echo e($row['time_str']); ?></td>
+                        <td class="u-fs-12 u-muted"><?php echo e($row['ip']); ?></td>
+                        <td class="u-fs-12 u-muted"><?php echo e($row['time_str']); ?></td>
                         <td class="td-actions">
                             <a href="<?php echo admin_url('Log', 'detail', ['id' => $row['id']]); ?>" class="btn-mini">详情</a>
                             <?php if ($canDelete): ?>
@@ -207,7 +194,7 @@ $canConfig = in_array('*', $admin['permissions'] ?? []) || in_array('log_config'
                 <input type="date" name="end_date" style="padding:6px 10px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);font-size:14px;">
             </div>
             <div class="filter-group">
-                <button type="submit" class="btn btn-danger" onclick="return confirm('警告：将删除符合以上条件的所有日志，确定吗？');">批量删除</button>
+                <button type="submit" class="btn btn-danger" onclick="return confirm('确定删除符合以上条件的所有日志吗？');">批量删除</button>
             </div>
         </form>
     </div>
@@ -215,29 +202,8 @@ $canConfig = in_array('*', $admin['permissions'] ?? []) || in_array('log_config'
 <?php endif; ?>
 
 <!-- 分页 -->
-<?php if ($totalPages > 1): ?>
-<div class="pagination">
-    <?php if ($page > 1): ?>
-    <a href="<?php echo log_page_url(1, $filters, $startDate, $endDate, $pageSize); ?>" class="page-link">首页</a>
-    <a href="<?php echo log_page_url($page - 1, $filters, $startDate, $endDate, $pageSize); ?>" class="page-link">上一页</a>
-    <?php endif; ?>
 
-    <?php
-    $start = max(1, $page - 3);
-    $end = min($totalPages, $page + 3);
-    for ($i = $start; $i <= $end; $i++):
-    ?>
-    <a href="<?php echo log_page_url($i, $filters, $startDate, $endDate, $pageSize); ?>"
-       class="page-link <?php echo $i === $page ? 'active' : ''; ?>"><?php echo $i; ?></a>
-    <?php endfor; ?>
-
-    <?php if ($page < $totalPages): ?>
-    <a href="<?php echo log_page_url($page + 1, $filters, $startDate, $endDate, $pageSize); ?>" class="page-link">下一页</a>
-    <a href="<?php echo log_page_url($totalPages, $filters, $startDate, $endDate, $pageSize); ?>" class="page-link">末页</a>
-    <?php endif; ?>
-    <span class="page-info">第 <?php echo $page; ?> / <?php echo $totalPages; ?> 页</span>
-</div>
-<?php endif; ?>
+<?php echo admin_pagination($page, $totalPages, function ($p) use ($filters, $startDate, $endDate, $pageSize) { return log_page_url($p, $filters, $startDate, $endDate, $pageSize); }); ?>
 
 <style>
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }

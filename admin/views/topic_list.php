@@ -3,8 +3,8 @@
  * 专题列表视图
  *
  * 接收变量：
- * @var array $topics  专题列表
- * @var array $admin   管理员信息
+ * @var array $topics 专题列表
+ * @var array $admin 管理员信息
  */
 
 $saved = (int)input('saved', 0, 'get');
@@ -37,33 +37,29 @@ $errorMsg = input('error', '', 'get');
     <div class="panel-header">
         <h3>专题列表</h3>
     </div>
-    <div class="panel-body" style="padding: 0;">
+    <div class="panel-body u-p0">
         <table class="data-table">
             <thead>
                 <tr>
-                    <th style="width: 50px;">ID</th>
-                    <th style="width: 60px;">排序</th>
-                    <th style="width: 180px;">专题名称</th>
+                    <th class="w-50">ID</th>
+                    <th class="w-60">排序</th>
+                    <th class="w-180">专题名称</th>
                     <th style="width: 35%;">描述</th>
-                    <th style="width: 100px;">封面图</th>
-                    <th style="width: 80px;">状态</th>
-                    <th style="width: 80px;">文章数</th>
-                    <th style="width: 100px;">专题文章</th>
-                    <th style="width: 140px;">操作</th>
+                    <th class="w-100">封面图</th>
+                    <th class="w-80">状态</th>
+                    <th class="w-80">文章数</th>
+                    <th class="w-100">专题文章</th>
+                    <th class="w-140">操作</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($topics)): ?>
-                <tr>
-                    <td colspan="9" style="text-align: center; padding: 40px; color: var(--admin-text-muted);">
-                        暂无专题，点击右上角"添加专题"创建第一个专题
-                    </td>
-                </tr>
+                <?php echo admin_empty_row(9, '暂无专题，点击右上角"添加专题"创建第一个专题'); ?>
                 <?php else: ?>
                     <?php foreach ($topics as $topic): ?>
                 <tr>
-                    <td style="text-align: center;"><code style="font-size:13px;color:var(--admin-primary);background:#f0f4ff;padding:2px 6px;border-radius:var(--admin-radius);"><?php echo (int)$topic['id']; ?></code></td>
-                    <td style="text-align: center;"><?php echo (int)$topic['sort']; ?></td>
+                    <td class="u-center"><code style="font-size:13px;color:var(--admin-primary);background:#f0f4ff;padding:2px 6px;border-radius:var(--admin-radius);"><?php echo (int)$topic['id']; ?></code></td>
+                    <td class="u-center"><?php echo (int)$topic['sort']; ?></td>
                     <td>
                         <a href="<?php echo topic_url($topic['id']); ?>" target="_blank" title="前台查看" class="cat-name" style="color: var(--admin-text);">
                             <?php echo e($topic['title']); ?>
@@ -74,7 +70,7 @@ $errorMsg = input('error', '', 'get');
                             <?php if (!empty($topic['image'])): ?>
                             <img src="<?php echo e($topic['image']); ?>" style="max-height: 40px; max-width: 80px; object-fit: cover; border-radius: 3px;">
                             <?php else: ?>
-                            <span style="color: var(--admin-text-muted); font-size: 12px;">-</span>
+                            <span class="u-muted u-fs-12">-</span>
                             <?php endif; ?>
                         </td>
                         <td>
@@ -84,7 +80,7 @@ $errorMsg = input('error', '', 'get');
                             <span class="badge badge-muted">隐藏</span>
                             <?php endif; ?>
                         </td>
-                        <td style="text-align: center;">
+                        <td class="u-center">
                             <?php echo (int)($articleCounts[$topic['id']] ?? 0); ?>
                         </td>
                         <td style="text-align: center; white-space: nowrap;">

@@ -2,15 +2,15 @@
 /**
  * 上传文件管理视图（支持列表/图标双视图）
  *
- * @var array  $files       当前目录文件列表
- * @var array  $folders     当前目录文件夹列表
- * @var int    $totalCount  全站文件总数
- * @var string $totalSize   全站总大小
- * @var string $uploadDir   上传目录标识（相对路径 'uploads'，供前端拼接 URL）
- * @var string $currentDir  当前浏览子目录（相对 uploads/）
- * @var array  $breadcrumbs 面包屑路径
- * @var array  $allowedTypes 允许上传类型（分类 => 扩展名数组，来自站点配置）
- * @var array  $admin       当前管理员信息
+ * @var array $files 当前目录文件列表
+ * @var array $folders 当前目录文件夹列表
+ * @var int $totalCount 全站文件总数
+ * @var string $totalSize 全站总大小
+ * @var string $uploadDir 上传目录标识（相对路径 'uploads'，供前端拼接 URL）
+ * @var string $currentDir 当前浏览子目录（相对 uploads/）
+ * @var array $breadcrumbs 面包屑路径
+ * @var array $allowedTypes 允许上传类型（分类 => 扩展名数组，来自站点配置）
+ * @var array $admin 当前管理员信息
  */
 
 // 扩展名 => 分类 倒排索引 + 分类图标
@@ -57,12 +57,12 @@ function upload_file_label_html($ext, $extCategory, $typeLabels) {
 <div class="page-header">
     <div class="page-header-left">
         <h2><span class="icon">&#128194;</span> 上传文件管理</h2>
-        <p class="page-desc">浏览和管理 uploads/ 目录下的上传文件（类型以站点设置-系统功能-上传文件类型勾选为准）。支持列表视图与图标视图切换。</p>
+        <p class="page-desc">浏览和管理 uploads/ 目录下的上传文件（类型以站点设置-上传与媒体-上传文件类型勾选为准）。支持列表视图与图标视图切换。</p>
     </div>
 </div>
 
 <!-- 概览卡片 -->
-<div class="stat-grid" style="margin-bottom:16px;">
+<div class="stat-grid u-mb-16">
     <div class="stat-card">
         <div class="stat-label">文件总数</div>
         <div class="stat-value"><?php echo $totalCount; ?></div>
@@ -84,7 +84,7 @@ function upload_file_label_html($ext, $extCategory, $typeLabels) {
         <a href="<?php echo admin_url('Upload', 'index'); ?>" style="color:var(--admin-primary);">uploads</a>
         <?php if (!empty($breadcrumbs)): ?>
             <?php foreach ($breadcrumbs as $crumb): ?>
-                <span style="color:var(--admin-text-muted);">/</span>
+                <span class="u-muted">/</span>
                 <a href="<?php echo admin_url('Upload', 'index', ['dir' => $crumb['path']]); ?>" style="color:var(--admin-primary);"><?php echo e($crumb['name']); ?></a>
             <?php endforeach; ?>
         <?php endif; ?>
@@ -113,18 +113,18 @@ function upload_file_label_html($ext, $extCategory, $typeLabels) {
                 <table class="data-table">
                     <thead>
                         <tr>
-                            <th style="width:60px;text-align:center;">预览</th>
+                            <th class="w-60 u-center">预览</th>
                             <th style="text-align:left;">路径</th>
-                            <th style="width:90px;text-align:right;">大小</th>
-                            <th style="width:140px;text-align:center;">修改时间</th>
-                            <th style="width:80px;text-align:center;">操作</th>
+                            <th class="w-90 u-right">大小</th>
+                            <th class="w-140 u-center">修改时间</th>
+                            <th class="w-80 u-center">操作</th>
                         </tr>
                     </thead>
                     <tbody>
                         <!-- 文件夹行 -->
                         <?php foreach ($folders as $f): ?>
                         <tr>
-                            <td style="text-align:center;">
+                            <td class="u-center">
                                 <a href="<?php echo admin_url('Upload', 'index', ['dir' => $f['relative']]); ?>" style="text-decoration:none;">
                                     <span style="font-size:28px;color:#f59e0b;">&#128193;</span>
                                 </a>
@@ -133,11 +133,11 @@ function upload_file_label_html($ext, $extCategory, $typeLabels) {
                                 <a href="<?php echo admin_url('Upload', 'index', ['dir' => $f['relative']]); ?>" style="color:var(--admin-primary);text-decoration:none;">
                                     <strong><?php echo e($f['name']); ?></strong>
                                 </a>
-                                <span style="color:var(--admin-text-muted);font-size:12px;">(<?php echo e($f['relative']); ?>)</span>
+                                <span class="u-muted u-fs-12">(<?php echo e($f['relative']); ?>)</span>
                             </td>
-                            <td style="text-align:right;">-</td>
-                            <td style="text-align:center;">-</td>
-                            <td style="text-align:center;">
+                            <td class="u-right">-</td>
+                            <td class="u-center">-</td>
+                            <td class="u-center">
                                 <a href="<?php echo admin_url('Upload', 'index', ['dir' => $f['relative']]); ?>" class="btn btn-sm">打开</a>
                             </td>
                         </tr>
@@ -149,7 +149,7 @@ function upload_file_label_html($ext, $extCategory, $typeLabels) {
                             $fLabel = upload_file_label_html($fExt, $extCategory, $typeLabels);
                         ?>
                         <tr>
-                            <td style="text-align:center;">
+                            <td class="u-center">
                                 <?php if ($isImg): ?>
                                 <a href="/uploads/<?php echo e($f['relative']); ?>" target="_blank" title="点击打开图片">
                                     <img src="/uploads/<?php echo e($f['relative']); ?>" alt="" style="width:50px;height:50px;object-fit:cover;border-radius:var(--admin-radius);background:#f1f5f9;display:block;margin:0 auto;"
@@ -163,11 +163,11 @@ function upload_file_label_html($ext, $extCategory, $typeLabels) {
                                 <a href="/uploads/<?php echo e($f['relative']); ?>" target="_blank" style="color:#334155;text-decoration:none;" title="打开文件">
                                     <?php echo e($f['relative']); ?>
                                 </a>
-                                <span style="color:var(--admin-text-muted);font-size:12px;">(<?php echo e($fLabel); ?>)</span>
+                                <span class="u-muted u-fs-12">(<?php echo e($fLabel); ?>)</span>
                             </td>
-                            <td style="text-align:right;"><?php echo e($f['size']); ?></td>
-                            <td style="text-align:center;"><?php echo e($f['mtime']); ?></td>
-                            <td style="text-align:center;">
+                            <td class="u-right"><?php echo e($f['size']); ?></td>
+                            <td class="u-center"><?php echo e($f['mtime']); ?></td>
+                            <td class="u-center">
                                 <button type="button" class="btn btn-sm btn-danger" onclick="deleteFile('<?php echo e($f['relative']); ?>')" title="删除">删除</button>
                             </td>
                         </tr>
@@ -247,7 +247,7 @@ function switchView(view) {
 
 // 删除文件
 function deleteFile(file) {
-    if (!confirm('确定要删除文件「' + file + '」吗？\n此操作不可恢复！')) return;
+    if (!confirm('确定删除文件「' + file + '」吗？此操作不可恢复。')) return;
     var xhr = new XMLHttpRequest();
     xhr.open('POST', '<?php echo admin_url("Upload", "delete"); ?>', true);
     xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');

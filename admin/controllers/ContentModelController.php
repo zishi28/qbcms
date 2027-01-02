@@ -3,13 +3,13 @@
  * ContentModelController - 后台「内容模型」管理与通用内容 CRUD
  *
  * 职责：
- *   1. 模型管理：列出 / 新建 / 编辑 / 删除动态内容模型（字段引擎）。
- *      系统内置模型（文章 / 单页 / 专题）只读：可查看，禁止编辑与删除。
- *   2. 内容管理：对任意动态模型做列表 / 新增 / 编辑 / 删除，
- *      表单控件由字段类型驱动，无需为每个内容类型写专用控制器与视图。
+ * 1. 模型管理：列出 / 新建 / 编辑 / 删除动态内容模型（字段引擎）。
+ * 系统内置模型（文章 / 单页 / 专题）只读：可查看，禁止编辑与删除。
+ * 2. 内容管理：对任意动态模型做列表 / 新增 / 编辑 / 删除，
+ * 表单控件由字段类型驱动，无需为每个内容类型写专用控制器与视图。
  *
  * 依赖：qbcms\Core\Db\ModelStore（元数据与结构）、qbcms\Core\DynamicModel（内容 CRUD）、
- *       qbcms\Core\ModelRegistry（字段定义与表单控件描述）、qbcms\Core\Manifest（字段类型白名单）。
+ * qbcms\Core\ModelRegistry（字段定义与表单控件描述）、qbcms\Core\Manifest（字段类型白名单）。
  *
  * 权限：本控制器映射到权限标识 content_model（见 _rbac_permission_map.md）。
  *
@@ -28,10 +28,10 @@ use qbcms\Core\ModelRegistry;
 
 class ContentModelController extends Controller
 {
-    /** @var ModelStore */
+ /** @var ModelStore */
     private $store;
 
-    /** @var int 内容列表每页条数 */
+ /** @var int 内容列表每页条数 */
     const PER_PAGE = 20;
 
     public function __construct()
@@ -41,16 +41,16 @@ class ContentModelController extends Controller
         $this->store = new ModelStore($this->db, null, ModelRegistry::instance());
     }
 
-    /**
-     * 重活前置：把会话数据写盘并释放 PHP 会话文件锁
-     *
-     * 背景：index()/content() 每次都会做表结构自愈（DDL + 内置模型播种）。PHP 默认在请求
-     * 结束才写 session 文件；一旦请求耗时过长被 FastCGI/IIS 终止，本次会话写入随之丢失，
-     * 下一次点击就被 checkAdminLogin() 判定为未登录，表现为「点内容模型 → 跳回登录页」。
-     * 先 session_write_close() 后登录态已落盘；渲染需要 CSRF token 时由 ensure_session() 重开。
-     *
-     * @return void
-     */
+ /**
+ * 重活前置：把会话数据写盘并释放 PHP 会话文件锁
+ *
+ * 背景：index/content 每次都会做表结构自愈（DDL + 内置模型播种）。PHP 默认在请求
+ * 结束才写 session 文件；一旦请求耗时过长被 FastCGI/IIS 终止，本次会话写入随之丢失，
+ * 下一次点击就被 checkAdminLogin 判定为未登录，表现为「点内容模型 → 跳回登录页」。
+ * 先 session_write_close 后登录态已落盘；渲染需要 CSRF token 时由 ensure_session 重开。
+ *
+ * @return void
+ */
     private function releaseSessionForSchemaWork()
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
@@ -58,23 +58,23 @@ class ContentModelController extends Controller
         }
     }
 
-    // ================================================================
-    // 一、模型管理
-    // ================================================================
+ // ================================================================
+ // 一、模型管理
+ // ================================================================
 
-    /**
-     * 模型列表
-     */
+ /**
+ * 模型列表
+ */
     public function index()
     {
-        // 模型（定义）管理需精确持有 content_model，模型内容子键不可进入
+ // 模型（定义）管理需精确持有 content_model，模型内容子键不可进入
         if (!$this->hasPermission('content_model')) {
             $this->adminDisplay('no_permission', ['admin' => $this->getAdmin()]);
             return;
         }
-        // 结构自愈是本页唯一的重活（建表/加列/播种），MySQL 大表上可能耗时数十秒：
-        // 先把会话落盘并释放文件锁，避免请求超时或被 IIS 终止时会话没写回，
-        // 导致下一次点击被当成未登录而踢回登录页（多站点反馈的「点内容模型就退出」）。
+ // 结构自愈是本页唯一的重活（建表/加列/播种），MySQL 大表上可能耗时数十秒：
+ // 先把会话落盘并释放文件锁，避免请求超时或被 IIS 终止时会话没写回，
+ // 导致下一次点击被当成未登录而踢回登录页（多站点反馈的「点内容模型就退出」）。
         $this->releaseSessionForSchemaWork();
         $error = '';
         try {
@@ -95,12 +95,12 @@ class ContentModelController extends Controller
         ]);
     }
 
-    /**
-     * 新建模型（GET 显示表单 / POST 提交）
-     */
+ /**
+ * 新建模型（GET 显示表单 / POST 提交）
+ */
     public function create()
     {
-        // 新建模型（定义）需精确持有 content_model
+ // 新建模型（定义）需精确持有 content_model
         if (!$this->hasPermission('content_model')) {
             $this->adminDisplay('no_permission', ['admin' => $this->getAdmin()]);
             return;
@@ -109,8 +109,8 @@ class ContentModelController extends Controller
             $this->save();
             return;
         }
-        // 常用模型预设：选择后预填模型信息与字段；
-        // 模型标识、数据表名、URL 前缀固定为预设标识，其余内容与字段可继续修改。
+ // 常用模型预设：选择后预填模型信息与字段；
+ // 模型标识、数据表名、URL 前缀固定为预设标识，其余内容与字段可继续修改。
         $presetKey = strtolower(trim((string)input('preset', '', 'get')));
         $presets   = ContentModelPresets::all();
         $preset    = ContentModelPresets::get($presetKey);
@@ -154,12 +154,12 @@ class ContentModelController extends Controller
         ]);
     }
 
-    /**
-     * 编辑模型（GET 显示表单 / POST 提交）
-     */
+ /**
+ * 编辑模型（GET 显示表单 / POST 提交）
+ */
     public function edit()
     {
-        // 字段/定义编辑需精确持有 content_model
+ // 字段/定义编辑需精确持有 content_model
         if (!$this->hasPermission('content_model')) {
             $this->adminDisplay('no_permission', ['admin' => $this->getAdmin()]);
             return;
@@ -168,14 +168,14 @@ class ContentModelController extends Controller
         if ($name === '') {
             $name = strtolower(trim((string)input('name', '', 'post')));
         }
-        // 同 index()：列表页也会触发结构自愈，先释放会话锁再干活
+ // 同 index：列表页也会触发结构自愈，先释放会话锁再干活
         $this->releaseSessionForSchemaWork();
         $def = $this->store->findModel($name);
         if ($def === null) {
             redirect(admin_url('ContentModel') . '&error=' . urlencode('模型不存在'));
         }
-        // 内置模型允许进入「字段管理」：内置字段不可删、不可改字段名与类型，
-        // 但可改显示名/必填/可搜索/排序，并可新增与维护自定义字段。
+ // 内置模型允许进入「字段管理」：内置字段不可删、不可改字段名与类型，
+ // 但可改显示名/必填/可搜索/排序，并可新增与维护自定义字段。
         if ($this->isPost()) {
             $this->save();
             return;
@@ -190,9 +190,9 @@ class ContentModelController extends Controller
         ]);
     }
 
-    /**
-     * 保存模型（供 create/edit 的 POST 分支调用）
-     */
+ /**
+ * 保存模型（供 create/edit 的 POST 分支调用）
+ */
     private function save()
     {
         if (!$this->hasPermission('content_model')) {
@@ -201,12 +201,12 @@ class ContentModelController extends Controller
         }
         $action = (string)input('action', 'create', 'post');
 
-        // 常用模型预设：新建时若携带预设标识，模型标识与数据表名强制以预设为准，
-        // 避免前端改动导致预设字段与表结构错位；标题、说明、字段等仍取提交值。
+ // 常用模型预设：新建时若携带预设标识，模型标识与数据表名强制以预设为准，
+ // 避免前端改动导致预设字段与表结构错位；标题、说明、字段等仍取提交值。
         $presetKey = strtolower(trim((string)input('preset', '', 'post')));
         $presetApplied = ($action === 'create' && ContentModelPresets::has($presetKey));
-        // 克隆为自定义标识：product2 / en_product 等。留空或与预设同名时沿用预设标识，
-        // 表名与 URL 前缀跟随最终标识，字段与模板从预设复制，互不影响。
+ // 克隆为自定义标识：product2 / en_product 等。留空或与预设同名时沿用预设标识，
+ // 表名与 URL 前缀跟随最终标识，字段与模板从预设复制，互不影响。
         $presetName = $presetApplied ? strtolower(trim((string)input('preset_name', '', 'post'))) : '';
         if ($presetName !== '' && !preg_match('/^[a-z][a-z0-9_]{0,63}$/', $presetName)) {
             redirect(admin_url('ContentModel', 'create', ['preset' => $presetKey])
@@ -228,9 +228,9 @@ class ContentModelController extends Controller
         $duplicateFields = [];
         $fields = $this->collectFieldsFromPost($duplicateFields);
 
-        // 预设套用：textarea 类字段的 placeholder/hint 由字段 options 承载，而字段表里该类型的
-        // options 输入框是禁用的、不随表单提交，保存后会被清成空数组（新装站点因此丢失示例与说明）。
-        // 这里按预设定义把空缺的 options 补回；用户已提交的 options 一律不覆盖。
+ // 预设套用：textarea 类字段的 placeholder/hint 由字段 options 承载，而字段表里该类型的
+ // options 输入框是禁用的、不随表单提交，保存后会被清成空数组（新装站点因此丢失示例与说明）。
+ // 这里按预设定义把空缺的 options 补回；用户已提交的 options 一律不覆盖。
         if ($presetApplied) {
             $presetDef    = ContentModelPresets::get($presetKey);
             $presetFields = (isset($presetDef['fields']) && is_array($presetDef['fields'])) ? $presetDef['fields'] : [];
@@ -245,7 +245,7 @@ class ContentModelController extends Controller
             }
         }
         if (!empty($duplicateFields)) {
-            // 字段名即数据表列名，重复会被静默合并成一列；必须拒绝并明确指出是哪几个
+ // 字段名即数据表列名，重复会被静默合并成一列；必须拒绝并明确指出是哪几个
             $errUrl = ($action === 'edit')
                 ? admin_url('ContentModel', 'edit', ['name' => $name])
                 : admin_url('ContentModel', 'create');
@@ -256,15 +256,15 @@ class ContentModelController extends Controller
             return;
         }
 
-        // ---- 系统内置模型：走「内置字段锁定 + 自定义字段可扩展」专用保存路径 ----
-        // 仅开放字段元数据编辑：内置字段结构（name/type/length/index）以内置声明为准，
-        // 可改显示名（label_locked 除外）、必填、可搜索、默认值、排序；
-        // 可新增 / 修改 / 删除自定义字段（删除前若已有数据须二次确认）。
-        // 模型级标题、表名、状态、URL 配置一律不改（由系统维护）。
+ // ---- 系统内置模型：走「内置字段锁定 + 自定义字段可扩展」专用保存路径 ----
+ // 仅开放字段元数据编辑：内置字段结构（name/type/length/index）以内置声明为准，
+ // 可改显示名（label_locked 除外）、必填、可搜索、默认值、排序；
+ // 可新增 / 修改 / 删除自定义字段（删除前若已有数据须二次确认）。
+ // 模型级标题、表名、状态、URL 配置一律不改（由系统维护）。
         if ($action === 'edit') {
             $existing = $this->store->findModel($name);
             if (!empty($existing['is_system'])) {
-                // 内置模型的「允许前台投稿」属于模型能力配置（options），仍允许单独调整
+ // 内置模型的「允许前台投稿」属于模型能力配置（options），仍允许单独调整
                 if (isset($_POST['member_post'])) {
                     $this->store->setModelOption($name, 'member_post', ((int)input('member_post', 0, 'post') === 1) ? 1 : 0);
                 }
@@ -280,7 +280,7 @@ class ContentModelController extends Controller
             }
         }
 
-        // ---- URL 命名配置（写入 options JSON，不改表结构）----
+ // ---- URL 命名配置（写入 options JSON，不改表结构）----
         $urlMode = strtolower(trim((string)input('url_mode', 'prefix', 'post')));
         if ($urlMode !== 'category') {
             $urlMode = 'prefix';
@@ -314,7 +314,7 @@ class ContentModelController extends Controller
                 $options = $oldDef['options'];
             }
         } elseif ($presetApplied) {
-            // 预设自带的展示参数与模板名随模型一起复制（列表/详情模板不会被派生成 product2_list）
+ // 预设自带的展示参数与模板名随模型一起复制（列表/详情模板不会被派生成 product2_list）
             $presetDef = ContentModelPresets::get($presetKey);
             if (is_array($presetDef) && isset($presetDef['options']) && is_array($presetDef['options'])) {
                 $options = $presetDef['options'];
@@ -322,13 +322,13 @@ class ContentModelController extends Controller
         }
         $options['url_mode']   = $urlMode;
         $options['url_prefix'] = $urlPrefix;
-        // ---- 前台投稿开关（写入 options JSON，不改表结构）----
-        // 与栏目级「允许会员投稿」共同决定会员投稿下拉；非文章模型开启时后台提示需同时打开栏目开关。
+ // ---- 前台投稿开关（写入 options JSON，不改表结构）----
+ // 与栏目级「允许会员投稿」共同决定会员投稿下拉；非文章模型开启时后台提示需同时打开栏目开关。
         $options['member_post'] = ((int)input('member_post', 0, 'post') === 1) ? 1 : 0;
-        // ---- 模型能力开关（声明式能力表驱动：写入 options JSON）----
-        // 列型能力：关闭时只停用渲染与写入白名单，不回滚物理列（避免数据丢失）。
-        // 门控型能力：不建物理列，开关与主体维度由消费点（前台渲染 / 受理端 / 读取端）读取。
-        // 统一做「等于 1 才为 1，否则为 0」的归一化，避免空值阻塞写入。
+ // ---- 模型能力开关（声明式能力表驱动：写入 options JSON）----
+ // 列型能力：关闭时只停用渲染与写入白名单，不回滚物理列（避免数据丢失）。
+ // 门控型能力：不建物理列，开关与主体维度由消费点（前台渲染 / 受理端 / 读取端）读取。
+ // 统一做「等于 1 才为 1，否则为 0」的归一化，避免空值阻塞写入。
         foreach (ContentCapabilities::available() as $capKey => $capDef) {
             $options[$capKey] = ((int)input($capKey, 0, 'post') === 1) ? 1 : 0;
             if ($capDef['audienceKey'] !== '') {
@@ -342,7 +342,7 @@ class ContentModelController extends Controller
                 }
                 $options[$capDef['audienceKey']] = $audience;
 
-                // 主体为「仅指定角色」时记录角色白名单；其它主体与空白名单一律清除，避免残留旧配置
+ // 主体为「仅指定角色」时记录角色白名单；其它主体与空白名单一律清除，避免残留旧配置
                 $rolesKey = ContentCapabilities::audienceRolesKey($capKey);
                 $roles    = [];
                 if ($audience === ContentCapabilities::AUDIENCE_ROLE
@@ -362,10 +362,10 @@ class ContentModelController extends Controller
             }
         }
 
-        // ---- 字段级访问范围（模型层声明）----
-        // 新键 field_access：逐字段选择「公开 / 仅登录 / 指定角色」；
-        // 同时派生旧键 restricted_fields（=非公开字段），供历史模板与旧读取路径使用。
-        // 只接受本模型实际存在的字段名，字段被移除后自动从清单中剔除。
+ // ---- 字段级访问范围（模型层声明）----
+ // 新键 field_access：逐字段选择「公开 / 仅登录 / 指定角色」；
+ // 同时派生旧键 restricted_fields（=非公开字段），供历史模板与旧读取路径使用。
+ // 只接受本模型实际存在的字段名，字段被移除后自动从清单中剔除。
         $validFieldNames = array_keys($fields);
         $fieldAccessRaw  = (isset($_POST['field_access']) && is_array($_POST['field_access']))
             ? $_POST['field_access'] : [];
@@ -388,7 +388,7 @@ class ContentModelController extends Controller
             $fieldAccess[$faName] = ['audience' => $faAud, 'roles' => $faRoles];
         }
 
-        // 旧键兼容：表单未提交 field_access 时，沿用旧的复选框提交
+ // 旧键兼容：表单未提交 field_access 时，沿用旧的复选框提交
         $restricted = array_keys($fieldAccess);
         if ($fieldAccess === [] && isset($_POST['restricted_fields']) && is_array($_POST['restricted_fields'])) {
             foreach ($_POST['restricted_fields'] as $rfName) {
@@ -430,36 +430,36 @@ class ContentModelController extends Controller
             redirect($backUrl . '&error=' . urlencode($e->getMessage()));
             return;
         }
-        // 模型保存成功后，按特性开关补齐内容表物理列（只增列，幂等）
+ // 模型保存成功后，按特性开关补齐内容表物理列（只增列，幂等）
         $this->syncFeatureColumns($name, $options);
-        // 能力开关（含门控型与主体维度）变更后，按模型全量重建历史详情静态页：
-        // 现有 trigger('model', ['name'=>..]) 在无 id 时会早退、不重建历史详情，
-        // 只重建单条详情与模型列表页，故关闭评论后旧静态页会残留评论区。
-        // refreshModelAll() 是实例方法（trigger() 才是静态入口），必须实例化后调用；
-        // 静态刷新失败不应阻断模型保存主流程，故做兜底。
+ // 能力开关（含门控型与主体维度）变更后，按模型全量重建历史详情静态页：
+ // 现有 trigger('model', ['name'=>..]) 在无 id 时会早退、不重建历史详情，
+ // 只重建单条详情与模型列表页，故关闭评论后旧静态页会残留评论区。
+ // refreshModelAll 是实例方法（trigger 才是静态入口），必须实例化后调用；
+ // 静态刷新失败不应阻断模型保存主流程，故做兜底。
         try {
             (new \qbcms\Core\StaticHtml())->refreshModelAll($name);
         } catch (\Throwable $e) {
-            // 静默：保存已成功，静态刷新交由后续重新生成兜底
+ // 静默：保存已成功，静态刷新交由后续重新生成兜底
         }
         $this->clearTplCache();
         redirect(admin_url('ContentModel') . '&saved=1');
     }
 
-    /**
-     * 按「模型特性开关」补内容表物理列（置顶 / 推荐）
-     *
-     * 说明：
-     *   - 列型能力的物理列不在字段引擎管辖范围内（字段列一律 nullable 无 default），
-     *     故直接走 DDL::addColumn，列定义取自声明式能力表的 columnDef（int NOT NULL DEFAULT 0）。
-     *   - 只增列不删列：开关关闭时不回滚物理列，避免数据丢失；渲染与写入侧通过白名单
-     *     （DynamicModel::featureColumns() ∩ actualColumns）自动失效，安全无副作用。
-     *   - 仅对自定义内容表生效，内置模型（article/page/topic）不在此处理。
-     *
-     * @param string $name    模型标识
-     * @param array  $options 已组装的模型 options
-     * @return void
-     */
+ /**
+ * 按「模型特性开关」补内容表物理列（置顶 / 推荐）
+ *
+ * 说明：
+ * - 列型能力的物理列不在字段引擎管辖范围内（字段列一律 nullable 无 default），
+ * 故直接走 DDL::addColumn，列定义取自声明式能力表的 columnDef（int NOT NULL DEFAULT 0）。
+ * - 只增列不删列：开关关闭时不回滚物理列，避免数据丢失；渲染与写入侧通过白名单
+ * （DynamicModel::featureColumns ∩ actualColumns）自动失效，安全无副作用。
+ * - 仅对自定义内容表生效，内置模型（article/page/topic）不在此处理。
+ *
+ * @param string $name 模型标识
+ * @param array $options 已组装的模型 options
+ * @return void
+ */
     private function syncFeatureColumns($name, array $options)
     {
         $def = $this->store->findModel($name);
@@ -486,24 +486,24 @@ class ContentModelController extends Controller
             try {
                 $ddl->addColumn($table, $column, $columnDef);
             } catch (\Throwable $e) {
-                // 补列失败不阻断保存：模型仍可用，仅特性列缺失（渲染/写入侧自动失效）
+ // 补列失败不阻断保存：模型仍可用，仅特性列缺失（渲染/写入侧自动失效）
             }
         }
     }
 
-    /**
-     * 校验模型的 URL 前缀是否可用（新建 / 编辑共用）
-     *
-     * 规则：
-     *   1. 格式 [a-z][a-z0-9-]{0,62}
-     *   2. 不得与系统保留地址（Manifest::RESERVED_SEGMENTS）冲突
-     *   3. 不得与其它自定义模型（url_mode=prefix）的前缀冲突
-     *   4. 不得与任何栏目别名冲突；放行「别名 == 本模型前缀」的绑定情形
-     *
-     * @param string $prefix   候选前缀
-     * @param string $selfName 当前模型标识（编辑时跳过自身）
-     * @return string 冲突说明（可用时为空字符串）
-     */
+ /**
+ * 校验模型的 URL 前缀是否可用（新建 / 编辑共用）
+ *
+ * 规则：
+ * 1. 格式 [a-z][a-z0-9-]{0,62}
+ * 2. 不得与系统保留地址（Manifest::RESERVED_SEGMENTS）冲突
+ * 3. 不得与其它自定义模型（url_mode=prefix）的前缀冲突
+ * 4. 不得与任何栏目别名冲突；放行「别名 == 本模型前缀」的绑定情形
+ *
+ * @param string $prefix 候选前缀
+ * @param string $selfName 当前模型标识（编辑时跳过自身）
+ * @return string 冲突说明（可用时为空字符串）
+ */
     private function validateUrlPrefix($prefix, $selfName)
     {
         $prefix = strtolower(trim((string)$prefix));
@@ -551,12 +551,12 @@ class ContentModelController extends Controller
         return '';
     }
 
-    /**
-     * 查找占用指定别名的栏目（模型前缀与栏目别名冲突守卫）
-     *
-     * @param string $alias 栏目别名
-     * @return array|null 命中返回 [栏目绑定模型, 栏目名称]，无冲突返回 null
-     */
+ /**
+ * 查找占用指定别名的栏目（模型前缀与栏目别名冲突守卫）
+ *
+ * @param string $alias 栏目别名
+ * @return array|null 命中返回 [栏目绑定模型, 栏目名称]，无冲突返回 null
+ */
     private function aliasConflictModel($alias)
     {
         $alias = trim((string)$alias);
@@ -580,14 +580,14 @@ class ContentModelController extends Controller
         return null;
     }
 
-    /**
-     * 新建模型后落一份前台模板骨架，避免新模型「有数据无模板」
-     *
-     * 仅在目标文件不存在时生成，绝不覆盖用户已有模板；
-     * 生成失败不影响模型创建结果。
-     *
-     * @param string $name 模型标识
-     */
+ /**
+ * 新建模型后落一份前台模板骨架，避免新模型「有数据无模板」
+ *
+ * 仅在目标文件不存在时生成，绝不覆盖用户已有模板；
+ * 生成失败不影响模型创建结果。
+ *
+ * @param string $name 模型标识
+ */
     private function generateTemplates($name)
     {
         $name = (string)$name;
@@ -631,9 +631,9 @@ class ContentModelController extends Controller
         }
     }
 
-    /**
-     * 字段体检：列出各自定义模型的幽灵列，可按需清理（SQLite 自动备份后执行）
-     */
+ /**
+ * 字段体检：列出各自定义模型的幽灵列，可按需清理（SQLite 自动备份后执行）
+ */
     public function health()
     {
         if (!$this->hasPermission('content_model')) {
@@ -675,9 +675,9 @@ class ContentModelController extends Controller
         ]);
     }
 
-    /**
-     * 删除模型（强制 POST；系统内置模型拒绝删除）
-     */
+ /**
+ * 删除模型（强制 POST；系统内置模型拒绝删除）
+ */
     public function delete()
     {
         if (PHP_SAPI !== 'cli' && (!isset($_SERVER['REQUEST_METHOD']) || $_SERVER['REQUEST_METHOD'] !== 'POST')) {
@@ -708,13 +708,13 @@ class ContentModelController extends Controller
         redirect(admin_url('ContentModel') . '&deleted=1');
     }
 
-    // ================================================================
-    // 二、内容 CRUD（字段驱动）
-    // ================================================================
+ // ================================================================
+ // 二、内容 CRUD（字段驱动）
+ // ================================================================
 
-    /**
-     * 内容列表（分页 + 关键词搜索：仅覆盖可搜索字段）
-     */
+ /**
+ * 内容列表（分页 + 关键词搜索：仅覆盖可搜索字段）
+ */
     public function content()
     {
         $name = strtolower(trim((string)input('name', '', 'get')));
@@ -749,7 +749,7 @@ class ContentModelController extends Controller
             }
         }
 
-        // 栏目作用域：仅在所选栏目内列出内容（栏目须存在、模型须一致，且内容表含 category_id 列）
+ // 栏目作用域：仅在所选栏目内列出内容（栏目须存在、模型须一致，且内容表含 category_id 列）
         $categoryName = '';
         if ($categoryId > 0) {
             $catRow = $this->model('Category')->findById($categoryId);
@@ -770,7 +770,7 @@ class ContentModelController extends Controller
 
         $controls = ModelRegistry::instance()->formControls($name);
 
-        // 业务关联数（如招聘岗位的投递数）：注册表里绑定同一 model 的交互型业务按 target_id 聚合
+ // 业务关联数（如招聘岗位的投递数）：注册表里绑定同一 model 的交互型业务按 target_id 聚合
         $bizCountLabel = '';
         $bizCounts     = [];
         $relBiz        = [];
@@ -818,36 +818,36 @@ class ContentModelController extends Controller
             'categoryName' => $categoryName,
             'bizCounts'    => $bizCounts,
             'bizCountLabel'=> $bizCountLabel,
-            // 批量操作能力：状态列 / 栏目归属列决定对应按钮是否出现
+ // 批量操作能力：状态列 / 栏目归属列决定对应按钮是否出现
             'hasStatus'    => $model->hasColumn('status'),
             'moveCats'     => $model->hasColumn('category_id')
                 ? $this->model('Category')->getTreeByModel($name, 0, 0, false)
                 : [],
-            // 拖拽排序只开给相册类列表（有 sort_order 列的 album 模型），其他模型仍靠排序值
+ // 拖拽排序只开给相册类列表（有 sort_order 列的 album 模型），其他模型仍靠排序值
             'sortable'     => ($name === 'album' && $model->hasColumn('sort_order')),
             'admin'        => $this->getAdmin(),
         ]);
     }
 
-    /**
-     * 列表展示字段：只挑能大致看懂一条记录的关键字段
-     *
-     * 全部字段铺开会让列表被图片、图集、富文本、链接等宽字段撑破，
-     * 因此列表默认显示「主字段 + 最多 3 个轻量字段」，完整内容在编辑页查看。
-     *
-     * @param array $controls formControls() 结果
-     * @return array 字段子集（主字段在前，其余保持原顺序）
-     */
+ /**
+ * 列表展示字段：只挑能大致看懂一条记录的关键字段
+ *
+ * 全部字段铺开会让列表被图片、图集、富文本、链接等宽字段撑破，
+ * 因此列表默认显示「主字段 + 最多 3 个轻量字段」，完整内容在编辑页查看。
+ *
+ * @param array $controls formControls 结果
+ * @return array 字段子集（主字段在前，其余保持原顺序）
+ */
     private function listFields(array $controls)
     {
         if (empty($controls)) {
             return [];
         }
         $max = 4;
-        // 适合列表展示的轻量类型：短文本、选择、数值、日期等；图片/图集/文件/富文本/多行文本/链接一律不进列表
+ // 适合列表展示的轻量类型：短文本、选择、数值、日期等；图片/图集/文件/富文本/多行文本/链接一律不进列表
         $light = ['text', 'select', 'radio', 'bool', 'int', 'bigint', 'decimal', 'date', 'datetime', 'time', 'email'];
 
-        // 主字段：优先常见命名，否则取模型第一个字段
+ // 主字段：优先常见命名，否则取模型第一个字段
         $primary = '';
         foreach (['title', 'name', 'subject', 'question', 'company', 'nickname'] as $candidate) {
             if (isset($controls[$candidate])) {
@@ -875,7 +875,7 @@ class ContentModelController extends Controller
             $picked[$field] = $ctrl;
         }
 
-        // 轻量字段不足（例如相册模型只有标题 + 图片 + 多行文本）时，用多行文本补足，单元格内仍按单行省略
+ // 轻量字段不足（例如相册模型只有标题 + 图片 + 多行文本）时，用多行文本补足，单元格内仍按单行省略
         if (count($picked) < $max) {
             foreach ($controls as $field => $ctrl) {
                 if (count($picked) >= $max) {
@@ -894,9 +894,9 @@ class ContentModelController extends Controller
         return $picked;
     }
 
-    /**
-     * 新增内容（GET 显示表单 / POST 提交）
-     */
+ /**
+ * 新增内容（GET 显示表单 / POST 提交）
+ */
     public function contentCreate()
     {
         $name = strtolower(trim((string)input('name', '', 'get')));
@@ -945,9 +945,9 @@ class ContentModelController extends Controller
         ]);
     }
 
-    /**
-     * 编辑内容（GET 显示表单 / POST 提交）
-     */
+ /**
+ * 编辑内容（GET 显示表单 / POST 提交）
+ */
     public function contentEdit()
     {
         $name = strtolower(trim((string)input('name', '', 'get')));
@@ -1003,18 +1003,18 @@ class ContentModelController extends Controller
         ]);
     }
 
-    /**
-     * 归一化「每图配说明」图集字段
-     *
-     * 入参可以是 JSON 图项数组，也可以是旧的逗号分隔路径（兼容手工/接口提交）；
-     * 输出统一为 [{"image":"...","caption":"..."}] 的 JSON 字符串。
-     * 图片路径为空、说明超过 500 字会写入 $errors，交由调用方拒绝保存。
-     *
-     * @param string $raw
-     * @param string $label
-     * @param array  $errors
-     * @return string
-     */
+ /**
+ * 归一化「每图配说明」图集字段
+ *
+ * 入参可以是 JSON 图项数组，也可以是旧的逗号分隔路径（兼容手工/接口提交）；
+ * 输出统一为 [{"image":"...","caption":"..."}] 的 JSON 字符串。
+ * 图片路径为空、说明超过 500 字会写入 $errors，交由调用方拒绝保存。
+ *
+ * @param string $raw
+ * @param string $label
+ * @param array $errors
+ * @return string
+ */
     private function normalizeGalleryItems($raw, $label, array &$errors)
     {
         $raw = trim((string)$raw);
@@ -1046,9 +1046,9 @@ class ContentModelController extends Controller
         return json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
-    /**
-     * 保存内容（供 contentCreate/contentEdit 的 POST 分支调用）
-     */
+ /**
+ * 保存内容（供 contentCreate/contentEdit 的 POST 分支调用）
+ */
     private function contentSave()
     {
         $name = strtolower(trim((string)input('name', '', 'get')));
@@ -1092,12 +1092,12 @@ class ContentModelController extends Controller
                 $val = implode(',', $val);
             }
             $val = (string)$val;
-            // 图集开启「每图配说明」：校验并归一化为 [{image,caption}] JSON，说明与图强绑定
+ // 图集开启「每图配说明」：校验并归一化为 [{image,caption}] JSON，说明与图强绑定
             if ($type === 'images' && !empty($fdef['options']['with_caption'])) {
                 $label = isset($fdef['label']) && $fdef['label'] !== '' ? (string)$fdef['label'] : $fname;
                 $val = $this->normalizeGalleryItems($val, $label, $galleryErrors);
             }
-            // datetime-local 控件提交形如 2026-10-26T18:55，归一化为库可识别的 2026-10-26 18:55:00
+ // datetime-local 控件提交形如 2026-10-26T18:55，归一化为库可识别的 2026-10-26 18:55:00
             if ($type === 'datetime' && trim($val) !== '') {
                 $val = str_replace('T', ' ', trim($val));
                 if (strlen($val) === 16) {
@@ -1122,7 +1122,7 @@ class ContentModelController extends Controller
             return;
         }
 
-        // 栏目归属校验：所选栏目必须存在，且其模型为当前模型，跨模型提交一律拒绝
+ // 栏目归属校验：所选栏目必须存在，且其模型为当前模型，跨模型提交一律拒绝
         $categoryId = (int)input('category_id', 0, 'post');
         $catRow = $categoryId > 0 ? $this->model('Category')->findById($categoryId) : false;
         if (!$catRow) {
@@ -1133,7 +1133,7 @@ class ContentModelController extends Controller
             redirect($backUrl . '&error=' . urlencode('所选栏目不属于当前模型'));
             return;
         }
-        // 频道型栏目不可承载新内容：仅新建或栏目变化时校验，历史内容栏目未变仍可编辑
+ // 频道型栏目不可承载新内容：仅新建或栏目变化时校验，历史内容栏目未变仍可编辑
         if (!category_accepts_content($catRow)) {
             $oldCid = 0;
             if ($id > 0) {
@@ -1147,7 +1147,7 @@ class ContentModelController extends Controller
         }
         $data['category_id'] = $categoryId;
 
-        // 字段级校验：与业务表单共用 FieldRules 的类型词表，补邮箱/链接/整数/日期/JSON/长度/唯一
+ // 字段级校验：与业务表单共用 FieldRules 的类型词表，补邮箱/链接/整数/日期/JSON/长度/唯一
         $uniqueCheck = function ($field, $value) use ($model, $id) {
             try {
                 if (!in_array($field, $model->allowedColumns(), true)) {
@@ -1173,7 +1173,7 @@ class ContentModelController extends Controller
             return;
         }
 
-        // 模型特性开关：仅在对应特性启用时写入，避免关闭后编辑清空既有标记
+ // 模型特性开关：仅在对应特性启用时写入，避免关闭后编辑清空既有标记
         $modelOpts = (isset($def['options']) && is_array($def['options'])) ? $def['options'] : [];
         foreach (ContentCapabilities::columnMap() as $capKey => $column) {
             if (ContentCapabilities::enabled($modelOpts, $capKey)) {
@@ -1181,14 +1181,14 @@ class ContentModelController extends Controller
             }
         }
 
-        // 记录级访问权限：写 visibility 列（与栏目 / 文章同一套规则），栏目统一管控时不写
+ // 记录级访问权限：写 visibility 列（与栏目 / 文章同一套规则），栏目统一管控时不写
         if ($model->hasColumn(\qbcms\Core\Db\ModelSchema::ARTICLE_VISIBILITY_COLUMN)) {
             $visRaw = isset($_POST['vis']) && is_array($_POST['vis']) ? $_POST['vis'] : [];
             $visPolicy = \qbcms\Core\Visibility::fromInput($visRaw);
             if (\qbcms\Core\ContentCapabilities::categoryLocked($catRow)) {
                 $visPolicy = \qbcms\Core\Visibility::blank();
             } else {
-                // 字段级只接受模型已声明的字段，防止提交任意字段名
+ // 字段级只接受模型已声明的字段，防止提交任意字段名
                 $declared = \qbcms\Core\Visibility::declaredFields($modelOpts);
                 $visPolicy['fields'] = array_intersect_key($visPolicy['fields'], array_flip($declared));
             }
@@ -1207,12 +1207,12 @@ class ContentModelController extends Controller
             return;
         }
 
-        // 静态化：重新生成该记录详情页与所属模型列表（草稿由生成器按 status 过滤）
+ // 静态化：重新生成该记录详情页与所属模型列表（草稿由生成器按 status 过滤）
         \qbcms\Core\StaticHtml::trigger('model', ['name' => $name, 'id' => (int)$id], $isEdit ? 'edit' : 'publish');
         $this->clearTplCache();
 
         $backToList = admin_url('ContentModel', 'content', ['name' => $name, 'category_id' => $categoryId]) . '&saved=1';
-        // 保存到导航隐藏栏目：只提示不阻断（内容前台仍可访问，只是不进导航）
+ // 保存到导航隐藏栏目：只提示不阻断（内容前台仍可访问，只是不进导航）
         if (isset($catRow['is_visible']) && (int)$catRow['is_visible'] !== 1) {
             $fieldWarnings[] = '所属栏目「' . (string)($catRow['name'] ?? '') . '」当前为导航隐藏状态：内容前台仍可访问，但不会出现在栏目导航中';
         }
@@ -1222,17 +1222,17 @@ class ContentModelController extends Controller
         redirect($backToList);
     }
 
-    /**
-     * 内容表单「访问权限」用的角色列表
-     *
-     * @return array [['id'=>int,'name'=>string], ...]
-     */
-    /**
-     * 字段级「模型下限」：模型对该字段的设定，记录只能在此之上收紧
-     *
-     * @param array $modelOpts
-     * @return array [字段 => ['audience'=>public|member|role,'roles'=>int[],'label'=>string]]
-     */
+ /**
+ * 内容表单「访问权限」用的角色列表
+ *
+ * @return array [['id'=>int,'name'=>string], ...]
+ */
+ /**
+ * 字段级「模型下限」：模型对该字段的设定，记录只能在此之上收紧
+ *
+ * @param array $modelOpts
+ * @return array [字段 => ['audience'=>public|member|role,'roles'=>int[],'label'=>string]]
+ */
     private function visibilityFieldFloors(array $modelOpts)
     {
         $out = [];
@@ -1268,12 +1268,12 @@ class ContentModelController extends Controller
         return $out;
     }
 
-    /**
-     * 内容表单可做「记录级字段级」收紧的字段（=模型已声明访问范围的字段）
-     *
-     * @param array $def 模型定义
-     * @return array [字段名 => 显示名]
-     */
+ /**
+ * 内容表单可做「记录级字段级」收紧的字段（=模型已声明访问范围的字段）
+ *
+ * @param array $def 模型定义
+ * @return array [字段名 => 显示名]
+ */
     private function visibilityFieldLabels(array $def)
     {
         $options = (isset($def['options']) && is_array($def['options'])) ? $def['options'] : [];
@@ -1289,9 +1289,9 @@ class ContentModelController extends Controller
         return $out;
     }
 
-    /**
-     * 删除内容（强制 POST）
-     */
+ /**
+ * 删除内容（强制 POST）
+ */
     public function contentDelete()
     {
         if (PHP_SAPI !== 'cli' && (!isset($_SERVER['REQUEST_METHOD']) || $_SERVER['REQUEST_METHOD'] !== 'POST')) {
@@ -1328,18 +1328,18 @@ class ContentModelController extends Controller
         }
         Log::record('content_model', 'delete', $id, $name . ' #' . $id);
 
-        // 静态化：移除该记录详情页并刷新所属模型列表
+ // 静态化：移除该记录详情页并刷新所属模型列表
         \qbcms\Core\StaticHtml::trigger('model', ['name' => $name, 'id' => $id], 'delete');
         $this->clearTplCache();
 
         redirect(admin_url('ContentModel', 'content', ['name' => $name]) . '&deleted=1');
     }
 
-    /**
-     * 内容特性标记切换（置顶 / 推荐，强制 POST）
-     *
-     * 仅对「启用了相应模型特性」的自定义模型生效。写入后同步静态化并清模板缓存。
-     */
+ /**
+ * 内容特性标记切换（置顶 / 推荐，强制 POST）
+ *
+ * 仅对「启用了相应模型特性」的自定义模型生效。写入后同步静态化并清模板缓存。
+ */
     public function contentFlag()
     {
         if (PHP_SAPI !== 'cli' && (!isset($_SERVER['REQUEST_METHOD']) || $_SERVER['REQUEST_METHOD'] !== 'POST')) {
@@ -1370,7 +1370,7 @@ class ContentModelController extends Controller
             $flag = (string)input('flag', '', 'get');
         }
 
-        // 回跳保留列表当前的栏目 / 搜索 / 页码，避免切换特性后回到第一页
+ // 回跳保留列表当前的栏目 / 搜索 / 页码，避免切换特性后回到第一页
         $back = ['name' => $name];
         $backCat = (int)input('category_id', 0, 'post');
         $backKw  = trim((string)input('keyword', '', 'post'));
@@ -1413,13 +1413,13 @@ class ContentModelController extends Controller
         redirect($backUrl . '&saved=1');
     }
 
-    /**
-     * 切换单条内容的显示状态（status 1 ↔ 0）
-     *
-     * 用于列表「状态」列的单条切换：批量隐藏后逐条核对时，无需进编辑页即可看出并改回。
-     * 仅对自定义模型、且模型有 status 列时可用；权限沿用 content_model / content_model_{name}，
-     * 与批量操作同一口径：真实 POST + CSRF（由基类统一校验）+ 日志 + 静态刷新。
-     */
+ /**
+ * 切换单条内容的显示状态（status 1 ↔ 0）
+ *
+ * 用于列表「状态」列的单条切换：批量隐藏后逐条核对时，无需进编辑页即可看出并改回。
+ * 仅对自定义模型、且模型有 status 列时可用；权限沿用 content_model / content_model_{name}，
+ * 与批量操作同一口径：真实 POST + CSRF（由基类统一校验）+ 日志 + 静态刷新。
+ */
     public function contentStatus()
     {
         if (!$this->isPost()) {
@@ -1446,7 +1446,7 @@ class ContentModelController extends Controller
             $id = (int)input('id', 0, 'post');
         }
 
-        // 回跳保留列表当前的栏目 / 搜索 / 页码筛选，避免切换状态后回到第一页
+ // 回跳保留列表当前的栏目 / 搜索 / 页码筛选，避免切换状态后回到第一页
         $back = ['name' => $name];
         $backCat = (int)input('category_id', 0, 'post');
         $backKw  = trim((string)input('keyword', '', 'post'));
@@ -1485,14 +1485,14 @@ class ContentModelController extends Controller
         redirect($backUrl . '&saved=1');
     }
 
-    /* ================================================================
-     * 批量操作（与文章列表同一套口径：真实 POST + 权限 + 日志 + 静态刷新）
-     * ================================================================ */
+ /* ================================================================
+ * 批量操作（与文章列表同一套口径：真实 POST + 权限 + 日志 + 静态刷新）
+ * ================================================================ */
 
-    /**
-     * 批量操作公共前置：解析模型名、校验权限与模型可用性
-     * @return array [模型名, 模型定义]；校验失败返回 ['', null]（已跳转）
-     */
+ /**
+ * 批量操作公共前置：解析模型名、校验权限与模型可用性
+ * @return array [模型名, 模型定义]；校验失败返回 ['', null]（已跳转）
+ */
     private function batchContext()
     {
         $name = strtolower(trim((string)input('name', '', 'get')));
@@ -1515,10 +1515,10 @@ class ContentModelController extends Controller
         return [$name, $def];
     }
 
-    /**
-     * 批量操作的 ID 列表（逗号分隔，去重去非法值）
-     * @return int[]
-     */
+ /**
+ * 批量操作的 ID 列表（逗号分隔，去重去非法值）
+ * @return int[]
+ */
     private function batchIds()
     {
         $idsStr = (string)input('ids', '', 'post');
@@ -1528,9 +1528,9 @@ class ContentModelController extends Controller
         return array_values(array_unique(array_filter(array_map('intval', explode(',', $idsStr)))));
     }
 
-    /**
-     * 批量删除内容
-     */
+ /**
+ * 批量删除内容
+ */
     public function batchDelete()
     {
         list($name, $def) = $this->batchContext();
@@ -1564,9 +1564,9 @@ class ContentModelController extends Controller
         redirect($url);
     }
 
-    /**
-     * 批量改状态（显示 / 隐藏）
-     */
+ /**
+ * 批量改状态（显示 / 隐藏）
+ */
     public function batchStatus()
     {
         list($name, $def) = $this->batchContext();
@@ -1592,16 +1592,16 @@ class ContentModelController extends Controller
                 \qbcms\Core\StaticHtml::trigger('model', ['name' => $name, 'id' => $id], 'edit');
                 $ok++;
             } catch (\Throwable $e) {
-                // 单条失败不阻断其余记录
+ // 单条失败不阻断其余记录
             }
         }
         $this->clearTplCache();
         redirect($backUrl . '&saved=' . $ok);
     }
 
-    /**
-     * 批量移动栏目（仅同模型栏目）
-     */
+ /**
+ * 批量移动栏目（仅同模型栏目）
+ */
     public function batchMove()
     {
         list($name, $def) = $this->batchContext();
@@ -1631,16 +1631,16 @@ class ContentModelController extends Controller
                 \qbcms\Core\StaticHtml::trigger('model', ['name' => $name, 'id' => $id], 'edit');
                 $ok++;
             } catch (\Throwable $e) {
-                // 单条失败不阻断其余记录
+ // 单条失败不阻断其余记录
             }
         }
         $this->clearTplCache();
         redirect($backUrl . '&saved=' . $ok);
     }
 
-    /**
-     * 批量置顶 / 推荐（仅模型启用对应特性时可用）
-     */
+ /**
+ * 批量置顶 / 推荐（仅模型启用对应特性时可用）
+ */
     public function batchFlag()
     {
         list($name, $def) = $this->batchContext();
@@ -1681,16 +1681,16 @@ class ContentModelController extends Controller
                 \qbcms\Core\StaticHtml::trigger('model', ['name' => $name, 'id' => $id], 'edit');
                 $ok++;
             } catch (\Throwable $e) {
-                // 单条失败不阻断其余记录
+ // 单条失败不阻断其余记录
             }
         }
         $this->clearTplCache();
         redirect($backUrl . '&saved=' . $ok);
     }
 
-    /**
-     * 拖动排序（相册类列表）：按提交的 ID 顺序重写 sort_order，返回 JSON 供前端就地保存
-     */
+ /**
+ * 拖动排序（相册类列表）：按提交的 ID 顺序重写 sort_order，返回 JSON 供前端就地保存
+ */
     public function sortContent()
     {
         $name = strtolower(trim((string)input('name', '', 'get')));
@@ -1726,7 +1726,7 @@ class ContentModelController extends Controller
                 \qbcms\Core\StaticHtml::trigger('model', ['name' => $name, 'id' => $id], 'edit');
                 $ok++;
             } catch (\Throwable $e) {
-                // 单条失败不阻断其余记录
+ // 单条失败不阻断其余记录
             }
         }
         Log::record('content_model', 'sort', 0, $name . ' 拖动排序（' . $ok . ' 条）');
@@ -1734,14 +1734,14 @@ class ContentModelController extends Controller
         $this->json(['ok' => 1, 'saved' => $ok]);
     }
 
-    // ================================================================
-    // 三、内部工具
-    // ================================================================
+ // ================================================================
+ // 三、内部工具
+ // ================================================================
 
-    /**
-     * 会员角色下拉数据（供能力主体维度使用）
-     * @return array [['id'=>int,'name'=>string], ...]
-     */
+ /**
+ * 会员角色下拉数据（供能力主体维度使用）
+ * @return array [['id'=>int,'name'=>string], ...]
+ */
     private function memberRoleOptions()
     {
         try {
@@ -1759,20 +1759,20 @@ class ContentModelController extends Controller
         return $out;
     }
 
-    /**
-     * 从 POST 采集字段定义（表单控件由字段类型驱动，行内以数组下标区分）
-     * @return array [fname => ['type','label','length','required','index','default','options','searchable']]
-     */
-    /**
-     * 收集提交的字段定义
-     *
-     * 字段名统一转小写后作为数据表列名，因此大小写不同也视为同一字段；
-     * 同名重复时后一行会覆盖前一行，最终只落一列。这里必须把重复项通过
-     * $duplicates 报出，由保存入口拦下并提示，不能让用户误以为两行都生效。
-     *
-     * @param array $duplicates 输出：重复出现的字段名（去重，保持首次出现顺序）
-     * @return array [fname => 字段定义]
-     */
+ /**
+ * 从 POST 采集字段定义（表单控件由字段类型驱动，行内以数组下标区分）
+ * @return array [fname => ['type','label','length','required','index','default','options','searchable']]
+ */
+ /**
+ * 收集提交的字段定义
+ *
+ * 字段名统一转小写后作为数据表列名，因此大小写不同也视为同一字段；
+ * 同名重复时后一行会覆盖前一行，最终只落一列。这里必须把重复项通过
+ * $duplicates 报出，由保存入口拦下并提示，不能让用户误以为两行都生效。
+ *
+ * @param array $duplicates 输出：重复出现的字段名（去重，保持首次出现顺序）
+ * @return array [fname => 字段定义]
+ */
     private function collectFieldsFromPost(&$duplicates = null)
     {
         $duplicates = [];
@@ -1791,8 +1791,8 @@ class ContentModelController extends Controller
             }
             $type = isset($r['type']) ? (string)$r['type'] : 'text';
             $options = $this->parseOptionLines(isset($r['options']) ? $r['options'] : '');
-            // 图集字段：每图配说明开关写入字段 options，供表单控件与渲染识别；
-            // 显式存 0/1，避免「关闭」被相册模型的默认开启覆盖
+ // 图集字段：每图配说明开关写入字段 options，供表单控件与渲染识别；
+ // 显式存 0/1，避免「关闭」被相册模型的默认开启覆盖
             if ($type === 'images') {
                 $options['with_caption'] = !empty($r['with_caption']) ? 1 : 0;
             }
@@ -1814,11 +1814,11 @@ class ContentModelController extends Controller
         return $out;
     }
 
-    /**
-     * 解析选项文本（每行一项：value|label；无 | 时值与标签相同）
-     * @param mixed $text
-     * @return array [['value'=>..,'label'=>..], ...]
-     */
+ /**
+ * 解析选项文本（每行一项：value|label；无 | 时值与标签相同）
+ * @param mixed $text
+ * @return array [['value'=>..,'label'=>..], ...]
+ */
     private function parseOptionLines($text)
     {
         if (is_array($text)) {
@@ -1851,12 +1851,12 @@ class ContentModelController extends Controller
         return $out;
     }
 
-    /**
-     * 当前管理员是否可管理指定动态模型的内容
-     * 父键 content_model 覆盖全部模型；子键 content_model_{模型名} 仅覆盖该模型。
-     * @param string $name 模型名
-     * @return bool
-     */
+ /**
+ * 当前管理员是否可管理指定动态模型的内容
+ * 父键 content_model 覆盖全部模型；子键 content_model_{模型名} 仅覆盖该模型。
+ * @param string $name 模型名
+ * @return bool
+ */
     private function hasContentModelPerm($name)
     {
         if ($this->hasPermission('content_model')) {
@@ -1866,10 +1866,10 @@ class ContentModelController extends Controller
         return $name !== '' && $this->hasPermission('content_model_' . $name);
     }
 
-    /**
-     * 是否 POST 请求（CLI 环境视为否）
-     * @return bool
-     */
+ /**
+ * 是否 POST 请求（CLI 环境视为否）
+ * @return bool
+ */
     private function isPost()
     {
         return PHP_SAPI !== 'cli'

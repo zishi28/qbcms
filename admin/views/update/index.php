@@ -1,16 +1,16 @@
 <?php
 /**
  * 系统更新页
- * @var array  $admin
+ * @var array $admin
  * @var string $currentVersion
  * @var string $checkUrl
- * @var array  $checkInfo   最近的检测结果（缓存）
+ * @var array $checkInfo 最近的检测结果（缓存）
  * @var string $lastCheck
- * @var bool   $zipEnabled
- * @var array  $logs
- * @var array       $upgradePath 逐级升级路径（取自服务端版本序列；无序列时为空数组）
- * @var bool        $canDirect   是否可直接升到最新版
- * @var bool|string $locked      服务端升级锁状态：锁定中为提示文本，否则 false
+ * @var bool $zipEnabled
+ * @var array $logs
+ * @var array $upgradePath 逐级升级路径（取自服务端版本序列；无序列时为空数组）
+ * @var bool $canDirect 是否可直接升到最新版
+ * @var bool|string $locked 服务端升级锁状态：锁定中为提示文本，否则 false
  */
 $hasUpdate = !empty($checkInfo['has_update']);
 $latest = isset($checkInfo['latest_version']) ? $checkInfo['latest_version'] : '';
@@ -33,7 +33,7 @@ if ($hasPath && ($latest === '' || version_compare($pathTarget, $latest, '>'))) 
 $directOk = $hasPath && $canDirect && $pathTarget === $latest;
 
 // 服务端升级锁：锁定中则页面加载即前置置灰全部升级按钮并给出提示。
-// 服务端 install() 仍会兜底拒绝重复提交，这里是第一层（前端置灰）。
+// 服务端 install 仍会兜底拒绝重复提交，这里是第一层（前端置灰）。
 $locked = isset($locked) ? $locked : false;
 $isLocked = ($locked !== false && $locked !== null && $locked !== '');
 $lockedMsg = $isLocked
@@ -85,38 +85,38 @@ $lockedMsg = $isLocked
 
             <?php if ($hasUpdate): ?>
             <style>
-            /* 升级确认卡片：沿用后台琥珀警示调性，统一圆角/间距/控件样式（局部作用，不污染全局） */
-            #upgrade-box { border:1px solid #fde68a; background:var(--admin-surface); border-radius:8px; box-shadow:0 1px 3px rgba(0,0,0,.06); overflow:hidden; }
-            #upgrade-box .upg-head { display:flex; align-items:center; gap:12px; padding:14px 18px; background:linear-gradient(90deg,#fffbeb,var(--admin-surface)); border-bottom:1px solid #fde68a; }
-            #upgrade-box .upg-badge { flex:none; width:36px; height:36px; border-radius:50%; background:#fef3c7; color:#d97706; display:flex; align-items:center; justify-content:center; font-size:19px; line-height:1; }
-            #upgrade-box .upg-title { font-size:15px; font-weight:600; color:#b45309; }
-            #upgrade-box .upg-sub { font-size:12px; color:var(--admin-text-muted); margin-top:2px; }
-            #upgrade-box .upg-ver { margin-left:auto; font-size:12px; color:#b45309; background:#fef3c7; border:1px solid #fde68a; border-radius:12px; padding:2px 10px; white-space:nowrap; }
-            #upgrade-box .upg-body { padding:16px 18px; }
-            #upgrade-box .upg-log { font-size:13px; color:#57534e; background:#fffbeb; border:1px solid #fde68a; border-radius:6px; padding:10px 12px; margin-bottom:14px; max-height:150px; overflow:auto; white-space:pre-wrap; line-height:1.6; }
-            #upgrade-box .upg-meta { width:100%; border-collapse:collapse; margin-bottom:14px; }
-            #upgrade-box .upg-meta td { padding:8px 12px; font-size:13px; border-bottom:1px solid var(--admin-surface-alt); vertical-align:top; }
-            #upgrade-box .upg-meta td.upg-label { width:110px; color:#888; white-space:nowrap; }
-            #upgrade-box .upg-meta td.upg-url { word-break:break-all; color:#475569; }
-            #upgrade-box .upg-meta td.upg-md5 { font-family:Consolas,Monaco,monospace; font-size:12px; color:#475569; }
-            #upgrade-box .upg-confirm { background:#fffbeb; border:1px solid #fde68a; border-radius:6px; padding:14px; }
-            #upgrade-box .upg-confirm-label { font-size:13px; color:#b45309; font-weight:500; margin-bottom:8px; }
-            #upgrade-box .upg-confirm-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-            #upgrade-box .upg-input { flex:1; min-width:220px; padding:8px 12px; border:1px solid var(--admin-border-light); border-radius:4px; font-size:14px; font-family:inherit; transition:border-color .2s, box-shadow .2s; }
-            #upgrade-box .upg-input:focus { border-color:#f59e0b; outline:none; box-shadow:0 0 0 3px rgba(245,158,11,.15); }
-            #upgrade-box .upg-btn { padding:8px 20px; background:#f59e0b; border:1px solid #f59e0b; border-radius:4px; color:var(--admin-on-primary); font-size:14px; font-family:inherit; cursor:pointer; transition:background .2s; white-space:nowrap; }
-            #upgrade-box .upg-btn:hover { background:#d97706; border-color:#d97706; }
-            #upgrade-box .upg-btn:disabled { opacity:.6; cursor:not-allowed; }
-            #upgrade-box .upg-note { font-size:12px; color:var(--admin-text-muted); margin-top:12px; line-height:1.7; }
-            /* 升级路径表：逐级升级的步骤序列（完全取自服务端版本序列） */
-            #upgrade-box .upg-path { width:100%; border-collapse:collapse; margin-bottom:10px; }
-            #upgrade-box .upg-path th { text-align:left; font-size:12px; color:#888; font-weight:500; padding:6px 12px; border-bottom:1px solid #eee; background:var(--admin-surface-alt); }
-            #upgrade-box .upg-path td { padding:8px 12px; font-size:13px; color:#475569; border-bottom:1px solid var(--admin-surface-alt); }
-            #upgrade-box .upg-path tr.upg-path-final td { background:#fffbeb; color:#b45309; }
-            #upgrade-box .upg-path-summary { font-size:13px; color:#57534e; margin-bottom:14px; line-height:1.7; }
-            #upgrade-box .upg-btn-alt { background:#2563eb; border-color:#2563eb; }
-            #upgrade-box .upg-btn-alt:hover { background:#1d4ed8; border-color:#1d4ed8; }
-            #upgrade-box .upg-hint { font-size:12px; color:#b45309; background:#fffbeb; border:1px solid #fde68a; border-radius:4px; padding:8px 10px; margin-top:10px; line-height:1.7; }
+ /* 升级确认卡片：沿用后台琥珀警示调性，统一圆角/间距/控件样式（局部作用，不污染全局） */
+ #upgrade-box { border:1px solid #fde68a; background:var(--admin-surface); border-radius:8px; box-shadow:0 1px 3px rgba(0,0,0,.06); overflow:hidden; }
+ #upgrade-box .upg-head { display:flex; align-items:center; gap:12px; padding:14px 18px; background:linear-gradient(90deg,#fffbeb,var(--admin-surface)); border-bottom:1px solid #fde68a; }
+ #upgrade-box .upg-badge { flex:none; width:36px; height:36px; border-radius:50%; background:#fef3c7; color:#d97706; display:flex; align-items:center; justify-content:center; font-size:19px; line-height:1; }
+ #upgrade-box .upg-title { font-size:15px; font-weight:600; color:#b45309; }
+ #upgrade-box .upg-sub { font-size:12px; color:var(--admin-text-muted); margin-top:2px; }
+ #upgrade-box .upg-ver { margin-left:auto; font-size:12px; color:#b45309; background:#fef3c7; border:1px solid #fde68a; border-radius:12px; padding:2px 10px; white-space:nowrap; }
+ #upgrade-box .upg-body { padding:16px 18px; }
+ #upgrade-box .upg-log { font-size:13px; color:#57534e; background:#fffbeb; border:1px solid #fde68a; border-radius:6px; padding:10px 12px; margin-bottom:14px; max-height:150px; overflow:auto; white-space:pre-wrap; line-height:1.6; }
+ #upgrade-box .upg-meta { width:100%; border-collapse:collapse; margin-bottom:14px; }
+ #upgrade-box .upg-meta td { padding:8px 12px; font-size:13px; border-bottom:1px solid var(--admin-surface-alt); vertical-align:top; }
+ #upgrade-box .upg-meta td.upg-label { width:110px; color:#888; white-space:nowrap; }
+ #upgrade-box .upg-meta td.upg-url { word-break:break-all; color:#475569; }
+ #upgrade-box .upg-meta td.upg-md5 { font-family:Consolas,Monaco,monospace; font-size:12px; color:#475569; }
+ #upgrade-box .upg-confirm { background:#fffbeb; border:1px solid #fde68a; border-radius:6px; padding:14px; }
+ #upgrade-box .upg-confirm-label { font-size:13px; color:#b45309; font-weight:500; margin-bottom:8px; }
+ #upgrade-box .upg-confirm-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+ #upgrade-box .upg-input { flex:1; min-width:220px; padding:8px 12px; border:1px solid var(--admin-border-light); border-radius:4px; font-size:14px; font-family:inherit; transition:border-color .2s, box-shadow .2s; }
+ #upgrade-box .upg-input:focus { border-color:#f59e0b; outline:none; box-shadow:0 0 0 3px rgba(245,158,11,.15); }
+ #upgrade-box .upg-btn { padding:8px 20px; background:#f59e0b; border:1px solid #f59e0b; border-radius:4px; color:var(--admin-on-primary); font-size:14px; font-family:inherit; cursor:pointer; transition:background .2s; white-space:nowrap; }
+ #upgrade-box .upg-btn:hover { background:#d97706; border-color:#d97706; }
+ #upgrade-box .upg-btn:disabled { opacity:.6; cursor:not-allowed; }
+ #upgrade-box .upg-note { font-size:12px; color:var(--admin-text-muted); margin-top:12px; line-height:1.7; }
+ /* 升级路径表：逐级升级的步骤序列（完全取自服务端版本序列） */
+ #upgrade-box .upg-path { width:100%; border-collapse:collapse; margin-bottom:10px; }
+ #upgrade-box .upg-path th { text-align:left; font-size:12px; color:#888; font-weight:500; padding:6px 12px; border-bottom:1px solid #eee; background:var(--admin-surface-alt); }
+ #upgrade-box .upg-path td { padding:8px 12px; font-size:13px; color:#475569; border-bottom:1px solid var(--admin-surface-alt); }
+ #upgrade-box .upg-path tr.upg-path-final td { background:#fffbeb; color:#b45309; }
+ #upgrade-box .upg-path-summary { font-size:13px; color:#57534e; margin-bottom:14px; line-height:1.7; }
+ #upgrade-box .upg-btn-alt { background:#2563eb; border-color:#2563eb; }
+ #upgrade-box .upg-btn-alt:hover { background:#1d4ed8; border-color:#1d4ed8; }
+ #upgrade-box .upg-hint { font-size:12px; color:#b45309; background:#fffbeb; border:1px solid #fde68a; border-radius:4px; padding:8px 10px; margin-top:10px; line-height:1.7; }
             </style>
             <div id="upgrade-box">
                 <div class="upg-head">
@@ -393,7 +393,7 @@ function lockUpgradeButtons() {
 }
 function unlockUpgradeButtons() {
     upgradeRunning = false;
-    // 服务端仍处于升级锁定时保持置灰，避免把“服务端拒绝重复提交”误恢复成可点
+ // 服务端仍处于升级锁定时保持置灰，避免把“服务端拒绝重复提交”误恢复成可点
     if (serverLocked) { return; }
     var legacy = document.getElementById('btn-upgrade');
     if (legacy) { legacy.disabled = false; }
@@ -472,7 +472,7 @@ function startUpgradeLatest() {
     if (!msg || !hidden) { return; }
     var password = requiredPassword();
     if (password === null) { return; }
-    if (!confirm('即将执行在线升级，升级前会自动备份数据库与文件。确定继续吗？')) { return; }
+    if (!confirm('确定执行在线升级吗？升级前会自动备份数据库与文件。')) { return; }
     lockUpgradeButtons();
     msg.textContent = '正在下载并升级，请勿关闭页面（可能耗时较长）…';
     showUpgradeMask();
@@ -502,7 +502,7 @@ function startUpgradeStepwise() {
     var total = countEl ? (parseInt(countEl.value, 10) || 0) : 0;
     var password = requiredPassword();
     if (password === null) { return; }
-    if (!confirm('即将开始逐级升级：共 ' + total + ' 步，每完成一步都会再次确认。升级前会自动备份数据库与文件。确定继续吗？')) { return; }
+    if (!confirm('确定开始逐级升级吗？共 ' + total + ' 步，每完成一步都会再次确认。升级前会自动备份数据库与文件。')) { return; }
     lockUpgradeButtons();
     doStepwiseStep(password, 1, total, '');
 }
@@ -528,7 +528,7 @@ function doStepwiseStep(password, index, total, lastApplied) {
             return;
         }
         if (applied === '' || applied === lastApplied) {
-            // 版本未推进：中止循环，避免原地反复请求
+ // 版本未推进：中止循环，避免原地反复请求
             hideUpgradeMask();
             unlockUpgradeButtons();
             msg.innerHTML = '<span style="color:#b45309;">升级未继续推进（当前 v'
@@ -537,7 +537,7 @@ function doStepwiseStep(password, index, total, lastApplied) {
         }
         var next = res.next_version || remaining[0];
         hideUpgradeMask();
-        if (!confirm('已升级到 v' + applied + '，继续升级到 v' + next + ' 吗？')) {
+        if (!confirm('已升级到 v' + applied + '。确定继续升级到 v' + next + ' 吗？')) {
             unlockUpgradeButtons();
             msg.innerHTML = '<span style="color:#b45309;">已升级到 v' + applied
                 + '，逐级升级已暂停。再次点击「逐级升级」可从 v' + applied + ' 继续。</span>';
@@ -557,7 +557,7 @@ function startUpgrade() {
     var msg = document.getElementById('upgrade-msg');
     var password = requiredPassword();
     if (password === null) { return; }
-    if (!confirm('即将执行在线升级，升级前会自动备份数据库与文件。确定继续吗？')) return;
+    if (!confirm('确定执行在线升级吗？升级前会自动备份数据库与文件。')) return;
     if (btn.disabled) return;
     btn.disabled = true;
     msg.textContent = '正在下载并升级，请勿关闭页面（可能耗时较长）…';
@@ -577,7 +577,7 @@ function startUpgrade() {
             return;
         }
         if (res.success) {
-            // 升级成功：保持遮罩与置灰，升级完成后由服务端回执的最新版本状态生效，本页刷新后角标与升级卡片即消失
+ // 升级成功：保持遮罩与置灰，升级完成后由服务端回执的最新版本状态生效，本页刷新后角标与升级卡片即消失
             btn.textContent = '升级完成，正在刷新…';
             msg.innerHTML = '<span style="color:#10b981;">' + res.message + '</span>' + warningsHtml(res.warnings);
             setTimeout(function() { window.location.reload(); }, 1500);

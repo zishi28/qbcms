@@ -2,21 +2,21 @@
 /**
  * 支付订单列表（真实网关）
  *
- * @var array  $rows            订单记录（含业务标题与会员）
- * @var array  $memberMap       会员 ID => 账号（昵称）
- * @var array  $totals          汇总（分）：pending/paid/refunded/count
- * @var array  $bizMap          业务类型定义
- * @var string $status          当前状态筛选
- * @var string $refundStatus    退款状态筛选
- * @var string $q               关键词（订单号/渠道单号/会员/标题）
- * @var int    $page            当前页码
- * @var int    $pages           总页数
- * @var int    $total           总条数
- * @var array  $statusMap       支付状态文案
- * @var array  $refundStatusMap 退款状态文案
- * @var array  $methods         支付方式 => 名称
- * @var array  $bizStatusMap    业务状态文案
- * @var array  $enabledMethods  当前启用的支付方式
+ * @var array $rows 订单记录（含业务标题与会员）
+ * @var array $memberMap 会员 ID => 账号（昵称）
+ * @var array $totals 汇总（分）：pending/paid/refunded/count
+ * @var array $bizMap 业务类型定义
+ * @var string $status 当前状态筛选
+ * @var string $refundStatus 退款状态筛选
+ * @var string $q 关键词（订单号/渠道单号/会员/标题）
+ * @var int $page 当前页码
+ * @var int $pages 总页数
+ * @var int $total 总条数
+ * @var array $statusMap 支付状态文案
+ * @var array $refundStatusMap 退款状态文案
+ * @var array $methods 支付方式 => 名称
+ * @var array $bizStatusMap 业务状态文案
+ * @var array $enabledMethods 当前启用的支付方式
  */
 $refunded  = (int)input('refunded', 0, 'get');
 $already   = (int)input('already', 0, 'get');
@@ -99,17 +99,17 @@ $__syncText = isset($__syncLabels[$syncState]) ? $__syncLabels[$syncState] : ($s
 </div>
 
 <div class="card" style="margin-bottom:16px;padding:12px 16px;display:flex;gap:24px;flex-wrap:wrap;">
-    <div><span style="color:var(--admin-text-secondary);font-size:13px;">待支付</span>
+    <div><span class="u-secondary u-fs-13">待支付</span>
         <div style="font-size:18px;font-weight:600;color:#b45309;"><?php echo $money($totals['pending']); ?></div></div>
-    <div><span style="color:var(--admin-text-secondary);font-size:13px;">已支付</span>
+    <div><span class="u-secondary u-fs-13">已支付</span>
         <div style="font-size:18px;font-weight:600;color:#15803d;"><?php echo $money($totals['paid']); ?></div></div>
-    <div><span style="color:var(--admin-text-secondary);font-size:13px;">已退款</span>
+    <div><span class="u-secondary u-fs-13">已退款</span>
         <div style="font-size:18px;font-weight:600;color:var(--admin-text-secondary);"><?php echo $money($totals['refunded']); ?></div></div>
-    <div><span style="color:var(--admin-text-secondary);font-size:13px;">待处理退款申请</span>
+    <div><span class="u-secondary u-fs-13">待处理退款申请</span>
         <div style="font-size:18px;font-weight:600;<?php echo (int)$totals['refund_pending'] > 0 ? 'color:#b45309;' : 'color:var(--admin-text-muted);'; ?>">
             <?php echo (int)$totals['refund_pending']; ?>
         </div></div>
-    <div><span style="color:var(--admin-text-secondary);font-size:13px;">订单数</span>
+    <div><span class="u-secondary u-fs-13">订单数</span>
         <div style="font-size:18px;font-weight:600;color:#334155;"><?php echo (int)$totals['count']; ?></div></div>
     <?php if (empty($enabledMethods)): ?>
     <div style="margin-left:auto;color:#b45309;font-size:13px;align-self:center;">
@@ -165,13 +165,13 @@ $__syncText = isset($__syncLabels[$syncState]) ? $__syncLabels[$syncState] : ($s
         <table class="data-table">
             <thead>
                 <tr>
-                    <th style="width:200px;">订单号</th>
+                    <th class="w-200">订单号</th>
                     <th>订单内容 / 会员</th>
                     <th style="width:88px;">金额</th>
-                    <th style="width:120px;">渠道</th>
-                    <th style="width:90px;">支付状态</th>
-                    <th style="width:110px;">退款状态</th>
-                    <th style="width:140px;">时间</th>
+                    <th class="w-120">渠道</th>
+                    <th class="w-90">支付状态</th>
+                    <th class="w-110">退款状态</th>
+                    <th class="w-140">时间</th>
                     <th style="width:280px;">操作</th>
                 </tr>
             </thead>
@@ -201,7 +201,7 @@ $__syncText = isset($__syncLabels[$syncState]) ? $__syncLabels[$syncState] : ($s
                         <div style="font-weight:600;color:#334155;">
                             <?php echo e((string)(isset($r['subject']) && $r['subject'] !== '' ? $r['subject'] : (isset($r['biz_title']) ? $r['biz_title'] : ''))); ?>
                         </div>
-                        <div style="color:var(--admin-text-muted);font-size:12px;">
+                        <div class="u-muted u-fs-12">
                             <?php echo e($bizName); ?>
                             · <?php echo $mid > 0 ? e(isset($memberMap[$mid]) ? $memberMap[$mid] : '会员#' . $mid) : '游客'; ?>
                             <?php if ($bizSt >= 0 && isset($bizStatusMap[$bizSt])): ?>
@@ -210,7 +210,7 @@ $__syncText = isset($__syncLabels[$syncState]) ? $__syncLabels[$syncState] : ($s
                         </div>
                     </td>
                     <td><?php echo $money((int)$r['amount']); ?></td>
-                    <td style="font-size:12px;">
+                    <td class="u-fs-12">
                         <?php echo e(isset($methods[$method]) ? $methods[$method] : ($method === '' ? '—' : $method)); ?>
                         <?php if (trim((string)($r['channel_status'] ?? '')) !== ''): ?>
                         <div style="color:var(--admin-text-muted);font-size:11px;"><?php echo e((string)$r['channel_status']); ?></div>
@@ -252,7 +252,7 @@ $__syncText = isset($__syncLabels[$syncState]) ? $__syncLabels[$syncState] : ($s
                         }
                         ?>
                     </td>
-                    <td style="font-size:12px;color:var(--admin-text-secondary);">
+                    <td class="u-fs-12 u-secondary">
                         <?php
                         $ts = $ps === \qbcms\Core\Db\BusinessSchema::PAYMENT_REFUNDED ? (int)$r['refund_time']
                             : ($ps === \qbcms\Core\Db\BusinessSchema::PAYMENT_PAID ? (int)$r['paid_time'] : (int)$r['create_time']);
@@ -269,7 +269,7 @@ $__syncText = isset($__syncLabels[$syncState]) ? $__syncLabels[$syncState] : ($s
                         <form method="post" action="<?php echo admin_url('Payment', 'close'); ?>" style="display:inline-block;margin-left:4px;">
                             <input type="hidden" name="_token" value="<?php echo e($token); ?>">
                             <input type="hidden" name="id" value="<?php echo (int)$r['id']; ?>">
-                            <button type="submit" class="btn-mini" onclick="return confirm('关闭该未支付订单？对应业务会被取消。');">关闭</button>
+                            <button type="submit" class="btn-mini" onclick="return confirm('确定关闭该未支付订单吗？对应业务会被取消。');">关闭</button>
                         </form>
                         <?php elseif ($ps === \qbcms\Core\Db\BusinessSchema::PAYMENT_PAID): ?>
                         <form method="post" action="<?php echo admin_url('Payment', 'refundOnline'); ?>" style="margin:0;">
@@ -278,7 +278,7 @@ $__syncText = isset($__syncLabels[$syncState]) ? $__syncLabels[$syncState] : ($s
                             <input type="text" name="reason" placeholder="退款原因（必填）" required
                                    style="width:118px;padding:3px 6px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);font-size:12px;">
                             <button type="submit" class="btn-mini btn-danger-mini"
-                                    onclick="return confirm('通过渠道发起退款？成功后对应业务会取消、名额释放。');">在线退款</button>
+                                    onclick="return confirm('确定通过渠道发起退款吗？成功后对应业务会取消、名额释放。');">在线退款</button>
                         </form>
                         <?php if ($rs === \qbcms\Core\Db\BusinessSchema::REFUND_REQUESTED): ?>
                         <details style="margin-top:4px;">
@@ -289,7 +289,7 @@ $__syncText = isset($__syncLabels[$syncState]) ? $__syncLabels[$syncState] : ($s
                                 <input type="text" name="reason" placeholder="驳回原因（会员可见）" required
                                        style="width:140px;padding:3px 6px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);font-size:12px;">
                                 <button type="submit" class="btn-mini"
-                                        onclick="return confirm('驳回该退款申请？会员会收到原因，订单回到未退款。');">驳回</button>
+                                        onclick="return confirm('确定驳回该退款申请吗？会员会收到原因，订单回到未退款。');">驳回</button>
                             </form>
                         </details>
                         <?php endif; ?>
@@ -301,7 +301,7 @@ $__syncText = isset($__syncLabels[$syncState]) ? $__syncLabels[$syncState] : ($s
                                 <input type="text" name="note" placeholder="退款方式 / 流水号" required
                                        style="width:118px;padding:3px 6px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);font-size:12px;">
                                 <button type="submit" class="btn-mini"
-                                        onclick="return confirm('按手动登记退款处理？不会调用渠道。');">登记</button>
+                                        onclick="return confirm('确定按手动登记退款处理吗？不会调用渠道。');">登记</button>
                             </form>
                         </details>
                         <form method="post" action="<?php echo admin_url('Payment', 'refundQuery'); ?>" style="display:inline-block;margin-left:4px;">
@@ -329,7 +329,7 @@ $__syncText = isset($__syncLabels[$syncState]) ? $__syncLabels[$syncState] : ($s
             <a class="btn-mini" href="<?php echo e($pageQs(1)); ?>">首页</a>
             <a class="btn-mini" href="<?php echo e($pageQs($pageNo - 1)); ?>">上一页</a>
             <?php endif; ?>
-            <span style="color:var(--admin-text-secondary);">第 <?php echo $pageNo; ?> / <?php echo (int)$pages; ?> 页</span>
+            <span class="u-secondary">第 <?php echo $pageNo; ?> / <?php echo (int)$pages; ?> 页</span>
             <?php if ($pageNo < (int)$pages): ?>
             <a class="btn-mini" href="<?php echo e($pageQs($pageNo + 1)); ?>">下一页</a>
             <a class="btn-mini" href="<?php echo e($pageQs((int)$pages)); ?>">末页</a>

@@ -3,10 +3,10 @@
  * 管理角色列表视图
  *
  * 接收变量：
- * @var array  $roles    角色列表
- * @var string $error    错误信息
- * @var int    $success  成功标记 (1=编辑成功, 2=创建成功, 3=删除成功)
- * @var array  $admin    管理员信息
+ * @var array $roles 角色列表
+ * @var string $error 错误信息
+ * @var int $success 成功标记 (1=编辑成功, 2=创建成功, 3=删除成功)
+ * @var array $admin 管理员信息
  */
 ?>
 <?php if (!empty($error)): ?>
@@ -34,28 +34,26 @@
     <div class="panel-header">
         <h3>角色列表</h3>
     </div>
-    <div class="panel-body" style="padding:0;">
+    <div class="panel-body u-p0">
         <table class="data-table">
             <thead>
                 <tr>
-                    <th style="width:60px;">ID</th>
+                    <th class="w-60">ID</th>
                     <th>角色名称</th>
                     <th>描述</th>
-                    <th style="width:100px;">管理员数</th>
+                    <th class="w-100">管理员数</th>
                     <th style="width:280px;">权限范围</th>
-                    <th style="width:120px;">状态</th>
-                    <th style="width:160px;">操作</th>
+                    <th class="w-120">状态</th>
+                    <th class="w-160">操作</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($roles)): ?>
-                <tr>
-                    <td colspan="7" style="text-align:center;padding:40px;color:var(--admin-text-muted);">暂无角色</td>
-                </tr>
+                <?php echo admin_empty_row(7, '暂无角色'); ?>
                 <?php else: ?>
                     <?php foreach ($roles as $row): ?>
                     <tr>
-                        <td style="text-align:center;"><?php echo (int)$row['id']; ?></td>
+                        <td class="u-center"><?php echo (int)$row['id']; ?></td>
                         <td>
                             <?php echo e($row['name']); ?>
                             <?php if ($row['id'] == 1): ?>
@@ -63,12 +61,12 @@
                             <?php endif; ?>
                         </td>
                         <td><?php echo e($row['description'] ?: '-'); ?></td>
-                        <td style="text-align:center;"><?php echo (int)$row['admin_count']; ?></td>
+                        <td class="u-center"><?php echo (int)$row['admin_count']; ?></td>
                         <td>
                             <?php if (in_array('*', $row['perm_list'])): ?>
                             <span class="badge badge-success">全部权限</span>
                             <?php else: ?>
-                            <span style="font-size:12px;color:var(--admin-text-secondary);"><?php echo count($row['perm_list']); ?> 项权限</span>
+                            <span class="u-fs-12 u-secondary"><?php echo count($row['perm_list']); ?> 项权限</span>
                             <?php endif; ?>
                         </td>
                         <td>

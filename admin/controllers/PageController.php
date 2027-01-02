@@ -15,9 +15,9 @@ class PageController extends Controller
         $this->checkAdminLogin();
     }
 
-    /**
-     * 单页列表
-     */
+ /**
+ * 单页列表
+ */
     public function index() {
         $pageModel = $this->model('Page');
         $pages = $pageModel->getAll();
@@ -28,9 +28,9 @@ class PageController extends Controller
         ]);
     }
 
-    /**
-     * 新增单页
-     */
+ /**
+ * 新增单页
+ */
     public function create() {
         $pageModel = $this->model('Page');
 
@@ -48,9 +48,9 @@ class PageController extends Controller
         ]);
     }
 
-    /**
-     * 编辑单页
-     */
+ /**
+ * 编辑单页
+ */
     public function edit() {
         $pageModel = $this->model('Page');
         $id = (int)input('id', 0, 'get');
@@ -78,11 +78,11 @@ class PageController extends Controller
         ]);
     }
 
-    /**
-     * 删除单页
-     */
+ /**
+ * 删除单页
+ */
     public function delete() {
-        // M1 修复：删除操作强制 POST，防止 CSRF 诱导
+ // 删除操作强制 POST，防止 CSRF 诱导
         if (PHP_SAPI !== 'cli' && $_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(admin_url('Page'));
         }
@@ -97,16 +97,16 @@ $page = $pageModel->findById($id);
         $pageModel->deleteWithCheck($id);
         Log::record('page', 'delete', $id, $page['name'] ?? '');
 
-        // 静态化：单页记录已出库，传入别名以定位待删除的静态文件
+ // 静态化：单页记录已出库，传入别名以定位待删除的静态文件
         \qbcms\Core\StaticHtml::trigger('page', ['id' => $id, 'alias' => $page['alias'] ?? ''], 'delete');
         $this->clearTplCache();
 
         redirect(admin_url('Page') . '&deleted=1');
     }
 
-    /**
-     * 保存单页数据（创建或更新）
-     */
+ /**
+ * 保存单页数据（创建或更新）
+ */
     private function store($pageModel, $id) {
         $name     = input('name', '', 'post');
         $alias    = input('alias', '', 'post');
@@ -120,13 +120,13 @@ $page = $pageModel->findById($id);
             redirect($url . '&error=' . urlencode('单页名称不能为空'));
         }
 
-        // 别名格式校验：只允许字母、数字、短横线
+ // 别名格式校验：只允许字母、数字、短横线
         if (!empty($alias)) {
             $alias = preg_replace('/[^a-zA-Z0-9\-]/', '', $alias);
             $alias = trim($alias, '-');
         }
 
-        // 别名唯一性校验
+ // 别名唯一性校验
         if (empty($alias)) {
             $action = $id > 0 ? 'edit' : 'create';
             $url = $id > 0 ? admin_url('Page', $action, ['id' => $id]) : admin_url('Page', $action);
@@ -160,7 +160,7 @@ if ($id > 0) {
             $savedId = (int)$newId;
         }
 
-        // 静态化：重新生成该单页（草稿状态由 generatePage 内部按 status=1 过滤）
+ // 静态化：重新生成该单页（草稿状态由 generatePage 内部按 status=1 过滤）
         \qbcms\Core\StaticHtml::trigger('page', $savedId, $id > 0 ? 'edit' : 'publish');
         $this->clearTplCache();
 

@@ -3,8 +3,8 @@
  * 「更多工具」聚合页视图
  *
  * 接收变量：
- * @var array $entries  工具入口清单（每项含 name/desc/icon/perm/allowed/url）
- * @var array $admin    管理员信息
+ * @var array $entries 工具入口清单（每项含 name/desc/icon/perm/allowed/url）
+ * @var array $admin 管理员信息
  */
 $allowedCount = 0;
 foreach ($entries as $e) {

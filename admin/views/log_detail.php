@@ -3,10 +3,10 @@
  * 日志详情视图
  *
  * 接收变量：
- * @var array|null $log         日志记录详情
- * @var array|null $objectData  解析后的操作数据快照
- * @var string     $error       错误消息（日志不存在时）
- * @var array      $admin       管理员信息
+ * @var array|null $log 日志记录详情
+ * @var array|null $objectData 解析后的操作数据快照
+ * @var string $error 错误消息（日志不存在时）
+ * @var array $admin 管理员信息
  */
 
 // 当前管理员权限
@@ -29,7 +29,7 @@ $canDelete = in_array('*', $admin['permissions'] ?? []) || in_array('log_delete'
         <?php if ($canDelete): ?>
         <a href="<?php echo admin_url('Log', 'delete', ['id' => $log['id']]); ?>"
            class="btn btn-danger"
-           onclick="return confirm('确定删除这条日志吗？');">删除此日志</a>
+           onclick="return confirm('确定删除这条日志吗？将标记删除并从列表隐藏，可在日志审计中恢复。');">删除此日志</a>
         <?php endif; ?>
     </div>
 </div>
@@ -86,7 +86,7 @@ $canDelete = in_array('*', $admin['permissions'] ?? []) || in_array('log_delete'
         <table class="data-table" style="width:100%;">
             <thead>
                 <tr>
-                    <th style="width: 180px;">字段</th>
+                    <th class="w-180">字段</th>
                     <th>值</th>
                 </tr>
             </thead>

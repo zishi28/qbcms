@@ -19,9 +19,9 @@ use qbcms\Core\Sitemap;
  */
 class SitemapController extends Controller
 {
-    /**
-     * 输出 sitemap XML
-     */
+ /**
+ * 输出 sitemap XML
+ */
     public function index() {
         $type    = input('type', 'all', 'get');
         $allowed = ['all', 'pages', 'categories', 'articles', 'topics', 'contents', 'models', 'model', 'content'];
@@ -32,7 +32,7 @@ class SitemapController extends Controller
         try {
             $urls = Sitemap::collect($type === 'all' ? [] : [$type]);
         } catch (\Throwable $e) {
-            // 采集失败不返回 500：降级为只输出站点首页，宁可少收录也不要给出不可访问的地址
+ // 采集失败不返回 500：降级为只输出站点首页，宁可少收录也不要给出不可访问的地址
             $urls = [[
                 'loc'        => Sitemap::baseUrl() . '/',
                 'lastmod'    => date('Y-m-d'),

@@ -3,15 +3,15 @@
  * 动态内容表单视图（新增 / 编辑共用，字段驱动）
  *
  * 接收变量：
- * @var string $action    create 或 edit
+ * @var string $action create 或 edit
  * @var string $modelName 模型标识
- * @var array  $modelDef  模型定义
- * @var array  $controls  字段表单描述（field => ['label','type','input','required','options','default',...]）
- * @var array  $row       编辑时内容行（已按字段类型 hydrate），新增时为空数组
- * @var array  $admin     管理员信息
+ * @var array $modelDef 模型定义
+ * @var array $controls 字段表单描述（field => ['label','type','input','required','options','default',...]）
+ * @var array $row 编辑时内容行（已按字段类型 hydrate），新增时为空数组
+ * @var array $admin 管理员信息
  *
  * 说明：控件由字段类型（type）驱动自动生成，无需为每个内容类型写专用视图；
- *       提交字段名用 field[<字段名>]（多选为 field[<字段名>][]），与控制器 contentSave() 对齐。
+ * 提交字段名用 field[<字段名>]（多选为 field[<字段名>][]），与控制器 contentSave 对齐。
  */
 
 $errorMsg = input('error', '', 'get');
@@ -79,7 +79,7 @@ if (!function_exists('cf_temporal_value')) {
         if ($type === 'time') {
             return strlen($value) > 8 ? substr($value, 0, 8) : $value;
         }
-        // datetime-local：2026-10-26 18:55:00 -> 2026-10-26T18:55
+ // datetime-local：2026-10-26 18:55:00 -> 2026-10-26T18:55
         $value = str_replace(' ', 'T', $value);
         return strlen($value) > 16 ? substr($value, 0, 16) : $value;
     }
@@ -143,14 +143,14 @@ $editorFields = [];   // 需要初始化富文本编辑器的字段
 $imageFields  = [];   // 使用 MediaPicker 的字段
 
 if (!function_exists('cf_render_control')) {
-    /**
-     * 按字段类型渲染控件 HTML
-     * @param string $fname
-     * @param array  $ctrl
-     * @param mixed  $value
-     * @param array  $state  出参：收集含编辑器的字段等
-     * @return string
-     */
+ /**
+ * 按字段类型渲染控件 HTML
+ * @param string $fname
+ * @param array $ctrl
+ * @param mixed $value
+ * @param array $state 出参：收集含编辑器的字段等
+ * @return string
+ */
     function cf_render_control($fname, $ctrl, $value, &$state, $modelName = '')
     {
         $type    = isset($ctrl['type']) ? (string)$ctrl['type'] : 'text';
@@ -161,9 +161,9 @@ if (!function_exists('cf_render_control')) {
 
         switch ($type) {
             case 'textarea':
-                // 可选 placeholder / hint 由字段 options 承载（textarea 不用下拉选项，
-                // 故 options 复用为 ['placeholder'=>示例, 'hint'=>说明]）。
-                // 示例放 placeholder 而非默认值：默认值会随表单提交，示例地址可能被直接渲染到前台。
+ // 可选 placeholder / hint 由字段 options 承载（textarea 不用下拉选项，
+ // 故 options 复用为 ['placeholder'=>示例, 'hint'=>说明]）。
+ // 示例放 placeholder 而非默认值：默认值会随表单提交，示例地址可能被直接渲染到前台。
                 $taOpts = (isset($ctrl['options']) && is_array($ctrl['options'])) ? $ctrl['options'] : [];
                 $taPh   = isset($taOpts['placeholder']) ? (string)$taOpts['placeholder'] : '';
                 $taHint = isset($taOpts['hint']) ? (string)$taOpts['hint'] : '';
@@ -296,7 +296,7 @@ if (!function_exists('cf_render_control')) {
                 $withCaption = !empty($ctrl['options']['with_caption']);
                 $thumbWrapId = $inputId . '_thumbs';
                 $callbackFn = 'qbmsImages_' . preg_replace('/[^A-Za-z0-9_]/', '', $fname);
-                // 仅相册模型的图集字段写入 uploads/album/，其它模型与普通图片字段保持 uploads/image/
+ // 仅相册模型的图集字段写入 uploads/album/，其它模型与普通图片字段保持 uploads/image/
                 $isAlbumModel = ($modelName === 'album');
                 $uploadSubdir = $isAlbumModel ? 'album' : 'image';
                 $browseDir    = $isAlbumModel ? '' : 'image';
@@ -311,7 +311,7 @@ if (!function_exists('cf_render_control')) {
                             }
                         }
                     } else {
-                        // 兼容旧的逗号串：首次打开时按图给空说明
+ // 兼容旧的逗号串：首次打开时按图给空说明
                         foreach (array_filter(array_map('trim', explode(',', $raw))) as $u) {
                             $items[] = ['image' => $u, 'caption' => ''];
                         }
@@ -369,7 +369,7 @@ if (!function_exists('cf_render_control')) {
                 return $html;
 
             case 'file':
-                // 文件字段：文本框（可直接粘地址）+ 上传按钮，上传走后台统一端点（dir=file）
+ // 文件字段：文本框（可直接粘地址）+ 上传按钮，上传走后台统一端点（dir=file）
                 $state['files'][] = $fname;
                 $cur  = is_array($value) ? '' : (string)$value;
                 $html = '<div class="cf-file-field">';
@@ -504,7 +504,7 @@ if (!function_exists('cf_render_control')) {
     </div>
 
     <?php
-    // ===== 访问权限（记录级）：与栏目 / 文章同一套控件 =====
+ // ===== 访问权限（记录级）：与栏目 / 文章同一套控件 =====
     require_once __DIR__ . '/partial/visibility_box.php';
     $cfVisPolicy = isset($visPolicy) && is_array($visPolicy)
         ? $visPolicy
@@ -513,7 +513,7 @@ if (!function_exists('cf_render_control')) {
         $cfVisPolicy = \qbcms\Core\Visibility::blank();
     }
     $cfVisLocked = !empty($visLockedByCategory);
-    // 栏目锁定时不渲染可编辑控件：直接展示栏目规则，避免用户改了却保存不上。
+ // 栏目锁定时不渲染可编辑控件：直接展示栏目规则，避免用户改了却保存不上。
     $cfCatPolicy = null;
     if ($cfVisLocked && is_array($row)) {
         $cfCatId = (int)($row['category_id'] ?? 0);
@@ -526,11 +526,11 @@ if (!function_exists('cf_render_control')) {
         $cfCatPolicy = \qbcms\Core\Visibility::blank();
     }
     ?>
-    <div class="panel" style="margin-bottom:16px;">
+    <div class="panel u-mb-16">
         <div class="panel-header"><h3>访问权限</h3></div>
         <div class="panel-body">
             <?php if ($cfVisLocked): ?>
-            <div style="background:#fff8e6;border:1px solid #ffe1a8;border-radius:6px;padding:10px 12px;font-size:13px;color:#8a6d3b;">
+            <div class="alert alert-warning">
                 所属栏目已勾选「本栏目内容统一管控」，本条内容的访问范围由栏目决定，此处只读。
             </div>
             <div style="margin-top:8px;background:#f4f6fb;border-radius:6px;padding:8px 10px;font-size:12px;color:#4b5563;">
@@ -687,7 +687,7 @@ $__cfFileEndpoint .= (strpos($__cfFileEndpoint, '?') === false ? '?' : '&') . 'd
         var wrap = document.getElementById('field_' + fname + '_thumbs');
         if (!wrap) { return; }
 
-        // 多选上传 / 文件库多选完成后回调：追加（去重），说明留空
+ // 多选上传 / 文件库多选完成后回调：追加（去重），说明留空
         window['qbmsImages_' + fname] = function (urls) {
             if (!urls || !urls.length) { return; }
             var items = parseItems(input);
@@ -701,7 +701,7 @@ $__cfFileEndpoint .= (strpos($__cfFileEndpoint, '?') === false ? '?' : '&') . 'd
             renderGrid(wrap, input);
         };
 
-        // 单张删除（事件委托）
+ // 单张删除（事件委托）
         wrap.addEventListener('click', function (e) {
             if (!e.target.closest('.cf-images-del')) { return; }
             var item = e.target.closest('.cf-images-item');
@@ -714,7 +714,7 @@ $__cfFileEndpoint .= (strpos($__cfFileEndpoint, '?') === false ? '?' : '&') . 'd
             renderGrid(wrap, input);
         });
 
-        // 标题输入：只同步隐藏域，不重绘，保持焦点
+ // 标题输入：只同步隐藏域，不重绘，保持焦点
         wrap.addEventListener('input', function (e) {
             var cap = e.target.closest('.cf-img-caption');
             if (!cap) { return; }
@@ -726,7 +726,7 @@ $__cfFileEndpoint .= (strpos($__cfFileEndpoint, '?') === false ? '?' : '&') . 'd
             syncInput(input, items);
         });
 
-        // 拖拽排序：拖动期间只移动 DOM（避免重绘中断拖拽），松手后按 DOM 顺序重建隐藏域
+ // 拖拽排序：拖动期间只移动 DOM（避免重绘中断拖拽），松手后按 DOM 顺序重建隐藏域
         var dragEl = null;
         function commitOrder() {
             var items = parseItems(input);
@@ -778,7 +778,7 @@ $__cfFileEndpoint .= (strpos($__cfFileEndpoint, '?') === false ? '?' : '&') . 'd
         var clearBtn = document.querySelector('.cf-images-clear[data-target="field_' + fname + '"]');
         if (clearBtn) {
             clearBtn.addEventListener('click', function () {
-                if (!confirm('确定清空本图集的全部图片？')) { return; }
+                if (!confirm('确定清空本图集的全部图片吗？')) { return; }
                 input.value = isCaptionMode(input) ? '[]' : '';
                 renderGrid(wrap, input);
             });
@@ -807,7 +807,7 @@ $__cfFileEndpoint .= (strpos($__cfFileEndpoint, '?') === false ? '?' : '&') . 'd
         return (i === 0 ? String(v) : v.toFixed(1)) + units[i];
     }
 
-    // 上传文件后按同表约定字段名回填类型与大小：仅填空值，不覆盖已手填内容
+ // 上传文件后按同表约定字段名回填类型与大小：仅填空值，不覆盖已手填内容
     function autoFillMeta(file) {
         var name = String(file && file.name || '');
         var dot = name.lastIndexOf('.');
@@ -974,7 +974,7 @@ $__cfFileEndpoint .= (strpos($__cfFileEndpoint, '?') === false ? '?' : '&') . 'd
 
 .cf-empty { padding: 24px; text-align: center; color: var(--admin-text-muted); font-size: 13px; border: 1px dashed #e0e0e0; border-radius: 4px; }
 
-.form-actions { display: flex; gap: 10px; align-items: center; padding-bottom: 30px; }
+
 
 .btn-mini, .btn-danger-mini { display: inline-block; padding: 3px 10px; font-size: 12px; border-radius: 3px; border: 1px solid var(--admin-border-light); color: var(--admin-text-secondary); background: var(--admin-surface); cursor: pointer; text-decoration: none; }
 .btn-danger-mini:hover { background: var(--admin-danger-bg); }

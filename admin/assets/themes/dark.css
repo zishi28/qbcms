@@ -1,11 +1,11 @@
-/* QBCMS 后台主题 · 明澈（Lumen 配色）· v1.13.0
- * 配色移植自前台主题「Lumen 明澈」（web/template/lumen/css/style.css）。
- * 说明：主题键沿用 dark 以兼容已保存的 admin_theme=dark，后台显示名为「明澈」；
- *       本文件只覆盖 :root 设计令牌 + 少量必须兜底的旧硬编码色，不写组件结构选择器。
+/* QBCMS 后台主题 · 明澈（Lumen 配色）· * 配色移植自前台主题「Lumen 明澈」（web/template/lumen/css/style.css）。
+ * 说明：主题键沿用 dark 以兼容已保存的 admin_theme=dark；后台显示名与前台主题统一为「明澈（lumen）」
+ *       （见 Helper/Admin.php 的 admin_theme_labels），入库键仍是 dark；
+ * 本文件只覆盖 :root 设计令牌 + 少量必须兜底的旧硬编码色，不写组件结构选择器。
  * 注入位置：layout.php / login.php 在 body 末尾（晚于所有视图 <style>，同权重胜出）。
  */
 :root {
-    /* Lumen 原色：墨绿 / 暖纸 / 米白 / 赭金 */
+ /* Lumen 原色：墨绿 / 暖纸 / 米白 / 赭金 */
     --admin-primary: #1f6f5c;          /* Lumen --accent */
     --admin-primary-hover: #175546;    /* Lumen --accent-deep */
     --admin-primary-light: #e8f1ed;    /* Lumen --accent-soft */
@@ -31,12 +31,26 @@
     --admin-success-bg: #e8f1ed;
     --admin-info-bg: #fbf1e3;
 
-    /* Lumen 圆角更柔和 */
+ /* 提示条：warning 走 Lumen 赭金（--sun），info 走浅墨绿，均不抢墨绿主色 */
+    --admin-warning: #9d5a1c;
+    --admin-warning-bg: #fbf1e3;
+    --admin-warning-border: #e6d3b3;
+    --admin-tip: #175546;
+    --admin-tip-bg: #eef4f1;
+    --admin-tip-border: #cfe0d8;
+
+ /* Lumen 圆角更柔和 */
     --admin-radius-sm: 8px;
     --admin-radius: 10px;
     --admin-radius-md: 12px;
     --admin-radius-lg: 14px;
     --admin-radius-xl: 16px;
+
+ /* 容器层次：暖纸底 + 白卡对比偏弱，用描边、面板头米色、暖色阴影把卡片"托"起来 */
+    --admin-panel-border: #d8cfbb;
+    --admin-panel-header-bg: #f0eade;
+    --admin-shadow-sm: 0 1px 2px rgba(63, 48, 25, .10);
+    --admin-shadow: 0 1px 2px rgba(63, 48, 25, .08), 0 6px 16px rgba(63, 48, 25, .12);
 }
 
 /* ===== 以下为旧硬编码色兜底（admin.css 中尚未令牌化的结构色） ===== */
@@ -67,7 +81,7 @@ a:hover { color: var(--admin-primary-hover); }
 .menu-badge-mine { background: #fbf1e3; color: #9d5a1c; }
 
 /* 面板 / 表格 / 表单 */
-.panel, .login-card { background: var(--admin-surface); border-color: var(--admin-border); }
+.panel, .login-card { background: var(--admin-surface); border-color: var(--admin-panel-border); }
 .panel-header, .panel-body { color: var(--admin-text); }
 .data-table th, .data-table td { border-color: var(--admin-border-light); }
 .data-table tr:hover { background: var(--admin-surface-alt); }

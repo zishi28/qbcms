@@ -3,12 +3,12 @@
  * 内容模型列表视图
  *
  * 接收变量：
- * @var array $models  模型定义集合（name => 定义，含系统内置）
- * @var array $admin   管理员信息
+ * @var array $models 模型定义集合（name => 定义，含系统内置）
+ * @var array $admin 管理员信息
  *
  * 说明：系统内置模型（文章 / 单页 / 专题）由各自的专用控制器管理内容，
- *       本页对其模型级信息（标识 / 表名 / 名称 / 状态 / 排序 / 访问方式）只读展示，
- *       禁止删除；内置字段锁定、不可删除或改名改类型，但可进入「字段管理」新增自定义字段。
+ * 本页对其模型级信息（标识 / 表名 / 名称 / 状态 / 排序 / 访问方式）只读展示，
+ * 禁止删除；内置字段锁定、不可删除或改名改类型，但可进入「字段管理」新增自定义字段。
  */
 
 $saved    = (int)input('saved', 0, 'get');
@@ -52,22 +52,18 @@ if (!function_exists('cm_field_count')) {
         <table class="data-table">
             <thead>
                 <tr>
-                    <th style="width: 140px;">模型标识</th>
-                    <th style="width: 160px;">模型名称</th>
-                    <th style="width: 160px;">数据表</th>
-                    <th style="width: 80px;">字段数</th>
-                    <th style="width: 90px;">来源</th>
-                    <th style="width: 80px;">状态</th>
+                    <th class="w-140">模型标识</th>
+                    <th class="w-160">模型名称</th>
+                    <th class="w-160">数据表</th>
+                    <th class="w-80">字段数</th>
+                    <th class="w-90">来源</th>
+                    <th class="w-80">状态</th>
                     <th style="width: 300px;">操作</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($models)): ?>
-                <tr>
-                    <td colspan="7" style="text-align: center; padding: 40px; color: var(--admin-text-muted);">
-                        暂无内容模型，点击右上角"新建模型"创建第一个模型
-                    </td>
-                </tr>
+                <?php echo admin_empty_row(7, '暂无内容模型，点击右上角"新建模型"创建第一个模型'); ?>
                 <?php else: ?>
                     <?php foreach ($models as $name => $def): ?>
                     <?php
@@ -79,8 +75,8 @@ if (!function_exists('cm_field_count')) {
                 <tr>
                     <td><code style="font-size:13px;color:var(--admin-primary);background:#f0f4ff;padding:2px 6px;border-radius:var(--admin-radius);"><?php echo e($name); ?></code></td>
                     <td><?php echo e($title); ?></td>
-                    <td><code style="font-size:12px;color:var(--admin-text-secondary);"><?php echo e($table); ?></code></td>
-                    <td style="text-align: center;"><?php echo (int)cm_field_count($def); ?></td>
+                    <td><code class="u-fs-12 u-secondary"><?php echo e($table); ?></code></td>
+                    <td class="u-center"><?php echo (int)cm_field_count($def); ?></td>
                     <td>
                         <?php if ($isSystem): ?>
                         <span class="badge badge-info">系统内置</span>
@@ -103,7 +99,7 @@ if (!function_exists('cm_field_count')) {
                         <a href="<?php echo admin_url('ContentModel', 'edit', ['name' => $name]); ?>" class="btn-mini">编辑模型</a>
                         <a href="<?php echo admin_url('ContentModel', 'delete', ['name' => $name]); ?>"
                            class="btn-mini btn-danger-mini"
-                           onclick="return confirm('确定删除模型「<?php echo e($title); ?>」吗？\n该模型的数据表与全部字段定义都会被一并删除，且不可恢复！');">删除</a>
+                           onclick="return confirm('确定删除模型「<?php echo e($title); ?>」吗？该模型的数据表与全部字段定义都会被一并删除，且不可恢复。');">删除</a>
                         <?php endif; ?>
                     </td>
                 </tr>

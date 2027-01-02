@@ -252,7 +252,7 @@
 <script>
 // 产品列表：缺图占位、空价显示面议、库存状态兜底
 (function () {
-    // 缺图占位（内联 SVG，不依赖外部图片）
+ // 缺图占位（内联 SVG，不依赖外部图片）
     window.productNoImage = function (img) {
         var box = img.parentNode;
         if (!box) return;
@@ -262,16 +262,16 @@
         box.replaceChild(placeholder, img);
     };
 
-    // 空图片路径：直接替换为占位
+ // 空图片路径：直接替换为占位
     document.querySelectorAll('.product-thumb img').forEach(function (img) {
         if (!img.getAttribute('src')) {
             window.productNoImage(img);
         }
     });
 
-    // 价格为空 -> 面议；库存 0 -> 缺货
+ // 价格为空 -> 面议；库存 0 -> 缺货
     document.querySelectorAll('.product-card').forEach(function (card) {
-        // 推荐角标：仅 is_recommend = 1 时显示
+ // 推荐角标：仅 is_recommend = 1 时显示
         var recTag = card.querySelector('.product-tag[data-recommend]');
         if (recTag) {
             if (recTag.getAttribute('data-recommend') === '1') {
@@ -299,7 +299,7 @@
                 stockEl.textContent = '库存 ' + stock;
             }
         }
-        // 品牌 / 货号为空时隐藏对应元信息
+ // 品牌 / 货号为空时隐藏对应元信息
         var meta = card.querySelector('.product-meta');
         if (meta) {
             var brand = meta.querySelector('.meta-brand');

@@ -13,9 +13,9 @@ class LinkGroupController extends Controller
         $this->checkAdminLogin();
     }
 
-    /**
-     * 分组列表
-     */
+ /**
+ * 分组列表
+ */
     public function index() {
         $groupModel = $this->model('LinkGroup');
         $groups = $groupModel->getAll();
@@ -26,9 +26,9 @@ class LinkGroupController extends Controller
         ]);
     }
 
-    /**
-     * 添加/编辑分组表单
-     */
+ /**
+ * 添加/编辑分组表单
+ */
     public function create() {
         $this->form(0);
     }
@@ -49,9 +49,9 @@ class LinkGroupController extends Controller
         ]);
     }
 
-    /**
-     * 保存分组
-     */
+ /**
+ * 保存分组
+ */
     public function save() {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(admin_url('LinkGroup'));
@@ -70,11 +70,11 @@ class LinkGroupController extends Controller
         redirect(admin_url('LinkGroup', 'index', ['saved' => 1]));
     }
 
-    /**
-     * 删除分组
-     */
+ /**
+ * 删除分组
+ */
     public function delete() {
-        // M1 修复：删除操作强制 POST，防止 CSRF 诱导
+ // 删除操作强制 POST，防止 CSRF 诱导
         if (PHP_SAPI !== 'cli' && $_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(admin_url('LinkGroup'));
         }
@@ -82,7 +82,7 @@ class LinkGroupController extends Controller
         if ($id > 0) {
             $groupModel = $this->model('LinkGroup');
             $groupModel->deleteById($id);
-            // 将该分组下链接移入默认分组（group_id=0）
+ // 将该分组下链接移入默认分组（group_id=0）
             $linkModel = $this->model('Link');
             $linkModel->moveToGroup($id, 0);
         }

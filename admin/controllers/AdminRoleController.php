@@ -16,9 +16,9 @@ class AdminRoleController extends Controller
         $this->checkAdminLogin();
     }
 
-    /**
-     * 角色列表
-     */
+ /**
+ * 角色列表
+ */
     public function index() {
         $error = input('error', '', 'get');
         $success = input('success', 0, 'get');
@@ -26,7 +26,7 @@ class AdminRoleController extends Controller
         $roleModel = new AdminRoleModel();
         $roles = $roleModel->getAllRoles();
 
-        // 为每个角色附加管理员数量
+ // 为每个角色附加管理员数量
         $adminModel = $this->model('Admin');
         foreach ($roles as &$role) {
             $role['admin_count'] = $adminModel->countByRole($role['id']);
@@ -42,14 +42,14 @@ class AdminRoleController extends Controller
         ]);
     }
 
-    /**
-     * 创建/编辑角色表单
-     */
+ /**
+ * 创建/编辑角色表单
+ */
     public function form() {
         $id = (int)input('id', 0, 'get');
         $roleModel = new AdminRoleModel();
         $permMap = AdminRoleModel::getPermissionMap();
-        // 权限点注册表里的分组覆盖授权页硬编码分组（未设置时回退硬编码）
+ // 权限点注册表里的分组覆盖授权页硬编码分组（未设置时回退硬编码）
         $registryGroups = [];
         try {
             $registryGroups = (new \qbcms\Core\PermissionRegistry())->groups('admin');
@@ -68,7 +68,7 @@ if ($id > 0) {
             }
             $selectedPerms = AdminRoleModel::parsePermissions($role['permissions']);
             $isSuper = in_array('*', $selectedPerms);
-            // M1 修复：非超管不得查看/编辑超管角色
+ // 非超管不得查看/编辑超管角色
             if ($id == 1 || $isSuper) {
                 $currentPerms = $_SESSION['admin_permissions'] ?? [];
                 if (!in_array('*', $currentPerms)) {
@@ -87,9 +87,9 @@ if ($id > 0) {
         ]);
     }
 
-    /**
-     * 保存角色（创建或更新）
-     */
+ /**
+ * 保存角色（创建或更新）
+ */
     public function save() {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(admin_url('AdminRole'));
@@ -105,13 +105,13 @@ if (empty($name)) {
             redirect(admin_url('AdminRole', 'form', ['id' => $id > 0 ? $id : 0, 'error' => ('角色名称不能为空')]));
         }
 
-// M1 修复：仅超管可设置超管角色或编辑超管角色
+// 仅超管可设置超管角色或编辑超管角色
         $currentPerms = $_SESSION['admin_permissions'] ?? [];
         if (($isSuper == 1 || $id == 1) && !in_array('*', $currentPerms)) {
             redirect(admin_url('AdminRole', 'index', ['error' => ('无权限操作超管角色')]));
         }
 
-        // M-01 修复：非超管提交的权限集必须是自身权限子集，且不得含通配 '*'（否则等同提权）
+ // 非超管提交的权限集必须是自身权限子集，且不得含通配 '*'（否则等同提权）
         if ($isSuper != 1 && $id != 1) {
             $excess = AdminRoleModel::excessPerms($perms, $currentPerms);
             if (!empty($excess)) {
@@ -122,7 +122,7 @@ if (empty($name)) {
             }
         }
 
-        // 处理权限
+ // 处理权限
         if ($isSuper == 1 || $id == 1) {
             $permissions = '*';
         } else {
@@ -139,7 +139,7 @@ if (empty($name)) {
         ];
 
         if ($id > 0) {
-            // 编辑：超级管理员角色保持全部权限
+ // 编辑：超级管理员角色保持全部权限
             if ($id == 1) {
                 $data['name'] = '超级管理员';
                 $data['permissions'] = '*';
@@ -155,11 +155,11 @@ if (empty($name)) {
         }
     }
 
-    /**
-     * 删除角色
-     */
+ /**
+ * 删除角色
+ */
     public function delete() {
-        // M1 修复：删除操作强制 POST，防止 CSRF 诱导
+ // 删除操作强制 POST，防止 CSRF 诱导
         if (PHP_SAPI !== 'cli' && $_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(admin_url('AdminRole'));
         }

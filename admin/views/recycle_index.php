@@ -3,14 +3,14 @@
  * 回收站列表视图
  *
  * 接收变量：
- * @var array  $list        回收站记录列表
- * @var int    $total       总数
- * @var int    $totalPages  总页数
- * @var int    $page        当前页
- * @var int    $pageSize    每页条数
- * @var string $typeFilter  当前筛选类型
- * @var array  $types       类型列表（key => label）
- * @var array  $admin       管理员信息
+ * @var array $list 回收站记录列表
+ * @var int $total 总数
+ * @var int $totalPages 总页数
+ * @var int $page 当前页
+ * @var int $pageSize 每页条数
+ * @var string $typeFilter 当前筛选类型
+ * @var array $types 类型列表（key => label）
+ * @var array $admin 管理员信息
  */
 
 $restored  = (int)input('restored', 0, 'get');
@@ -51,7 +51,7 @@ if (!function_exists('recycle_page_url')) {
         <?php if (!empty($list)): ?>
         <a href="<?php echo admin_url('Recycle', 'clearAll'); ?>"
            class="btn btn-danger"
-           onclick="return confirm('警告：确定清空回收站吗？所有记录将被永久删除，此操作不可恢复！');">清空回收站</a>
+           onclick="return confirm('确定清空回收站吗？所有记录将被永久删除，此操作不可恢复。');">清空回收站</a>
         <?php endif; ?>
     </div>
 </div>
@@ -72,59 +72,46 @@ if (!function_exists('recycle_page_url')) {
                 </select>
             </div>
         </form>
-        <div style="display:flex;align-items:center;gap:4px;font-size:13px;color:var(--admin-text-secondary);">
-            <label style="font-size:13px;color:var(--admin-text-secondary);">每页</label>
-            <select class="form-select-inline" onchange="location.href='<?php echo admin_url("Recycle","index",["type"=>$typeFilter]); ?>&pageSize='+this.value">
-                <option value="10" <?php echo $pageSize==10?'selected':''; ?>>10</option>
-                <option value="20" <?php echo $pageSize==20?'selected':''; ?>>20</option>
-                <option value="50" <?php echo $pageSize==50?'selected':''; ?>>50</option>
-                <option value="100" <?php echo $pageSize==100?'selected':''; ?>>100</option>
-            </select>
-            <label style="font-size:13px;color:var(--admin-text-secondary);">条</label>
-        </div>
+        <?php echo admin_page_size($pageSize, admin_url("Recycle","index",["type"=>$typeFilter]), [], false); ?>
     </div>
 </div>
 
 <!-- 回收站表格 -->
 <div class="panel">
-    <div class="panel-body" style="padding: 0;">
+    <div class="panel-body u-p0">
         <table class="data-table">
             <thead>
                 <tr>
-                    <th style="width: 50px;">ID</th>
-                    <th style="width: 80px;">类型</th>
+                    <th class="w-50">ID</th>
+                    <th class="w-80">类型</th>
                     <th>标题/摘要</th>
-                    <th style="width: 100px;">删除人</th>
-                    <th style="width: 150px;">删除时间</th>
-                    <th style="width: 180px;">操作</th>
+                    <th class="w-100">删除人</th>
+                    <th class="w-150">删除时间</th>
+                    <th class="w-180">操作</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($list)): ?>
-                <tr>
-                    <td colspan="6" style="text-align: center; padding: 40px; color: var(--admin-text-muted);">
-                        回收站为空
-                    </td>
-                </tr>
+                <?php echo admin_empty_row(6, '回收站为空'); ?>
                 <?php else: ?>
                     <?php foreach ($list as $row): ?>
                     <tr>
-                        <td style="text-align: center;"><?php echo (int)$row['id']; ?></td>
+                        <td class="u-center"><?php echo (int)$row['id']; ?></td>
                         <td>
                             <span class="badge badge-type-<?php echo e($row['type']); ?>"><?php echo e($row['type_label']); ?></span>
                         </td>
-                        <td style="font-size: 13px; color: var(--admin-text-secondary);">
+                        <td class="u-fs-13 u-secondary">
                             <?php echo e(mb_substr($row['title'], 0, 80)); ?>
                             <?php if (mb_strlen($row['title']) > 80) echo '...'; ?>
                         </td>
-                        <td style="font-size: 12px; color: var(--admin-text-muted);"><?php echo e($row['admin_name']); ?></td>
-                        <td style="font-size: 12px; color: var(--admin-text-muted);"><?php echo e($row['delete_time_str']); ?></td>
+                        <td class="u-fs-12 u-muted"><?php echo e($row['admin_name']); ?></td>
+                        <td class="u-fs-12 u-muted"><?php echo e($row['delete_time_str']); ?></td>
                         <td class="td-actions">
                             <a href="<?php echo admin_url('Recycle', 'restore', ['id' => $row['id']]); ?>"
                                class="btn-mini">恢复</a>
                             <a href="<?php echo admin_url('Recycle', 'destroy', ['id' => $row['id']]); ?>"
                                class="btn-danger-mini"
-                               onclick="return confirm('警告：彻底删除后不可恢复，确定吗？');">彻底删除</a>
+                               onclick="return confirm('确定彻底删除吗？彻底删除后不可恢复。');">彻底删除</a>
                         </td>
                     </tr>
                     <?php endforeach; ?>
@@ -135,29 +122,8 @@ if (!function_exists('recycle_page_url')) {
 </div>
 
 <!-- 分页 -->
-<?php if ($totalPages > 1): ?>
-<div class="pagination">
-    <?php if ($page > 1): ?>
-    <a href="<?php echo recycle_page_url(1, $typeFilter, $pageSize); ?>" class="page-link">首页</a>
-    <a href="<?php echo recycle_page_url($page - 1, $typeFilter, $pageSize); ?>" class="page-link">上一页</a>
-    <?php endif; ?>
 
-    <?php
-    $start = max(1, $page - 3);
-    $end = min($totalPages, $page + 3);
-    for ($i = $start; $i <= $end; $i++):
-    ?>
-    <a href="<?php echo recycle_page_url($i, $typeFilter, $pageSize); ?>"
-       class="page-link <?php echo $i === $page ? 'active' : ''; ?>"><?php echo $i; ?></a>
-    <?php endfor; ?>
-
-    <?php if ($page < $totalPages): ?>
-    <a href="<?php echo recycle_page_url($page + 1, $typeFilter, $pageSize); ?>" class="page-link">下一页</a>
-    <a href="<?php echo recycle_page_url($totalPages, $typeFilter, $pageSize); ?>" class="page-link">末页</a>
-    <?php endif; ?>
-    <span class="page-info">第 <?php echo $page; ?> / <?php echo $totalPages; ?> 页</span>
-</div>
-<?php endif; ?>
+<?php echo admin_pagination($page, $totalPages, function ($p) use ($typeFilter, $pageSize) { return recycle_page_url($p, $typeFilter, $pageSize); }); ?>
 
 <style>
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }

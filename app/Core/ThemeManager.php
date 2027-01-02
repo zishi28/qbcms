@@ -3,12 +3,12 @@
  * ThemeManager - QBCMS 主题分发（应用中心 · 主题安装 / 卸载）
  *
  * 职责：
- *   1. 扫描 template/ 下的主题目录，读出 theme.json 元数据与启用状态
- *   2. 主题 ZIP 安装前校验：单根目录、theme.json 必填字段与 name 一致、禁止 .php 等可执行文件、
- *      Zip Slip 路径过滤，并按 theme.sign 验签（主题包签名通道）
- *   3. 安装：解压至 template/{name}，安装成功**不自动启用**（启用入口仍在「系统设置 → 主题」）
- *   4. 卸载：仅允许卸载带 theme.json 的主题，当前启用主题与内置 default 主题受保护
- *   5. 主题白名单：复用 data/plugin_hashes.json 的 themes 段，不影响既有插件条目
+ * 1. 扫描 template/ 下的主题目录，读出 theme.json 元数据与启用状态
+ * 2. 主题 ZIP 安装前校验：单根目录、theme.json 必填字段与 name 一致、禁止 .php 等可执行文件、
+ * Zip Slip 路径过滤，并按 theme.sign 验签（主题包签名通道）
+ * 3. 安装：解压至 template/{name}，安装成功**不自动启用**（启用入口仍在「系统设置 → 主题」）
+ * 4. 卸载：仅允许卸载带 theme.json 的主题，当前启用主题与内置 default 主题受保护
+ * 5. 主题白名单：复用 data/plugin_hashes.json 的 themes 段，不影响既有插件条目
  *
  * 说明：本类不新建数据表，不写任何数据库结构；安装记录即 template/ 下的主题目录本身。
  *
@@ -21,28 +21,28 @@ use qbcms\Core\PluginManager;
 
 class ThemeManager
 {
-    /** 站点可写白名单文件（与插件共用，新增 themes 段） */
+ /** 站点可写白名单文件（与插件共用，新增 themes 段） */
     const WHITELIST_FILE = '/data/plugin_hashes.json';
 
-    /** 白名单中主题段的键名 */
+ /** 白名单中主题段的键名 */
     const WHITELIST_KEY = 'themes';
 
-    /** 内置主题（不可通过应用中心卸载） */
+ /** 内置主题（不可通过应用中心卸载） */
     const BUILTIN_THEMES = ['default'];
 
-    /** 主题包内禁止出现的可执行/覆盖型文件扩展名 */
+ /** 主题包内禁止出现的可执行/覆盖型文件扩展名 */
     const FORBIDDEN_EXTS = ['php', 'phtml', 'php3', 'php4', 'php5', 'php7', 'php8', 'phar', 'pht'];
 
-    /** 主题包内禁止出现的文件名（服务器配置覆盖） */
+ /** 主题包内禁止出现的文件名（服务器配置覆盖） */
     const FORBIDDEN_FILES = ['.htaccess', '.user.ini', 'web.config'];
 
-    /** @var string 站点根目录 */
+ /** @var string 站点根目录 */
     private $root;
 
-    /** @var string 主题目录 */
+ /** @var string 主题目录 */
     private $templateDir;
 
-    /** @var string 安装临时目录 */
+ /** @var string 安装临时目录 */
     private $workDir;
 
     public function __construct()
@@ -55,18 +55,18 @@ class ThemeManager
         $this->workDir = rtrim($cache, '/\\') . DIRECTORY_SEPARATOR . 'theme_install';
     }
 
-    /* ================================================================
-     * 一、主题列表
-     * ================================================================ */
+ /* ================================================================
+ * 一、主题列表
+ * ================================================================ */
 
-    /**
-     * 扫描全部主题
-     *
-     * 返回结构（按目录名排序）：
-     *   name/title/version/parent/has_manifest/installed/current/builtin/screenshot/supports
-     *
-     * @return array
-     */
+ /**
+ * 扫描全部主题
+ *
+ * 返回结构（按目录名排序）：
+ * name/title/version/parent/has_manifest/installed/current/builtin/screenshot/supports
+ *
+ * @return array
+ */
     public function getThemes()
     {
         $out = [];
@@ -108,12 +108,12 @@ class ThemeManager
         return $out;
     }
 
-    /**
-     * 读取主题目录下的 theme.json（无清单或解析失败返回 null）
-     *
-     * @param string $dir 主题目录绝对路径
-     * @return array|null
-     */
+ /**
+ * 读取主题目录下的 theme.json（无清单或解析失败返回 null）
+ *
+ * @param string $dir 主题目录绝对路径
+ * @return array|null
+ */
     private function readThemeMeta($dir)
     {
         $file = $dir . DIRECTORY_SEPARATOR . 'theme.json';
@@ -124,9 +124,9 @@ class ThemeManager
         return is_array($data) ? $data : null;
     }
 
-    /**
-     * 预览图相对路径（相对站点根，供视图拼 URL）
-     */
+ /**
+ * 预览图相对路径（相对站点根，供视图拼 URL）
+ */
     private function screenshotRel($name, array $meta)
     {
         $shot = isset($meta['screenshot']) ? trim((string)$meta['screenshot']) : '';
@@ -140,23 +140,23 @@ class ThemeManager
         return 'template/' . $name . '/' . str_replace('\\', '/', $shot);
     }
 
-    /* ================================================================
-     * 二、主题白名单（复用 data/plugin_hashes.json 的 themes 段）
-     * ================================================================ */
+ /* ================================================================
+ * 二、主题白名单（复用 data/plugin_hashes.json 的 themes 段）
+ * ================================================================ */
 
-    /**
-     * 站点白名单文件绝对路径
-     * @return string
-     */
+ /**
+ * 站点白名单文件绝对路径
+ * @return string
+ */
     public static function whitelistPath()
     {
         return (defined('ROOT_PATH') ? ROOT_PATH : dirname(__DIR__, 2)) . self::WHITELIST_FILE;
     }
 
-    /**
-     * 读取站点白名单原始结构（保持插件条目原样）
-     * @return array
-     */
+ /**
+ * 读取站点白名单原始结构（保持插件条目原样）
+ * @return array
+ */
     private static function readWhitelistFile()
     {
         $path = self::whitelistPath();
@@ -167,11 +167,11 @@ class ThemeManager
         return is_array($data) ? $data : [];
     }
 
-    /**
-     * 写入站点白名单（整文件保持原有键值，仅增删 themes 段）
-     * @param array $data
-     * @return bool
-     */
+ /**
+ * 写入站点白名单（整文件保持原有键值，仅增删 themes 段）
+ * @param array $data
+ * @return bool
+ */
     private static function writeWhitelistFile(array $data)
     {
         $path = self::whitelistPath();
@@ -183,10 +183,10 @@ class ThemeManager
         return @file_put_contents($path, $json . "\n") !== false;
     }
 
-    /**
-     * 主题白名单（name => zip sha256）
-     * @return array
-     */
+ /**
+ * 主题白名单（name => zip sha256）
+ * @return array
+ */
     public static function getWhitelist()
     {
         $all = self::readWhitelistFile();
@@ -202,13 +202,13 @@ class ThemeManager
         return $out;
     }
 
-    /**
-     * 登记主题 ZIP 哈希到白名单 themes 段（官方发布流程/在线通道使用）
-     *
-     * @param string $themeName 主题目录名
-     * @param string $zipPath   主题 ZIP 绝对路径
-     * @return array ['success'=>bool,'message'=>string]
-     */
+ /**
+ * 登记主题 ZIP 哈希到白名单 themes 段（官方发布流程/在线通道使用）
+ *
+ * @param string $themeName 主题目录名
+ * @param string $zipPath 主题 ZIP 绝对路径
+ * @return array ['success'=>bool,'message'=>string]
+ */
     public static function addToWhitelist($themeName, $zipPath)
     {
         $themeName = (string)$themeName;
@@ -229,12 +229,12 @@ class ThemeManager
         return ['success' => true, 'message' => "已登记主题 {$themeName} 到白名单 themes 段"];
     }
 
-    /**
-     * 从白名单 themes 段移除主题
-     *
-     * @param string $themeName
-     * @return array ['success'=>bool,'message'=>string]
-     */
+ /**
+ * 从白名单 themes 段移除主题
+ *
+ * @param string $themeName
+ * @return array ['success'=>bool,'message'=>string]
+ */
     public static function removeFromWhitelist($themeName)
     {
         $themeName = (string)$themeName;
@@ -243,7 +243,7 @@ class ThemeManager
             return ['success' => false, 'message' => "白名单 themes 段中不存在 {$themeName}"];
         }
         unset($all[self::WHITELIST_KEY][$themeName]);
-        // 主题条目清空后移除 themes 段，避免白名单文件残留空对象
+ // 主题条目清空后移除 themes 段，避免白名单文件残留空对象
         if (empty($all[self::WHITELIST_KEY])) {
             unset($all[self::WHITELIST_KEY]);
         }
@@ -253,22 +253,22 @@ class ThemeManager
         return ['success' => true, 'message' => "已从白名单 themes 段移除 {$themeName}"];
     }
 
-    /* ================================================================
-     * 三、ZIP 包校验
-     * ================================================================ */
+ /* ================================================================
+ * 三、ZIP 包校验
+ * ================================================================ */
 
-    /**
-     * 校验主题 ZIP 包（不落盘）
-     *
-     * 校验项：ZipArchive 可用 → 单根目录 → theme.json 必填字段 → 根目录与 name 一致 →
-     *         路径穿越过滤 → 禁止 .php 等可执行文件 → 主题签名 → 白名单/开发者模式放行
-     *
-     * @param string $zipPath
-     * @return array {
-     *   success:bool, message:string, rootDir:string, meta:array, zipHash:string,
-     *   files:array, inWhitelist:bool, signatureState:string
-     * }
-     */
+ /**
+ * 校验主题 ZIP 包（不落盘）
+ *
+ * 校验项：ZipArchive 可用 → 单根目录 → theme.json 必填字段 → 根目录与 name 一致 →
+ * 路径穿越过滤 → 禁止 .php 等可执行文件 → 主题签名 → 白名单/开发者模式放行
+ *
+ * @param string $zipPath
+ * @return array {
+ * success:bool, message:string, rootDir:string, meta:array, zipHash:string,
+ * files:array, inWhitelist:bool, signatureState:string
+ * }
+ */
     public function inspectZip($zipPath)
     {
         $fail = function ($msg) {
@@ -297,7 +297,7 @@ class ThemeManager
             return $fail("ZIP 文件打开失败 (code: {$openResult})");
         }
 
-        // 单根目录
+ // 单根目录
         $firstItem = $zip->getNameIndex(0);
         if ($firstItem === false || strpos((string)$firstItem, '/') === false) {
             $zip->close();
@@ -309,7 +309,7 @@ class ThemeManager
             return $fail('ZIP 包根目录名称无效（仅允许字母、数字、下划线、连字符）');
         }
 
-        // theme.json
+ // theme.json
         $jsonIndex = $zip->locateName($rootDir . '/theme.json');
         if ($jsonIndex === false) {
             $zip->close();
@@ -341,11 +341,11 @@ class ThemeManager
             return $fail('theme.json 的 parent 不是合法的主题名');
         }
 
-        // 条目校验 + 文件指纹
+ // 条目校验 + 文件指纹
         $files = [];
         for ($i = 0; $i < $zip->numFiles; $i++) {
             $name = (string)$zip->getNameIndex($i);
-            // 路径穿越
+ // 路径穿越
             if (strpos($name, '\\') !== false || strpos($name, '..') !== false
                 || preg_match('#(^|/)\.\.(/|$)#', $name) || preg_match('#^[A-Za-z]:#', $name)) {
                 $zip->close();
@@ -375,7 +375,7 @@ class ThemeManager
             $files[$rel] = hash('sha256', (string)$zip->getFromIndex($i));
         }
 
-        // 签名
+ // 签名
         $zipHash = Crypto::hashFile($zipPath);
         $signatureState = 'none';
         $signIndex = $zip->locateName($rootDir . '/theme.sign');
@@ -423,16 +423,16 @@ class ThemeManager
         ];
     }
 
-    /* ================================================================
-     * 四、安装 / 卸载
-     * ================================================================ */
+ /* ================================================================
+ * 四、安装 / 卸载
+ * ================================================================ */
 
-    /**
-     * 从 ZIP 安装主题（安装后不自动启用）
-     *
-     * @param string $zipPath
-     * @return array ['success'=>bool,'message'=>string]
-     */
+ /**
+ * 从 ZIP 安装主题（安装后不自动启用）
+ *
+ * @param string $zipPath
+ * @return array ['success'=>bool,'message'=>string]
+ */
     public function installFromZip($zipPath, $allowUpgrade = false)
     {
         $check = $this->inspectZip($zipPath);
@@ -447,7 +447,7 @@ class ThemeManager
             if (!$allowUpgrade) {
                 return ['success' => false, 'message' => "主题 {$name} 已存在，请先卸载旧版本"];
             }
-            // 升级：先把旧目录移到备份目录，失败可原样还原
+ // 升级：先把旧目录移到备份目录，失败可原样还原
             $backup = $this->backupThemeDir($name);
             if ($backup === '') {
                 return ['success' => false, 'message' => '旧主题备份失败，已中止升级'];
@@ -485,7 +485,7 @@ class ThemeManager
 
         $moved = @rename($sourceDir, $target);
         if (!$moved) {
-            // 跨盘或权限场景回退为递归复制
+ // 跨盘或权限场景回退为递归复制
             $moved = $this->copyDirectory($sourceDir, $target);
         }
         $this->removeDirectory($tmpDir);
@@ -504,20 +504,20 @@ class ThemeManager
         ];
     }
 
-    /**
-     * 从 ZIP 升级主题（备份后覆盖，失败还原）
-     *
-     * @param string $zipPath
-     * @return array ['success'=>bool,'message'=>string]
-     */
+ /**
+ * 从 ZIP 升级主题（备份后覆盖，失败还原）
+ *
+ * @param string $zipPath
+ * @return array ['success'=>bool,'message'=>string]
+ */
     public function upgradeFromZip($zipPath)
     {
         return $this->installFromZip($zipPath, true);
     }
 
-    /**
-     * 把主题目录移入 data/backup/themes（返回备份路径，失败返回空串）
-     */
+ /**
+ * 把主题目录移入 data/backup/themes（返回备份路径，失败返回空串）
+ */
     private function backupThemeDir($name)
     {
         $dir = $this->templateDir . DIRECTORY_SEPARATOR . $name;
@@ -540,13 +540,13 @@ class ThemeManager
         return '';
     }
 
-    /* ================================================================
-     * 五、主题配置项（theme.json settings）
-     * ================================================================ */
+ /* ================================================================
+ * 五、主题配置项（theme.json settings）
+ * ================================================================ */
 
-    /**
-     * 读取指定主题的 theme.json（无清单返回 null）
-     */
+ /**
+ * 读取指定主题的 theme.json（无清单返回 null）
+ */
     public function getThemeMeta($name)
     {
         $name = (string)$name;
@@ -556,11 +556,11 @@ class ThemeManager
         return $this->readThemeMeta($this->templateDir . DIRECTORY_SEPARATOR . $name);
     }
 
-    /**
-     * 主题配置项 schema（theme.json 的 settings 数组，逐项规范化）
-     *
-     * 每项支持：key/label/type(text|textarea|select|checkbox|color|number)/default/options/description
-     */
+ /**
+ * 主题配置项 schema（theme.json 的 settings 数组，逐项规范化）
+ *
+ * 每项支持：key/label/type(text|textarea|select|checkbox|color|number)/default/options/description
+ */
     public function getSettingsSchema($name)
     {
         $meta = $this->getThemeMeta($name);
@@ -598,11 +598,11 @@ class ThemeManager
         return $out;
     }
 
-    /**
-     * 主题配置值（默认值 ⊕ 站点已保存值）
-     *
-     * 存储位置：settings 表 theme_settings_{name}，值为 JSON；不改数据库结构。
-     */
+ /**
+ * 主题配置值（默认值 ⊕ 站点已保存值）
+ *
+ * 存储位置：settings 表 theme_settings_{name}，值为 JSON；不改数据库结构。
+ */
     public function getSettingsValues($name)
     {
         $values = [];
@@ -618,13 +618,13 @@ class ThemeManager
         return $values;
     }
 
-    /**
-     * 保存主题配置值（仅接受 schema 中声明的键）
-     *
-     * @param string $name
-     * @param array  $input
-     * @return array ['success'=>bool,'message'=>string]
-     */
+ /**
+ * 保存主题配置值（仅接受 schema 中声明的键）
+ *
+ * @param string $name
+ * @param array $input
+ * @return array ['success'=>bool,'message'=>string]
+ */
     public function saveSettings($name, array $input)
     {
         $schema = $this->getSettingsSchema($name);
@@ -649,9 +649,9 @@ class ThemeManager
         return ['success' => true, 'message' => "主题 {$name} 的配置已保存"];
     }
 
-    /**
-     * 读取站点已保存的主题配置（JSON）
-     */
+ /**
+ * 读取站点已保存的主题配置（JSON）
+ */
     private function readStoredSettings($name)
     {
         try {
@@ -672,9 +672,9 @@ class ThemeManager
         return 'theme_settings_' . preg_replace('/[^A-Za-z0-9_-]/', '', (string)$name);
     }
 
-    /**
-     * 当前启用主题的配置值（供前台注入）
-     */
+ /**
+ * 当前启用主题的配置值（供前台注入）
+ */
     public static function currentSettings()
     {
         $name = (string)site_config('template', 'default');
@@ -682,15 +682,15 @@ class ThemeManager
         return $mgr->getSettingsValues($name);
     }
 
-    /**
-     * 卸载主题
-     *
-     * 保护：当前启用主题、内置 default、非应用中心安装（无 theme.json）的主题不可卸载。
-     * 目录不直接删除，而是移入 data/backup/themes/{name}_{时间}，便于回滚。
-     *
-     * @param string $name 主题目录名
-     * @return array ['success'=>bool,'message'=>string,'backup'=>string]
-     */
+ /**
+ * 卸载主题
+ *
+ * 保护：当前启用主题、内置 default、非应用中心安装（无 theme.json）的主题不可卸载。
+ * 目录不直接删除，而是移入 data/backup/themes/{name}_{时间}，便于回滚。
+ *
+ * @param string $name 主题目录名
+ * @return array ['success'=>bool,'message'=>string,'backup'=>string]
+ */
     public function uninstall($name)
     {
         $name = (string)$name;
@@ -734,13 +734,13 @@ class ThemeManager
         return ['success' => true, 'message' => "主题 {$name} 已卸载，目录已备份到 data/backup/themes/", 'backup' => $backup];
     }
 
-    /* ================================================================
-     * 五、目录工具
-     * ================================================================ */
+ /* ================================================================
+ * 五、目录工具
+ * ================================================================ */
 
-    /**
-     * 递归复制目录
-     */
+ /**
+ * 递归复制目录
+ */
     private function copyDirectory($src, $dst)
     {
         if (!is_dir($src)) {
@@ -770,9 +770,9 @@ class ThemeManager
         return true;
     }
 
-    /**
-     * 递归删除目录
-     */
+ /**
+ * 递归删除目录
+ */
     private function removeDirectory($dir)
     {
         if (!is_dir($dir)) {

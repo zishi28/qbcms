@@ -3,13 +3,13 @@
  * Hook 调试面板（后台「更多工具 → Hook 调试」页面使用）
  *
  * 接收变量：
- * @var bool   $debugEnabled  调试模式是否开启
- * @var array  $listeners     已注册监听器 [event => [priority, callback_desc, once, id]...]
- * @var int    $listenerCount 当前注册监听器总数
- * @var array  $logLines      触发日志行（倒序）
- * @var int    $logSize       日志文件字节数
- * @var bool   $logExists     日志文件是否存在
- * @var array  $events        内置事件清单 [name, desc, listeners]
+ * @var bool $debugEnabled 调试模式是否开启
+ * @var array $listeners 已注册监听器 [event => [priority, callback_desc, once, id]...]
+ * @var int $listenerCount 当前注册监听器总数
+ * @var array $logLines 触发日志行（倒序）
+ * @var int $logSize 日志文件字节数
+ * @var bool $logExists 日志文件是否存在
+ * @var array $events 内置事件清单 [name, desc, listeners]
  */
 $hookClearUrl = admin_url('Hook', 'clear');
 ?>
@@ -26,7 +26,7 @@ $hookClearUrl = admin_url('Hook', 'clear');
                     <span>开启后，每次事件触发都会写入日志（默认关闭，建议仅开发调试时开启）</span>
                 </label>
             </div>
-            <div class="form-group" style="margin-bottom:0;">
+            <div class="form-actions">
                 <button type="submit" class="btn btn-primary">保存设置</button>
             </div>
         </form>
@@ -40,12 +40,12 @@ $hookClearUrl = admin_url('Hook', 'clear');
                 <tr>
                     <th style="width:32%;">事件名称</th>
                     <th>说明</th>
-                    <th style="width:90px;">监听器数</th>
+                    <th class="w-90">监听器数</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($events)): ?>
-                <tr><td colspan="3" style="text-align:center;color:var(--admin-text-muted);padding:24px 0;">暂无内置事件</td></tr>
+                <?php echo admin_empty_row(3, '暂无内置事件'); ?>
                 <?php else: ?>
                 <?php foreach ($events as $ev): ?>
                 <tr>
@@ -75,8 +75,8 @@ $hookClearUrl = admin_url('Hook', 'clear');
                 <tr>
                     <th style="width:32%;">事件</th>
                     <th>回调</th>
-                    <th style="width:80px;">优先级</th>
-                    <th style="width:80px;">一次性</th>
+                    <th class="w-80">优先级</th>
+                    <th class="w-80">一次性</th>
                 </tr>
             </thead>
             <tbody>

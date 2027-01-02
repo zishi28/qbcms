@@ -2,12 +2,12 @@
 /**
  * 模板管理视图 - 目录树
  *
- * @var array  $themes       所有主题列表
- * @var string $current     当前主题
- * @var array  $tree         目录树
- * @var array  $pluginLabels 插件模板主题显示名（theme => 标签）
- * @var array  $previewable  可做结果式预览的文件路径集合（path => true，v1.14.0）
- * @var array  $admin        当前管理员信息
+ * @var array $themes 所有主题列表
+ * @var string $current 当前主题
+ * @var array $tree 目录树
+ * @var array $pluginLabels 插件模板主题显示名（theme => 标签）
+ * @var array $previewable 可做结果式预览的文件路径集合（path => true，）
+ * @var array $admin 当前管理员信息
  */
 ?>
 
@@ -19,7 +19,7 @@
 </div>
 
 <!-- 主题切换 -->
-<div class="panel" style="margin-bottom:16px;">
+<div class="panel u-mb-16">
     <div class="panel-body" style="display:flex;align-items:center;gap:12px;">
         <label style="font-size:14px;color:var(--admin-text-secondary);">当前主题：</label>
         <select id="theme-selector" class="form-select-inline" style="width:auto;min-width:150px;" onchange="switchTheme(this.value)">
@@ -36,7 +36,7 @@
                 <option value="<?php echo e($t); ?>" <?php echo $t === $current ? 'selected' : ''; ?>><?php echo $label; ?></option>
             <?php endforeach; ?>
         </select>
-        <span style="font-size:13px;color:var(--admin-text-muted);">共 <?php echo count($themes); ?> 个主题</span>
+        <span class="u-fs-13 u-muted">共 <?php echo count($themes); ?> 个主题</span>
     </div>
 </div>
 
@@ -69,8 +69,8 @@
 .tree-file { color: #475569; }
 .tree-file a { color: #2563eb; text-decoration: none; }
 .tree-file a:hover { text-decoration: underline; }
-/* v1.14.0：文件行改为固定列宽的 flex，避免文件名/大小长短不一导致操作链接逐行漂移、
-   以及 13px 与 12px 混排造成的基线起伏（「查看源码」「页面预览」歪斜）。 */
+/* 文件行采用固定列宽的 flex，避免文件名/大小长短不一导致操作链接逐行漂移、
+ 以及 13px 与 12px 混排造成的基线起伏（「查看源码」「页面预览」歪斜）。 */
 .tree-file { display: flex; align-items: center; gap: 8px; }
 .tree-file .tree-icon { flex: 0 0 auto; line-height: 1; }
 .tree-file .tree-name { flex: 0 0 200px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -122,8 +122,8 @@ function renderTree($items, $theme, $previewable = []) {
             $html .= '<span class="file-meta">' . e($item['size']) . ' / ' . e($item['mtime']) . '</span>';
             $html .= '<span class="tree-actions">';
             $html .= '<a href="' . $previewUrl . '" target="_blank" rel="noopener">查看源码</a>';
-            // v1.14.0 条目 31：仅完整页面模板（控制器按文件内容判定）直接给「页面预览」入口；
-            // 端点自带 CSP script-src 'none' + nosniff + 剥离脚本 + 禁缓存，只预览已保存文件。
+ // 仅完整页面模板（控制器按文件内容判定）直接给「页面预览」入口；
+ // 端点自带 CSP script-src 'none' + nosniff + 剥离脚本 + 禁缓存，只预览已保存文件。
             if (!empty($previewable[$item['path']])) {
                 $pagePreviewUrl = admin_url('Template', 'pagePreview', ['theme' => $theme, 'file' => $item['path']]);
                 $html .= '<a class="tree-action-preview" href="' . $pagePreviewUrl . '" target="_blank" rel="noopener"'

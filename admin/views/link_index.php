@@ -2,16 +2,16 @@
 /**
  * 友情链接列表视图
  *
- * @var array  $list
- * @var int    $total
- * @var int    $totalPages
- * @var int    $page
- * @var int    $pageSize
- * @var int    $groupId
- * @var int    $status
+ * @var array $list
+ * @var int $total
+ * @var int $totalPages
+ * @var int $page
+ * @var int $pageSize
+ * @var int $groupId
+ * @var int $status
  * @var string $keyword
- * @var array  $groups
- * @var array  $admin
+ * @var array $groups
+ * @var array $admin
  */
 
 $saved = (int)input('saved', 0, 'get');
@@ -90,16 +90,7 @@ if (!function_exists('link_type_text')) {
         <a href="<?php echo admin_url('Link'); ?>" class="btn btn-link">重置</a>
         <?php endif; ?>
     </form>
-    <div style="display:flex;align-items:center;gap:4px;font-size:13px;color:var(--admin-text-secondary);">
-        <label style="font-size:13px;color:var(--admin-text-secondary);">每页</label>
-        <select class="form-select-inline" onchange="location.href='<?php echo admin_url("Link","index",["gid"=>(int)$groupId,"status"=>(int)$status,"keyword"=>$keyword]); ?>&pageSize='+this.value">
-            <option value="10" <?php echo $pageSize==10?'selected':''; ?>>10</option>
-            <option value="20" <?php echo $pageSize==20?'selected':''; ?>>20</option>
-            <option value="50" <?php echo $pageSize==50?'selected':''; ?>>50</option>
-            <option value="100" <?php echo $pageSize==100?'selected':''; ?>>100</option>
-        </select>
-        <label style="font-size:13px;color:var(--admin-text-secondary);">条</label>
-    </div>
+    <?php echo admin_page_size($pageSize, admin_url("Link","index",["gid"=>(int)$groupId,"status"=>(int)$status,"keyword"=>$keyword]), [], false); ?>
 </div>
 
 <form method="post" action="<?php echo admin_url('Link', 'batch'); ?>" id="batchForm">
@@ -111,33 +102,29 @@ if (!function_exists('link_type_text')) {
             <button type="submit" name="action" value="disable" class="btn-batch btn-batch-hide" onclick="return confirmBatch('禁用');">批量禁用</button>
             <button type="submit" name="action" value="delete" class="btn-batch btn-batch-delete" onclick="return confirmBatch('删除');">批量删除</button>
         </div>
-        <div class="panel-body" style="padding: 0;">
+        <div class="panel-body u-p0">
             <table class="data-table" id="linkTable">
                 <thead>
                     <tr>
                         <th style="width: 40px;"><input type="checkbox" id="checkAll"></th>
-                        <th style="width: 60px;">排序</th>
-                        <th style="width: 120px;">名称</th>
+                        <th class="w-60">排序</th>
+                        <th class="w-120">名称</th>
                         <th>URL</th>
-                        <th style="width: 100px;">分组</th>
-                        <th style="width: 80px;">类型</th>
-                        <th style="width: 80px;">状态</th>
-                        <th style="width: 140px;">时间</th>
-                        <th style="width: 120px;">操作</th>
+                        <th class="w-100">分组</th>
+                        <th class="w-80">类型</th>
+                        <th class="w-80">状态</th>
+                        <th class="w-140">时间</th>
+                        <th class="w-120">操作</th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php if (empty($list)): ?>
-                    <tr>
-                        <td colspan="9" style="text-align: center; padding: 40px; color: var(--admin-text-muted);">
-                            暂无链接
-                        </td>
-                    </tr>
+                    <?php echo admin_empty_row(9, '暂无链接'); ?>
                     <?php else: ?>
                         <?php foreach ($list as $row): ?>
                         <tr data-id="<?php echo (int)$row['id']; ?>">
-                            <td style="text-align: center;"><input type="checkbox" name="ids[]" value="<?php echo (int)$row['id']; ?>" class="row-check"></td>
-                            <td style="text-align: center;"><?php echo (int)$row['sort_order']; ?></td>
+                            <td class="u-center"><input type="checkbox" name="ids[]" value="<?php echo (int)$row['id']; ?>" class="row-check"></td>
+                            <td class="u-center"><?php echo (int)$row['sort_order']; ?></td>
                             <td>
                                 <?php if (!empty($row['logo']) && $row['type'] == 1): ?>
                                 <img src="<?php echo e($row['logo']); ?>" alt="" style="max-width: 80px; max-height: 30px; display: block; margin-bottom: 4px;">
@@ -151,7 +138,7 @@ if (!function_exists('link_type_text')) {
                             <td><?php echo format_time($row['create_time'], 'Y-m-d H:i'); ?></td>
                             <td style="white-space: nowrap;">
                                 <a href="<?php echo admin_url('Link', 'edit', ['id' => $row['id']]); ?>" class="btn btn-sm">编辑</a>
-                                <a href="<?php echo admin_url('Link', 'delete', ['id' => $row['id']]); ?>" class="btn btn-sm btn-danger" onclick="return confirm('确定删除？')">删除</a>
+                                <a href="<?php echo admin_url('Link', 'delete', ['id' => $row['id']]); ?>" class="btn btn-sm btn-danger" onclick="return confirm('确定删除该链接吗？')">删除</a>
                             </td>
                         </tr>
                         <?php endforeach; ?>
@@ -164,57 +151,11 @@ if (!function_exists('link_type_text')) {
     </form>
 
 <!-- 分页 -->
-<?php if ($totalPages > 1): ?>
-<div class="pagination">
-    <?php if ($page > 1): ?>
-    <a href="<?php echo link_page_url(1, $pageSize); ?>" class="page-link">首页</a>
-    <a href="<?php echo link_page_url($page - 1, $pageSize); ?>" class="page-link">上一页</a>
-    <?php endif; ?>
 
-    <?php
-    $start = max(1, $page - 3);
-    $end = min($totalPages, $page + 3);
-    for ($i = $start; $i <= $end; $i++):
-    ?>
-    <a href="<?php echo link_page_url($i, $pageSize); ?>"
-       class="page-link <?php echo $i === $page ? 'active' : ''; ?>"><?php echo $i; ?></a>
-    <?php endfor; ?>
-
-    <?php if ($page < $totalPages): ?>
-    <a href="<?php echo link_page_url($page + 1, $pageSize); ?>" class="page-link">下一页</a>
-    <a href="<?php echo link_page_url($totalPages, $pageSize); ?>" class="page-link">末页</a>
-    <?php endif; ?>
-    <span class="page-info">第 <?php echo $page; ?> / <?php echo $totalPages; ?> 页</span>
-</div>
-<?php endif; ?>
+<?php echo admin_pagination($page, $totalPages, function ($p) use ($pageSize) { return link_page_url($p, $pageSize); }); ?>
 
 <script>
 (function() {
-    var checkAll = document.getElementById('checkAll');
-    var rowChecks = document.querySelectorAll('.row-check');
-    var batchBar = document.getElementById('batchBar');
-    var batchCount = document.getElementById('batchCount');
-
-    // 全选
-    if (checkAll) {
-        checkAll.addEventListener('change', function() {
-            rowChecks.forEach(function(cb) { cb.checked = checkAll.checked; });
-            updateBatch();
-        });
-    }
-
-    function updateBatch() {
-        var checked = [];
-        rowChecks.forEach(function(cb) {
-            if (cb.checked) checked.push(cb.value);
-        });
-        if (batchCount) batchCount.textContent = checked.length;
-        if (batchBar) batchBar.style.display = checked.length > 0 ? 'flex' : 'none';
-    }
-
-    rowChecks.forEach(function(cb) {
-        cb.addEventListener('change', updateBatch);
-    });
 
     window.confirmBatch = function(actionText) {
         var checked = document.querySelectorAll('.row-check:checked');
@@ -222,7 +163,7 @@ if (!function_exists('link_type_text')) {
             alert('请先选择要操作的条目');
             return false;
         }
-        return confirm('确定要' + actionText + '选中的 ' + checked.length + ' 项吗？');
+        return confirm('确定' + actionText + '选中的 ' + checked.length + ' 项吗？');
     };
 })();
 

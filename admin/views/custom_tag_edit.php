@@ -1,16 +1,16 @@
 <?php
 /**
- * 自定义标签编辑视图（L3）
+ * 自定义标签编辑视图
  *
  * 接收变量：
- * @var array|null $tag     标签数据（新增为 null）；失败回显时为数组
- * @var array      $conds   已配置条件映射 [field => value]
- * @var string     $orderBy 排序字段
- * @var string     $orderDir 排序方向
- * @var array      $sources 数据源白名单
- * @var bool       $isEdit  是否编辑模式
- * @var string     $error   错误信息
- * @var array      $admin   管理员信息
+ * @var array|null $tag 标签数据（新增为 null）；失败回显时为数组
+ * @var array $conds 已配置条件映射 [field => value]
+ * @var string $orderBy 排序字段
+ * @var string $orderDir 排序方向
+ * @var array $sources 数据源白名单
+ * @var bool $isEdit 是否编辑模式
+ * @var string $error 错误信息
+ * @var array $admin 管理员信息
  */
 
 $tag = $tag ?? null;
@@ -86,7 +86,7 @@ $currentSource = $tag['data_source'] ?? 'article';
                         'name' => '轮播名称（后台定义的名称）', 'id' => '轮播ID（与名称二选一）',
                         'by' => '排序字段（建议使用下方排序设置）', 'order' => '排序方向（建议使用下方排序设置）',
                     ];
-                    // 数据源级 desc 优先，便于同一字段名在不同数据源下给出正确语义（如 name）
+ // 数据源级 desc 优先，便于同一字段名在不同数据源下给出正确语义（如 name）
                     $fieldLabel = $def['descs'][$fieldName] ?? $descMap[$fieldName] ?? $fieldName;
                     ?>
                     <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;max-width:560px;">
@@ -166,7 +166,7 @@ $currentSource = $tag['data_source'] ?? 'article';
                         <option value="0" <?php echo ((int)($tag['status'] ?? 1)) === 0 ? 'selected' : ''; ?>>停用</option>
                     </select>
                 </div>
-                <div style="flex:1;"></div>
+                <div class="u-grow"></div>
                 <div style="display:flex;gap:8px;">
                     <button type="button" class="btn btn-default" id="btnPreview">预览</button>
                     <button type="submit" class="btn btn-primary">保存</button>
@@ -237,7 +237,7 @@ $currentSource = $tag['data_source'] ?? 'article';
     var orderOpts = document.querySelectorAll('.order-opt');
     var orderSelect = document.querySelector('select[name="order_by"]');
 
-    // 切换数据源时联动条件区与排序项显隐
+ // 切换数据源时联动条件区与排序项显隐
     dataSource.addEventListener('change', function() {
         var ds = dataSource.value;
         condAreas.forEach(function(area) {
@@ -246,14 +246,14 @@ $currentSource = $tag['data_source'] ?? 'article';
         orderOpts.forEach(function(opt) {
             opt.style.display = opt.getAttribute('data-source') === ds ? '' : 'none';
         });
-        // 若当前选中排序项不属于新数据源则重置
+ // 若当前选中排序项不属于新数据源则重置
         var sel = orderSelect.options[orderSelect.selectedIndex];
         if (sel && sel.getAttribute('data-source') !== ds) {
             orderSelect.value = '';
         }
     });
 
-    // 预览：构造完整标签代码走 TagGenerator.preview
+ // 预览：构造完整标签代码走 TagGenerator.preview
     var btnPreview = document.getElementById('btnPreview');
     var previewPanel = document.getElementById('previewPanel');
     var previewBody = document.getElementById('previewBody');
@@ -265,9 +265,9 @@ $currentSource = $tag['data_source'] ?? 'article';
         var form = document.getElementById('customTagForm');
         var fd = new FormData(form);
         var ds = dataSource.value;
-        // 组装预览代码：条件字段映射为内置标签属性
-        // 注意：content（自定义内容）数据源的 name 是模型标识（如 product、job），
-        // 不能被临时的 preview_tmp_* 标签名占用，否则会生成重复 name 属性。
+ // 组装预览代码：条件字段映射为内置标签属性
+ // 注意：content（自定义内容）数据源的 name 是模型标识（如 product、job），
+ // 不能被临时的 preview_tmp_* 标签名占用，否则会生成重复 name 属性。
         var tagMap = {
             article: 'arclist',
             category: 'catlist',
@@ -299,7 +299,7 @@ $currentSource = $tag['data_source'] ?? 'article';
                   '    <li><a href="[field:url]">[field:title]</a> <span>[field:time]</span></li>\n';
         var code = '{qbcms:' + tagName + (attrs === '' ? '' : ' ' + attrs) + '}\n' + tpl + '{/qbcms:' + tagName + '}';
 
-        // 用生成器预览 API
+ // 用生成器预览 API
         fetch('<?php echo admin_url('TagGenerator', 'apiPreview'); ?>', {
             method: 'POST',
             headers: {'Content-Type': 'application/x-www-form-urlencoded'},

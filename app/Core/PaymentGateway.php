@@ -3,16 +3,16 @@
  * PaymentGateway - 支付网关回调验签（微信 / 支付宝 / 聚合）
  *
  * 定位：只做「回调报文 → 可信支付结果」这一段，不发起下单、不调用退款接口，
- *       也不依赖第三方 SDK（仅用 PHP 自带的 openssl / hash 扩展）。
+ * 也不依赖第三方 SDK（仅用 PHP 自带的 openssl / hash 扩展）。
  *
  * 三个渠道的验签口径：
- *   1. 微信支付 APIv3：请求头 Wechatpay-Signature / Timestamp / Nonce 参与验签，
- *      报文 = timestamp + "\n" + nonce + "\n" + body + "\n"，用平台证书公钥做 RSA-SHA256 校验；
- *      业务数据在 resource 里，用 APIv3 密钥做 AES-256-GCM 解密后得到 out_trade_no / trade_state / amount。
- *   2. 支付宝：去掉 sign、sign_type 后按参数名升序拼 k=v&k=v，用支付宝公钥做 RSA2（SHA256）验签。
- *   3. 聚合支付：约定回调带 sign，按同样的升序拼接口径做 HMAC-SHA256 比对。
+ * 1. 微信支付 APIv3：请求头 Wechatpay-Signature / Timestamp / Nonce 参与验签，
+ * 报文 = timestamp + "\n" + nonce + "\n" + body + "\n"，用平台证书公钥做 RSA-SHA256 校验；
+ * 业务数据在 resource 里，用 APIv3 密钥做 AES-256-GCM 解密后得到 out_trade_no / trade_state / amount。
+ * 2. 支付宝：去掉 sign、sign_type 后按参数名升序拼 k=v&k=v，用支付宝公钥做 RSA2（SHA256）验签。
+ * 3. 聚合支付：约定回调带 sign，按同样的升序拼接口径做 HMAC-SHA256 比对。
  *
- * 凭据全部来自「网站设置 → 支付设置」（settings 表，经 site_config() 读取），不硬编码；
+ * 凭据全部来自「网站设置 → 支付设置」（settings 表，经 site_config 读取），不硬编码；
  * 缺凭据时一律拒绝，交由调用方记录日志并给出渠道要求的失败应答。
  *
  * @package qbcms\Core
@@ -22,13 +22,13 @@ namespace qbcms\Core;
 
 class PaymentGateway
 {
-    /** 微信回调时间戳允许的偏差（秒） */
+ /** 微信回调时间戳允许的偏差（秒） */
     const WECHAT_TS_SKEW = 300;
 
-    /**
-     * 微信支付凭据
-     * @return array ['platform_key'=>string,'apiv3_key'=>string,'mchid'=>string,'appid'=>string]
-     */
+ /**
+ * 微信支付凭据
+ * @return array ['platform_key'=>string,'apiv3_key'=>string,'mchid'=>string,'appid'=>string]
+ */
     public static function wechatConfig()
     {
         return [
@@ -39,10 +39,10 @@ class PaymentGateway
         ];
     }
 
-    /**
-     * 支付宝凭据
-     * @return array ['public_key'=>string,'appid'=>string]
-     */
+ /**
+ * 支付宝凭据
+ * @return array ['public_key'=>string,'appid'=>string]
+ */
     public static function alipayConfig()
     {
         return [
@@ -51,10 +51,10 @@ class PaymentGateway
         ];
     }
 
-    /**
-     * 聚合支付凭据
-     * @return array ['key'=>string,'mchid'=>string]
-     */
+ /**
+ * 聚合支付凭据
+ * @return array ['key'=>string,'mchid'=>string]
+ */
     public static function aggregateConfig()
     {
         return [
@@ -63,17 +63,17 @@ class PaymentGateway
         ];
     }
 
-    // ================================================================
-    // 微信支付 APIv3
-    // ================================================================
+ // ================================================================
+ // 微信支付 APIv3
+ // ================================================================
 
-    /**
-     * 验签微信 APIv3 回调并解密业务数据
-     *
-     * @param array  $headers 小写键名的请求头（wechatpay-signature / -timestamp / -nonce / -serial）
-     * @param string $rawBody 原始报文
-     * @return array ['ok'=>bool,'reason'=>string,'data'=>array,'event'=>string]
-     */
+ /**
+ * 验签微信 APIv3 回调并解密业务数据
+ *
+ * @param array $headers 小写键名的请求头（wechatpay-signature / -timestamp / -nonce / -serial）
+ * @param string $rawBody 原始报文
+ * @return array ['ok'=>bool,'reason'=>string,'data'=>array,'event'=>string]
+ */
     public static function verifyWechat(array $headers, $rawBody)
     {
         $cfg = self::wechatConfig();
@@ -127,11 +127,11 @@ class PaymentGateway
         return ['ok' => true, 'reason' => '', 'data' => $data, 'event' => $event];
     }
 
-    /**
-     * 解密微信 APIv3 回执中的 resource（AES-256-GCM，密文末 16 字节为 tag）
-     *
-     * @return string|null 失败返回 null
-     */
+ /**
+ * 解密微信 APIv3 回执中的 resource（AES-256-GCM，密文末 16 字节为 tag）
+ *
+ * @return string|null 失败返回 null
+ */
     public static function wechatDecrypt(array $resource, $apiv3Key)
     {
         $key = (string)$apiv3Key;
@@ -150,16 +150,16 @@ class PaymentGateway
         return $plain === false ? null : $plain;
     }
 
-    // ================================================================
-    // 支付宝
-    // ================================================================
+ // ================================================================
+ // 支付宝
+ // ================================================================
 
-    /**
-     * 验签支付宝异步通知（RSA2）
-     *
-     * @param array $params 回调参数（$_POST 或解析后的参数）
-     * @return array ['ok'=>bool,'reason'=>string,'data'=>array]
-     */
+ /**
+ * 验签支付宝异步通知（RSA2）
+ *
+ * @param array $params 回调参数（$_POST 或解析后的参数）
+ * @return array ['ok'=>bool,'reason'=>string,'data'=>array]
+ */
     public static function verifyAlipay(array $params)
     {
         $cfg = self::alipayConfig();
@@ -187,7 +187,7 @@ class PaymentGateway
             return self::fail('alipay_signature_invalid');
         }
 
-        // 应用标识必须与本站配置一致，防止把别家的通知打进来
+ // 应用标识必须与本站配置一致，防止把别家的通知打进来
         if ($cfg['appid'] !== '' && isset($params['app_id']) && (string)$params['app_id'] !== $cfg['appid']) {
             return self::fail('alipay_appid_mismatch');
         }
@@ -195,19 +195,19 @@ class PaymentGateway
         return ['ok' => true, 'reason' => '', 'data' => $params];
     }
 
-    // ================================================================
-    // 聚合支付（HMAC-SHA256 约定）
-    // ================================================================
+ // ================================================================
+ // 聚合支付（HMAC-SHA256 约定）
+ // ================================================================
 
-    /**
-     * 验签聚合支付回调（HMAC-SHA256）
-     *
-     * 约定报文：除 sign 外的参数按名升序拼 k=v&k=v（空值跳过），
-     * 以商户密钥做 HMAC-SHA256（hex），与回调 sign 做恒定时间比较。
-     *
-     * @param array $params
-     * @return array ['ok'=>bool,'reason'=>string,'data'=>array]
-     */
+ /**
+ * 验签聚合支付回调（HMAC-SHA256）
+ *
+ * 约定报文：除 sign 外的参数按名升序拼 k=v&k=v（空值跳过），
+ * 以商户密钥做 HMAC-SHA256（hex），与回调 sign 做恒定时间比较。
+ *
+ * @param array $params
+ * @return array ['ok'=>bool,'reason'=>string,'data'=>array]
+ */
     public static function verifyAggregate(array $params)
     {
         $cfg = self::aggregateConfig();
@@ -229,13 +229,13 @@ class PaymentGateway
         return ['ok' => true, 'reason' => '', 'data' => $params];
     }
 
-    // ================================================================
-    // 公共辅助
-    // ================================================================
+ // ================================================================
+ // 公共辅助
+ // ================================================================
 
-    /**
-     * 取请求头（大小写不敏感）
-     */
+ /**
+ * 取请求头（大小写不敏感）
+ */
     public static function header(array $headers, $name)
     {
         $name = strtolower((string)$name);
@@ -249,11 +249,11 @@ class PaymentGateway
         return '';
     }
 
-    /**
-     * 从 $_SERVER 提取所有请求头（键名小写）
-     *
-     * @return array
-     */
+ /**
+ * 从 $_SERVER 提取所有请求头（键名小写）
+ *
+ * @return array
+ */
     public static function requestHeaders()
     {
         $out = [];
@@ -263,20 +263,20 @@ class PaymentGateway
                 $out[$name] = (string)$v;
             }
         }
-        // CONTENT_TYPE / CONTENT_LENGTH 不带 HTTP_ 前缀
+ // CONTENT_TYPE / CONTENT_LENGTH 不带 HTTP_ 前缀
         if (isset($_SERVER['CONTENT_TYPE'])) {
             $out['content-type'] = (string)$_SERVER['CONTENT_TYPE'];
         }
         return $out;
     }
 
-    /**
-     * 参与验签的规范串：去掉排除项后按参数名升序拼接 k=v，空值跳过
-     *
-     * @param array $params
-     * @param array $exclude 排除的参数名
-     * @return string
-     */
+ /**
+ * 参与验签的规范串：去掉排除项后按参数名升序拼接 k=v，空值跳过
+ *
+ * @param array $params
+ * @param array $exclude 排除的参数名
+ * @return string
+ */
     public static function canonical(array $params, array $exclude = [])
     {
         $pairs = [];
@@ -298,9 +298,9 @@ class PaymentGateway
         return implode('&', $parts);
     }
 
-    /**
-     * 统一失败结构
-     */
+ /**
+ * 统一失败结构
+ */
     private static function fail($reason)
     {
         return ['ok' => false, 'reason' => (string)$reason, 'data' => [], 'event' => ''];

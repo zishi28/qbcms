@@ -12,36 +12,36 @@ namespace qbcms\Core;
 
 class ContentModelPresets
 {
-    /**
-     * 全部预设（键为模型标识）
-     * @return array
-     */
+ /**
+ * 全部预设（键为模型标识）
+ * @return array
+ */
     public static function all()
     {
         return self::PRESETS;
     }
 
-    /**
-     * 是否存在指定预设
-     * @param string $key
-     * @return bool
-     */
+ /**
+ * 是否存在指定预设
+ * @param string $key
+ * @return bool
+ */
     public static function has($key)
     {
         return is_string($key) && isset(self::PRESETS[$key]);
     }
 
-    /**
-     * 读取单个预设
-     * @param string $key
-     * @return array|null
-     */
+ /**
+ * 读取单个预设
+ * @param string $key
+ * @return array|null
+ */
     public static function get($key)
     {
         return self::has($key) ? self::PRESETS[$key] : null;
     }
 
-    /** @var array 预设定义 */
+ /** @var array 预设定义 */
     private const PRESETS = [
         'product' => [
             'title' => '产品',
@@ -437,7 +437,7 @@ class ContentModelPresets
                     'index' => '',
                     'default' => '',
                     'searchable' => false,
-                    // 每图配说明：图片与说明存同一个 JSON 图项，删图/换序不会错位
+ // 每图配说明：图片与说明存同一个 JSON 图项，删图/换序不会错位
                     'options' => ['with_caption' => 1],
                 ],
                 'intro' => [
@@ -600,8 +600,8 @@ class ContentModelPresets
                     'index' => '',
                     'default' => '',
                     'searchable' => false,
-                    // textarea 不复用下拉选项：options 承载占位示例与下方说明。
-                    // 示例只放 placeholder（不提交），字段值保持空，避免示例地址被当真实线路发布。
+ // textarea 不复用下拉选项：options 承载占位示例与下方说明。
+ // 示例只放 placeholder（不提交），字段值保持空，避免示例地址被当真实线路发布。
                     'options' => [
                         'placeholder' => "线路一|https://example.com/file.zip\n线路二|https://pan.example.com/s/abcd",
                         'hint' => '一行一条，格式「线路名|地址」；只写地址时自动命名为线路一、线路二…；支持 http/https 与站内路径（如 /uploads/download/…），其它协议整行丢弃。',

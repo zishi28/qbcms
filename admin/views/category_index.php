@@ -3,10 +3,10 @@
  * 栏目列表视图（树形展示）
  * 
  * 接收变量：
- * @var array $tree          树形栏目列表（含 level_prefix）
+ * @var array $tree 树形栏目列表（含 level_prefix）
  * @var array $contentCounts 栏目内容数映射（catId => int）
- * @var array $modelTitles   模型标识 => 模型名称 映射
- * @var array $admin         管理员信息
+ * @var array $modelTitles 模型标识 => 模型名称 映射
+ * @var array $admin 管理员信息
  */
 
 $saved = (int)input('saved', 0, 'get');
@@ -72,39 +72,35 @@ $contentCounts = isset($contentCounts) ? $contentCounts : [];
         </div>
     </div>
 
-    <div class="panel-body" style="padding: 0;">
+    <div class="panel-body u-p0">
         <table class="data-table">
             <thead>
                 <tr>
                     <th style="width: 40px; text-align: center;"><input type="checkbox" id="selectAllHeader"></th>
-                    <th style="width: 50px;">ID</th>
-                    <th style="width: 50px;">排序</th>
+                    <th class="w-50">ID</th>
+                    <th class="w-50">排序</th>
                     <th style="padding-left: 34px;">栏目名称</th>
-                    <th style="width: 90px;">模型名称</th>
-                    <th style="width: 120px;">别名</th>
-                    <th style="width: 120px;">列表模板</th>
-                    <th style="width: 120px;">文章模板</th>
-                    <th style="width: 100px;">栏目状态</th>
-                    <th style="width: 100px;">导航显示</th>
-                    <th style="width: 80px;">内容数</th>
-                    <th style="width: 180px;">操作</th>
+                    <th class="w-90">模型名称</th>
+                    <th class="w-120">别名</th>
+                    <th class="w-120">列表模板</th>
+                    <th class="w-120">文章模板</th>
+                    <th class="w-100">栏目状态</th>
+                    <th class="w-100">导航显示</th>
+                    <th class="w-80">内容数</th>
+                    <th class="w-180">操作</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($tree)): ?>
-                <tr>
-                    <td colspan="12" style="text-align: center; padding: 40px; color: var(--admin-text-muted);">
-                        暂无栏目，点击右上角"添加栏目"创建第一个栏目
-                    </td>
-                </tr>
+                <?php echo admin_empty_row(12, '暂无栏目，点击右上角"添加栏目"创建第一个栏目'); ?>
                 <?php else: ?>
                     <?php foreach ($tree as $cat): ?>
                 <tr>
-                    <td style="text-align: center;">
+                    <td class="u-center">
                         <input type="checkbox" name="ids[]" value="<?php echo (int)$cat['id']; ?>" class="row-checkbox">
                     </td>
-                    <td style="text-align: center;"><code style="font-size:13px;color:var(--admin-primary);background:#f0f4ff;padding:2px 6px;border-radius:var(--admin-radius);"><?php echo (int)$cat['id']; ?></code></td>
-                    <td style="text-align: center;"><?php echo (int)$cat['sort_order']; ?></td>
+                    <td class="u-center"><code style="font-size:13px;color:var(--admin-primary);background:#f0f4ff;padding:2px 6px;border-radius:var(--admin-radius);"><?php echo (int)$cat['id']; ?></code></td>
+                    <td class="u-center"><?php echo (int)$cat['sort_order']; ?></td>
                     <td>
                         <?php echo category_tree_node_html($cat, true); ?>
                         <?php if (!category_accepts_content($cat)): ?><span class="badge badge-info" style="margin-left:6px;">频道型</span><?php endif; ?>
@@ -121,7 +117,7 @@ $contentCounts = isset($contentCounts) ? $contentCounts : [];
                         <td><?php echo e($cat['alias'] ?: '-'); ?></td>
                         <td><?php echo e($cat['template'] ?: '默认'); ?></td>
                         <td><?php echo e($cat['article_template'] ?: '默认'); ?></td>
-                        <td style="text-align: center;">
+                        <td class="u-center">
                             <?php $__catStatus = (int)($cat['status'] ?? 1) === 1 ? 1 : 0; ?>
                             <form method="post" action="<?php echo admin_url('Category', 'toggle'); ?>" style="display:inline;">
                                 <input type="hidden" name="id" value="<?php echo (int)$cat['id']; ?>">
@@ -131,7 +127,7 @@ $contentCounts = isset($contentCounts) ? $contentCounts : [];
                                         title="<?php echo $__catStatus === 1 ? '当前启用，点击停用（前台 404）' : '当前停用，点击启用'; ?>"><?php echo $__catStatus === 1 ? '启用' : '停用'; ?></button>
                             </form>
                         </td>
-                        <td style="text-align: center;">
+                        <td class="u-center">
                             <?php $__catVisible = (int)($cat['is_visible'] ?? 1) === 1 ? 1 : 0; ?>
                             <form method="post" action="<?php echo admin_url('Category', 'toggle'); ?>" style="display:inline;">
                                 <input type="hidden" name="id" value="<?php echo (int)$cat['id']; ?>">
@@ -141,16 +137,16 @@ $contentCounts = isset($contentCounts) ? $contentCounts : [];
                                         title="<?php echo $__catVisible === 1 ? '当前显示，点击隐藏（不进导航，仍可直链访问）' : '当前隐藏，点击显示（加入导航）'; ?>"><?php echo $__catVisible === 1 ? '显示' : '隐藏'; ?></button>
                             </form>
                         </td>
-                        <td style="text-align: center;"><?php echo (int)(isset($contentCounts[$cat['id']]) ? $contentCounts[$cat['id']] : 0); ?></td>
+                        <td class="u-center"><?php echo (int)(isset($contentCounts[$cat['id']]) ? $contentCounts[$cat['id']] : 0); ?></td>
                         <td class="td-actions">
                             <?php
-                            // 「内容管理」入口按栏目所绑模型分流：
-                            //   article / 未指定  -> 文章管理（带栏目筛选）
-                            //   topic / page     -> 内置管理页（专题管理 / 单页管理）
-                            //   link             -> 友情链接管理（链接不挂在栏目下，按模型独立维护）
-                            //   guestbook        -> 留言管理
-                            //   其他模型         -> 通用内容管理页（带栏目作用域）
-                            // 入口型模型（page/topic/guestbook/link）只承载一个固定页面，不提供「添加子栏」。
+ // 「内容管理」入口按栏目所绑模型分流：
+ // article / 未指定 -> 文章管理（带栏目筛选）
+ // topic / page -> 内置管理页（专题管理 / 单页管理）
+ // link -> 友情链接管理（链接不挂在栏目下，按模型独立维护）
+ // guestbook -> 留言管理
+ // 其他模型 -> 通用内容管理页（带栏目作用域）
+ // 入口型模型（page/topic/guestbook/link）只承载一个固定页面，不提供「添加子栏」。
                             $catModel = strtolower(trim((string)($cat['model'] ?? '')));
                             if ($catModel === '') {
                                 $catModel = 'article';
@@ -198,49 +194,13 @@ $contentCounts = isset($contentCounts) ? $contentCounts : [];
 
 <script>
 (function() {
-    var selectAll = document.getElementById('selectAll');
-    var selectAllHeader = document.getElementById('selectAllHeader');
-    var batchBar = document.getElementById('batchBar');
-    var batchCount = document.getElementById('batchCount');
-    var rowChecks = document.querySelectorAll('.row-checkbox');
-
-    function updateBatchBar() {
-        var checked = document.querySelectorAll('.row-checkbox:checked');
-        var ids = Array.prototype.map.call(checked, function(cb) { return cb.value; }).join(',');
-        ['batchEnableIds', 'batchDisableIds', 'batchShowIds', 'batchHideIds', 'batchDeleteIds'].forEach(function(id) {
-            var el = document.getElementById(id);
-            if (el) el.value = ids;
-        });
-        if (batchCount) batchCount.textContent = checked.length;
-        if (batchBar) batchBar.style.display = checked.length > 0 ? 'flex' : 'none';
-    }
-
-    function toggleAll(checked) {
-        rowChecks.forEach(function(cb) { cb.checked = checked; });
-        if (selectAll) selectAll.checked = checked;
-        if (selectAllHeader) selectAllHeader.checked = checked;
-        updateBatchBar();
-    }
-
-    if (selectAll) selectAll.addEventListener('change', function() { toggleAll(this.checked); });
-    if (selectAllHeader) selectAllHeader.addEventListener('change', function() { toggleAll(this.checked); });
-
-    rowChecks.forEach(function(cb) {
-        cb.addEventListener('change', function() {
-            var allChecked = Array.from(rowChecks).every(function(c) { return c.checked; });
-            if (selectAll) selectAll.checked = allChecked;
-            if (selectAllHeader) selectAllHeader.checked = allChecked;
-            updateBatchBar();
-        });
-    });
-
     window.confirmBatch = function(msg) {
         var checked = document.querySelectorAll('.row-checkbox:checked');
         if (checked.length === 0) {
             alert('请先勾选要操作的栏目');
             return false;
         }
-        return confirm(msg + '\n已选中 ' + checked.length + ' 条记录');
+        return confirm('确定' + msg + '选中的 ' + checked.length + ' 条记录吗？');
     };
 })();
 </script>
@@ -260,7 +220,7 @@ $contentCounts = isset($contentCounts) ? $contentCounts : [];
 }
 .data-table tbody tr:hover { background: #f7f9fc; }
 
-/* 栏目树节点、徽标、树形下拉样式已上移到公共层 admin.css（v1.13.0 复用） */
+/* 栏目树节点、徽标、树形下拉样式已上移到公共层 admin.css（复用） */
 
 .btn-mini, .btn-danger-mini {
     display: inline-block; padding: 3px 10px; font-size: 12px;

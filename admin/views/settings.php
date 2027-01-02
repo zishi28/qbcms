@@ -3,9 +3,9 @@
  * 网站设置视图（横向 Tab 版）
  *
  * 接收变量：
- * @var array $settings  网站设置键值对
- * @var array $admin     管理员信息
- * @var int   $saved     是否保存成功（1=是）
+ * @var array $settings 网站设置键值对
+ * @var array $admin 管理员信息
+ * @var int $saved 是否保存成功（1=是）
  */
 
 // 便捷取值函数
@@ -16,19 +16,37 @@ if (!function_exists('setting_value')) {
 }
 
 // 当前激活的 Tab（URL 参数或默认 basic）
-$activeTab = input('tab', 'basic', 'get');
+$requestedTab = (string) input('tab', 'basic', 'get');
+$activeTab = $requestedTab;
 $tabs = [
-    'basic'     => '基本信息',
-    'seo'       => 'SEO优化',
-    'captcha'   => '安全验证',
-    'security'  => '内容过滤',
-    'watermark' => '水印图片',
-    'email'     => '邮件通知',
-    'sms'       => '短信通知',
-    'payment'   => '支付设置',
-    'system'    => '系统功能',
+    'basic'         => '基础信息',
+    'appearance'    => '前后台外观',
+    'editor'        => '内容与 SEO',
+    'media'         => '上传与媒体',
+    'address'       => 'URL 与性能',
+    'api'           => '会员与开放接口',
+    'notifications' => '通知渠道',
+    'payment'       => '支付渠道',
+    'security'      => '安全与运维',
 ];
 
+// 旧 tab 参数别名：设置项已按用途重新归类，旧链接统一落到最接近的新分组
+$legacyTabMap = [
+    'seo'          => 'editor',
+    'captcha'      => 'security',
+    'watermark'    => 'media',
+    'email'        => 'notifications',
+    'sms'          => 'notifications',
+    'station'      => 'notifications',
+    'integrations' => 'notifications',
+    'system'       => 'api',
+    'features'     => 'api',
+];
+$legacyTabUsed = false;
+if (!isset($tabs[$activeTab]) && isset($legacyTabMap[$activeTab])) {
+    $activeTab = $legacyTabMap[$activeTab];
+    $legacyTabUsed = true;
+}
 // 防非法 tab 值
 if (!isset($tabs[$activeTab])) {
     $activeTab = 'basic';
@@ -75,7 +93,7 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
             }
         }
     }
-    // 保险: 配置异常时兜底为仅图片
+ // 保险: 配置异常时兜底为仅图片
     if (empty($uploadAllowedMap['image'])) {
         $uploadAllowedMap['image'] = $uploadTypePool['image'];
     }
@@ -90,8 +108,13 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
 
 <div class="page-header">
     <h2>网站设置</h2>
-    <p class="page-desc">管理网站基础信息，这些配置将应用到前台模板和后台界面。</p>
+    <p class="page-desc">设置按使用场景分组；切换分组后保存，会停留在当前分组。</p>
 </div>
+<?php if (!empty($legacyTabUsed)): ?>
+<div class="alert alert-warning">
+    「<?php echo e($requestedTab); ?>」是旧的分组名。设置项已按用途重新归类，请到顶部对应的分组中查找。
+</div>
+<?php endif; ?>
 
 <form method="post" action="<?php echo admin_url('Settings'); ?>" class="settings-form">
     <input type="hidden" name="tab" id="tabInput" value="<?php echo e($activeTab); ?>">
@@ -107,7 +130,7 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
 
     <div class="tab-panels">
 
-        <!-- ===== Tab: 基本信息 ===== -->
+        <!-- ===== Tab: 基础信息 ===== -->
         <div class="tab-panel <?php echo $activeTab === 'basic' ? 'active' : ''; ?>" data-panel="basic">
             <div class="panel">
                 <div class="panel-header"><h3>基本信息</h3></div>
@@ -170,25 +193,8 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
                                placeholder="如：网站维护中，请稍后访问...">
                         <div class="hint">网站关闭时向访客显示的提示信息</div>
                     </div>
-                    <div class="form-group">
-                        <label>前台主题模板</label>
-                        <select name="template">
-                            <?php
-                            $templateDir = dirname(__DIR__, 2) . '/template';
-                            $currentTpl = $settings['template'] ?? 'default';
-                            $dirs = glob($templateDir . '/*', GLOB_ONLYDIR);
-                            foreach ($dirs as $dir) {
-                                $name = basename($dir);
-                                $selected = ($name === $currentTpl) ? 'selected' : '';
-                                echo '<option value="' . e($name) . '" ' . $selected . '>' . e($name) . '</option>';
-                            }
-                            ?>
-                        </select>
-                        <div class="hint">切换后前台将使用对应主题目录下的模板文件（template/目录下）</div>
-                    </div>
                 </div>
             </div>
-
             <div class="panel">
                 <div class="panel-header"><h3>联系方式</h3></div>
                 <div class="panel-body">
@@ -254,7 +260,6 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
                     </div>
                 </div>
             </div>
-
             <div class="panel">
                 <div class="panel-header"><h3>备案信息</h3></div>
                 <div class="panel-body">
@@ -279,8 +284,87 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
             </div>
         </div>
 
-        <!-- ===== Tab: SEO优化 ===== -->
-        <div class="tab-panel <?php echo $activeTab === 'seo' ? 'active' : ''; ?>" data-panel="seo">
+        <!-- ===== Tab: 前后台外观 ===== -->
+        <div class="tab-panel <?php echo $activeTab === 'appearance' ? 'active' : ''; ?>" data-panel="appearance">
+            <div class="panel">
+                <div class="panel-header"><h3>前台主题模板</h3></div>
+                <div class="panel-body">
+                    <div class="form-group">
+                        <label>主题模板</label>
+                        <select name="template" style="max-width: 320px;">
+                            <?php
+                            $templateDir = dirname(__DIR__, 2) . '/template';
+                            $currentTpl = trim((string)($settings['template'] ?? ''));
+                            if ($currentTpl === '') {
+                                // 未保存过主题时，前台按 default 渲染，下拉也按它选中
+                                $currentTpl = 'default';
+                            }
+                            // 显示名统一为「中文（英文目录名）」，中文取自各主题 theme.json 的 title
+                            $tplLabels = front_theme_labels($templateDir);
+                            if ($currentTpl !== '' && !isset($tplLabels[$currentTpl])) {
+                                // 当前主题目录已不存在：显式列出，避免保存时被静默改成列表第一项
+                                $tplLabels = [$currentTpl => $currentTpl . '（目录缺失）'] + $tplLabels;
+                            }
+                            foreach ($tplLabels as $tplName => $tplLabel) {
+                                $selected = ($tplName === $currentTpl) ? ' selected' : '';
+                                echo '<option value="' . e($tplName) . '"' . $selected . '>' . e($tplLabel) . '</option>';
+                            }
+                            ?>
+                        </select>
+                        <div class="hint">切换后前台将使用对应主题目录下的模板文件（template/ 目录下）</div>
+                    </div>
+                </div>
+            </div>
+            <div class="panel">
+                <div class="panel-header"><h3>后台外观主题</h3></div>
+                <div class="panel-body">
+                    <div class="form-group">
+                        <label>主题风格</label>
+                        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+                            <select id="adminThemeSelect" class="form-control" style="max-width:260px;">
+                                <?php foreach ($admin_theme_options as $tid => $tlabel): ?>
+                                <option value="<?php echo e($tid); ?>" title="<?php echo e('admin_theme=' . $tid); ?>" <?php echo $tid === $admin_theme_current ? 'selected' : ''; ?>><?php echo e($tlabel); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <button type="button" class="btn btn-primary" id="adminThemeSaveBtn" onclick="saveAdminThemeFromSettings()">应用主题</button>
+                            <span id="adminThemeMsg" style="font-size:12px;color:#888;"></span>
+                        </div>
+                        <div class="hint">切换后立即对全站后台生效（含登录页）；内置主题随系统发布，第三方主题需先在「应用中心」启用。外观偏好仅影响当前站点。</div>
+                    </div>
+                </div>
+            </div>
+            <script>
+            function saveAdminThemeFromSettings() {
+                var sel = document.getElementById('adminThemeSelect');
+                var msg = document.getElementById('adminThemeMsg');
+                var btn = document.getElementById('adminThemeSaveBtn');
+                if (!sel || !msg) return;
+                var theme = sel.value;
+                msg.textContent = '保存中…';
+                var fd = new FormData();
+                fd.append('admin_theme', theme);
+ // CSRF 由全局 inject_csrf_js 拦截 XHR 自动加 X-CSRF-Token 头
+                var xhr = new XMLHttpRequest();
+                xhr.open('POST', '<?php echo admin_url("Settings", "saveAdminTheme"); ?>');
+                xhr.onload = function() {
+                    if (xhr.status !== 200) { msg.textContent = '请求失败'; return; }
+                    try {
+                        var res = JSON.parse(xhr.responseText);
+                        if (res.success) {
+                            msg.textContent = '已应用，正在刷新…';
+                            setTimeout(function(){ window.location.reload(); }, 400);
+                        } else {
+                            msg.textContent = res.message || '保存失败';
+                        }
+                    } catch (e) { msg.textContent = '响应异常'; }
+                };
+                xhr.send(fd);
+            }
+            </script>
+        </div>
+
+        <!-- ===== Tab: 内容与 SEO ===== -->
+        <div class="tab-panel <?php echo $activeTab === 'editor' ? 'active' : ''; ?>" data-panel="editor">
             <div class="panel">
                 <div class="panel-header"><h3>SEO 设置</h3></div>
                 <div class="panel-body">
@@ -310,158 +394,133 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
                     </div>
                 </div>
             </div>
-        </div>
-
-        <!-- ===== Tab: 安全验证 ===== -->
-        <div class="tab-panel <?php echo $activeTab === 'captcha' ? 'active' : ''; ?>" data-panel="captcha">
             <div class="panel">
-                <div class="panel-header"><h3>验证码设置</h3></div>
+                <div class="panel-header"><h3>文章面包屑</h3></div>
                 <div class="panel-body">
                     <div class="form-group is-checkbox">
-                        <label>后台登录验证码</label>
+                        <label>当前文章标题</label>
                         <div class="checkbox-group">
                             <label>
-                                <input type="checkbox" name="captcha_admin_login" value="1"
-                                       <?php echo ($settings['captcha_admin_login'] ?? '0') === '1' ? 'checked' : ''; ?>>
-                                开启（后台管理员登录页显示并校验验证码）
+                                <input type="checkbox" name="breadcrumb_show_title" value="1"
+                                       <?php echo ($settings['breadcrumb_show_title'] ?? '1') === '1' ? 'checked' : ''; ?>>
+                                在文章页面包屑中显示当前文章标题
                             </label>
                         </div>
-                    </div>
-                    <div class="form-group is-checkbox">
-                        <label>会员登录/注册验证码</label>
-                        <div class="checkbox-group">
-                            <label>
-                                <input type="checkbox" name="captcha_member_login" value="1"
-                                       <?php echo ($settings['captcha_member_login'] ?? '0') === '1' ? 'checked' : ''; ?>>
-                                开启（会员登录和注册页显示并校验验证码）
-                            </label>
-                        </div>
-                    </div>
-                    <div class="form-group is-checkbox">
-                        <label>评论验证码</label>
-                        <div class="checkbox-group">
-                            <label>
-                                <input type="checkbox" name="captcha_comment" value="1"
-                                       <?php echo ($settings['captcha_comment'] ?? '0') === '1' ? 'checked' : ''; ?>>
-                                开启（文章评论提交前需输入验证码）
-                            </label>
-                        </div>
-                    </div>
-                    <div class="form-group is-checkbox">
-                        <label>留言验证码</label>
-                        <div class="checkbox-group">
-                            <label>
-                                <input type="checkbox" name="captcha_guestbook" value="1"
-                                       <?php echo ($settings['captcha_guestbook'] ?? '0') === '1' ? 'checked' : ''; ?>>
-                                开启（留言板提交前需输入验证码）
-                            </label>
-                        </div>
-                    </div>
-                    <div class="form-group is-checkbox">
-                        <label>投稿验证码</label>
-                        <div class="checkbox-group">
-                            <label>
-                                <input type="checkbox" name="captcha_contribution" value="1"
-                                       <?php echo ($settings['captcha_contribution'] ?? '0') === '1' ? 'checked' : ''; ?>>
-                                开启（会员投稿提交前需输入验证码）
-                            </label>
-                        </div>
-                    </div>
-                    <div class="form-group is-checkbox">
-                        <label>友情链接申请验证码</label>
-                        <div class="checkbox-group">
-                            <label>
-                                <input type="checkbox" name="captcha_link" value="1"
-                                       <?php echo ($settings['captcha_link'] ?? '0') === '1' ? 'checked' : ''; ?>>
-                                开启（友情链接申请提交前需输入验证码）
-                            </label>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="panel">
-                <div class="panel-header"><h3>会话安全</h3></div>
-                <div class="panel-body">
-                    <div class="form-group">
-                        <label>后台无操作自动登出时间（分钟）</label>
-                        <input type="number" name="admin_session_timeout" min="0" max="720" step="1"
-                               value="<?php echo (int)($settings['admin_session_timeout'] ?? '30'); ?>"
-                               style="max-width:200px;" placeholder="30">
-                        <div class="hint">管理员登录后台后，连续该时长无任何操作将自动登出，需重新登录。设为 0 表示永不超时（不推荐，存在安全风险）；推荐 10~120 分钟。</div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="panel">
-                <div class="panel-header"><h3>访问控制（IP 黑白名单）</h3></div>
-                <div class="panel-body">
-                    <div class="form-group is-checkbox">
-                        <label>访问控制</label>
-                        <div class="checkbox-group">
-                            <select name="ip_access_mode" id="ip_access_mode" style="min-width:200px;padding:6px 10px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius-md);">
-                                <option value="0" <?php echo ($settings['ip_access_mode'] ?? '0') === '0' ? 'selected' : ''; ?>>关闭（不限制访问）</option>
-                                <option value="1" <?php echo ($settings['ip_access_mode'] ?? '0') === '1' ? 'selected' : ''; ?>>白名单模式（仅允许下列 IP 访问后台）</option>
-                                <option value="2" <?php echo ($settings['ip_access_mode'] ?? '0') === '2' ? 'selected' : ''; ?>>黑名单模式（禁止下列 IP 访问后台）</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="form-group is-checkbox">
-                        <label>白名单列表</label>
-                        <div class="checkbox-group" style="width:100%;">
-                            <textarea name="ip_whitelist" rows="5" style="width:100%;max-width:560px;padding:8px 10px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius-md);font-family:Consolas,monospace;font-size:13px;line-height:1.6;box-sizing:border-box;"
-                                placeholder="每行一个 IP 或网段，支持：# 注释&#10;192.168.1.100&#10;192.168.1.*&#10;10.0.0.0/8&#10;&#10;注意：当前访问 IP 为 <?php echo e(get_client_ip()); ?>，请确保其已列入白名单，否则保存后将被拒之门外！"><?php echo e($settings['ip_whitelist'] ?? ''); ?></textarea>
-                        </div>
-                    </div>
-                    <div class="form-group is-checkbox">
-                        <label>黑名单列表</label>
-                        <div class="checkbox-group" style="width:100%;">
-                            <textarea name="ip_blacklist" rows="5" style="width:100%;max-width:560px;padding:8px 10px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius-md);font-family:Consolas,monospace;font-size:13px;line-height:1.6;box-sizing:border-box;"
-                                placeholder="每行一个 IP 或网段，支持：# 注释&#10;203.0.113.5&#10;198.51.100.*&#10;192.0.2.0/24"><?php echo e($settings['ip_blacklist'] ?? ''); ?></textarea>
-                        </div>
-                    </div>
-                    <div class="form-group is-checkbox">
-                        <label>安全提示</label>
-                        <div class="checkbox-group" style="font-size:13px;color:#888;line-height:1.8;">
-                            白名单模式下仅列表内 IP 可访问后台（含登录页）；建议先加入自己 IP 再启用。<br>
-                            若误锁，可通过服务器修改数据库 settings 表，将 ip_access_mode 设为 0 解除。
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- ===== Tab: 内容过滤 ===== -->
-        <div class="tab-panel <?php echo $activeTab === 'security' ? 'active' : ''; ?>" data-panel="security">
-            <div class="panel">
-                <div class="panel-header"><h3>敏感词过滤</h3></div>
-                <div class="panel-body">
-                    <div class="form-group is-checkbox">
-                        <label>内容过滤</label>
-                        <div class="checkbox-group">
-                            <label>
-                                <input type="checkbox" name="sensitive_filter_enabled" value="1"
-                                       <?php echo ($settings['sensitive_filter_enabled'] ?? '0') === '1' ? 'checked' : ''; ?>>
-                                开启（对前台评论、留言、投稿及后台文章自动替换敏感词为 * 号）
-                            </label>
-                        </div>
+                        <div class="hint">关闭后仅显示“首页 / 栏目”，文章标题本身及 SEO 结构化数据不受影响。</div>
                     </div>
                     <div class="form-group">
-                        <label>敏感词库</label>
-                        <textarea name="sensitive_words" rows="12"
-                                  placeholder="每行一个关键词，支持 * 通配符。命中后将自动替换为等长 * 号。&#10;示例：&#10;色情&#10;法*功&#10;习近平&#10;炸弹&#10;杀人&#10;台独&#10;***"><?php echo e($settings['sensitive_words'] ?? ''); ?></textarea>
-                        <div class="hint" style="color:var(--admin-text-muted);font-size:12px;margin-top:6px;">
-                            <strong>说明：</strong>每行一词，支持 <code>*</code> 作为通配符（如 <code>法*功</code> 可匹配 <code>法轮功</code>）。<br>
-                            开启后前台评论、留言、会员投稿及后台文章保存时将自动扫描并替换命中词为等长 <code>*</code> 号，同时记录命中日志到数据库。<br>
-                            日志保留 90 天，可在需要时导出用于公安网安报备。
+                        <label>标题最大显示字数</label>
+                        <input type="number" name="breadcrumb_title_max" min="0" max="200" step="1"
+                               value="<?php echo (int)setting_value($settings, 'breadcrumb_title_max', 30); ?>"
+                               class="form-control" style="max-width: 220px;">
+                        <div class="hint">默认 30 字，超出后显示省略号，悬停可查看完整标题；0 = 不截断，最大 200。仅控制可见文字，JSON-LD 始终保留完整标题。静态 HTML 站点保存后需重建文章静态页。</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header"><h3>编辑器设置</h3></div>
+                <div class="panel-body">
+                    <div class="form-group">
+                        <label>富文本编辑器</label>
+                        <select name="editor_type" style="max-width: 240px;">
+                            <?php foreach ($editorOptions as $__eid => $__etitle): ?>
+                            <option value="<?php echo e($__eid); ?>" <?php echo $__eid === $editorCurrent ? 'selected' : ''; ?>><?php echo e($__etitle); ?></option>
+                            <?php endforeach; ?>
+                            <?php if (!isset($editorOptions[$editorCurrent])): ?>
+                            <option value="<?php echo e($editorCurrent); ?>" selected><?php echo e($editorAllOptions[$editorCurrent] ?? $editorCurrent); ?></option>
+                            <?php endif; ?>
+                        </select>
+                        <div class="hint">切换后所有后台富文本输入框将自动加载对应编辑器。保存设置后立即生效，建议先在测试环境验证。</div>
+                    </div>
+                    <div class="form-group is-checkbox">
+                        <label>会员投稿编辑器</label>
+                        <div class="checkbox-group">
+                            <label>
+                                <input type="checkbox" name="member_contribution_editor" value="1"
+                                       <?php echo ($settings['member_contribution_editor'] ?? '1') === '1' ? 'checked' : ''; ?>>
+                                允许会员投稿使用富文本编辑器
+                            </label>
+                        </div>
+                        <div class="hint">仅影响前台会员投稿（我要投稿 / 编辑投稿）页面：关闭后投稿正文仅提供纯文本输入框（内容会按纯文本保存）。后台富文本编辑器不受影响。</div>
+                    </div>
+                </div>
+            </div>
+            <div class="panel">
+                <div class="panel-header"><h3>站内搜索</h3></div>
+                <div class="panel-body">
+                    <div class="form-group is-checkbox">
+                        <label>搜索范围设置</label>
+                        <div class="checkbox-list">
+                            <div class="checkbox-group">
+                                <label>
+                                    <input type="checkbox" name="search_article" value="1"
+                                           <?php echo ($settings['search_article'] ?? '1') === '1' ? 'checked' : ''; ?>>
+                                    允许搜文章（默认开启）
+                                </label>
+                            </div>
+                            <div class="checkbox-group">
+                                <label>
+                                    <input type="checkbox" name="search_author" value="1"
+                                           <?php echo ($settings['search_author'] ?? '1') === '1' ? 'checked' : ''; ?>>
+                                    允许搜作者（默认开启）
+                                </label>
+                            </div>
+                            <div class="checkbox-group">
+                                <label>
+                                    <input type="checkbox" name="search_comment" value="1"
+                                           <?php echo ($settings['search_comment'] ?? '1') === '1' ? 'checked' : ''; ?>>
+                                    允许搜评论（默认开启）
+                                </label>
+                            </div>
+                            <div class="checkbox-group">
+                                <label>
+                                    <input type="checkbox" name="search_guestbook" value="1"
+                                           <?php echo ($settings['search_guestbook'] ?? '1') === '1' ? 'checked' : ''; ?>>
+                                    允许搜留言（默认开启）
+                                </label>
+                            </div>
+                            <div class="checkbox-group">
+                                <label>
+                                    <input type="checkbox" name="search_model" value="1"
+                                           <?php echo ($settings['search_model'] ?? '1') === '1' ? 'checked' : ''; ?>>
+                                    允许搜自定义模型内容（标题、摘要、正文）
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header"><h3>内容审核</h3></div>
+                <div class="panel-body">
+                    <div class="form-group is-checkbox">
+                        <label>评论审核</label>
+                        <div class="checkbox-group">
+                            <label>
+                                <input type="checkbox" name="comment_audit" value="1"
+                                       <?php echo ($settings['comment_audit'] ?? '1') === '1' ? 'checked' : ''; ?>>
+                                开启（评论提交后需管理员审核才显示）
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-group is-checkbox">
+                        <label>留言审核</label>
+                        <div class="checkbox-group">
+                            <label>
+                                <input type="checkbox" name="guestbook_audit" value="1"
+                                       <?php echo ($settings['guestbook_audit'] ?? '1') === '1' ? 'checked' : ''; ?>>
+                                开启（留言提交后需管理员审核才显示）
+                            </label>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- ===== Tab: 水印图片 ===== -->
-        <div class="tab-panel <?php echo $activeTab === 'watermark' ? 'active' : ''; ?>" data-panel="watermark">
+        <!-- ===== Tab: 上传与媒体 ===== -->
+        <div class="tab-panel <?php echo $activeTab === 'media' ? 'active' : ''; ?>" data-panel="media">
             <div class="panel">
                 <div class="panel-header"><h3>图片水印</h3></div>
                 <div class="panel-body">
@@ -592,10 +651,452 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
                     <?php endif; ?>
                 </div>
             </div>
+            <div class="panel">
+                <div class="panel-header"><h3>上传文件类型</h3></div>
+                <div class="panel-body">
+                    <div class="form-group">
+                        <label style="align-self: flex-start; margin-top: 6px;">允许上传的类型</label>
+                        <div style="flex: 1; min-width: 260px;">
+                            <?php foreach ($uploadTypePool as $cat => $exts): ?>
+                            <div class="upload-type-cat">
+                                <div class="upload-type-cat-name"><?php echo e($uploadTypeLabels[$cat] ?? $cat); ?></div>
+                                <div class="upload-type-exts">
+                                    <?php foreach ($exts as $ext): ?>
+                                    <label class="upload-type-item">
+                                        <input type="checkbox" name="upload_allowed_types[]" value="<?php echo e($ext); ?>"
+                                               <?php echo in_array($ext, $uploadAllowedMap[$cat] ?? [], true) ? 'checked' : ''; ?>>
+                                        <span>.<?php echo e($ext); ?></span>
+                                    </label>
+                                    <?php endforeach; ?>
+                                </div>
+                            </div>
+                            <?php endforeach; ?>
+                            <div class="hint" style="margin-top:8px;">
+                                系统预置安全类型池，只能勾选不能自定义。该配置同时作用于所有富文本编辑器的上传白名单与后台「上传文件管理」可见/可删范围；为安全起见，不允许上传 PHP/HTML/JS 等可执行或脚本文本类型，且至少保留图片类。
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header"><h3>图片上传与自动压缩</h3></div>
+                <div class="panel-body">
+                    <div class="form-group">
+                        <label>图片单文件上限（MB）</label>
+                        <?php
+ // 库里按字节存储，这里以 MB 回显（去掉多余的 0），保存时由控制器换算回字节
+                        $__maxBytes = (int)(isset($settings['upload_max_size']) ? $settings['upload_max_size'] : \qbcms\Core\MediaPicker::DEFAULT_MAX_SIZE);
+                        $__maxMb    = $__maxBytes / 1048576;
+                        $__maxText  = $__maxBytes <= 0 ? '0' : rtrim(rtrim(number_format($__maxMb, 2, '.', ''), '0'), '.');
+                        ?>
+                        <input type="number" name="upload_max_size_mb" min="0" max="100" step="0.1"
+                               value="<?php echo e($__maxText); ?>"
+                               class="form-control" style="max-width: 220px;">
+                        <div class="hint u-grow">
+                            单位 <strong>MB</strong>，0 = 不限制（上限 100 MB）。图片会先接收（源文件上限 25MB）再自动压缩，最终按本值校验压缩结果。本项只作用于图片，附件大小见下方「附件上传」。默认约 1 MB。
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>图片最大边长（像素）</label>
+                        <input type="number" name="upload_image_max_edge" min="0" max="20000" step="100"
+                               value="<?php echo (int)setting_value($settings, 'upload_image_max_edge', \qbcms\Core\MediaPicker::DEFAULT_MAX_EDGE); ?>"
+                               class="form-control" style="max-width: 220px;">
+                        <div class="hint u-grow">
+                            上传后按长边等比缩放到该值；0 = 不缩放。默认 2000。仅对 JPG/JPEG、PNG、BMP 生效（GIF/WebP 可能含动画帧，不做重编码）。
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>图片编码质量（1–100）</label>
+                        <input type="number" name="upload_image_quality" min="1" max="100" step="1"
+                               value="<?php echo (int)setting_value($settings, 'upload_image_quality', \qbcms\Core\MediaPicker::DEFAULT_QUALITY); ?>"
+                               class="form-control" style="max-width: 220px;">
+                        <div class="hint u-grow">
+                            JPEG 按该质量重编码（数值越小体积越小）；PNG 为无损格式，固定按最高压缩级别处理，不使用该值。默认 82。
+                        </div>
+                    </div>
+                    <?php if (!\qbcms\Core\MediaPicker::gdAvailable()): ?>
+                    <div class="hint" style="color:#c0392b;">当前服务器未启用 GD 扩展：图片不会压缩，将按原样保存。</div>
+                    <?php endif; ?>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header"><h3>附件上传</h3></div>
+                <div class="panel-body">
+                    <div class="form-group">
+                        <label>附件单文件上限（MB）</label>
+                        <?php
+ // 与图片上限分开存储（字节）；这里以 MB 回显，保存时换算回字节
+                        $__attachBytes = (int)(isset($settings['upload_attachment_max_size']) ? $settings['upload_attachment_max_size'] : \qbcms\Core\MediaPicker::DEFAULT_ATTACHMENT_MAX_SIZE);
+                        $__attachMb    = $__attachBytes / 1048576;
+                        $__attachText  = $__attachBytes <= 0 ? '0' : rtrim(rtrim(number_format($__attachMb, 2, '.', ''), '0'), '.');
+                        ?>
+                        <input type="number" name="upload_attachment_max_size_mb" min="0" max="100" step="0.1"
+                               value="<?php echo e($__attachText); ?>"
+                               class="form-control" style="max-width: 220px;">
+                        <div class="hint u-grow">
+                            单位 <strong>MB</strong>，0 = 不限制（上限 100 MB）。作用于文档、压缩包、音视频等<strong>非图片附件</strong>，直接按源文件大小校验；图片仍按上方「图片单文件上限」校验，两者互不影响。默认 10 MB。富文本编辑器的文件/视频上传若另有上限，两者同时生效，实际以较小值为准。
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
 
-        <!-- ===== Tab: 邮件通知 ===== -->
-        <div class="tab-panel <?php echo $activeTab === 'email' ? 'active' : ''; ?>" data-panel="email">
+        <!-- ===== Tab: URL 与性能 ===== -->
+        <div class="tab-panel <?php echo $activeTab === 'address' ? 'active' : ''; ?>" data-panel="address">
+<?php
+ // 伪静态地址开关：与 url_rewrite_enabled 同口径（设置优先，缺省回退常量）
+            $__rewriteSetting = isset($settings['url_rewrite']) ? (string)$settings['url_rewrite'] : '';
+            if ($__rewriteSetting === '1') {
+                $__rewriteOn = true;
+            } elseif ($__rewriteSetting === '0') {
+                $__rewriteOn = false;
+            } else {
+                $__rewriteOn = defined('URL_REWRITE') ? (bool)URL_REWRITE : true;
+            }
+            ?>
+            <div class="panel">
+                <div class="panel-header"><h3>伪静态地址</h3></div>
+                <div class="panel-body">
+                    <div class="form-group is-checkbox">
+                        <label>启用伪静态地址</label>
+                        <div class="checkbox-group">
+                            <label>
+                                <input type="hidden" name="url_rewrite" value="0">
+                                <input type="checkbox" name="url_rewrite" value="1"
+                                       <?php echo $__rewriteOn ? 'checked' : ''; ?>>
+                                开启（前台链接为 /{栏目别名}/、/{id}.html 等简洁地址）
+                            </label>
+                        </div>
+                        <div class="hint">
+                            关闭即「完全动态」：全站链接改为 <code>/index.php?c=X&amp;a=Y</code>，旧伪静态地址自动 301 到查询串地址。
+                            此模式下静态 HTML 自动停用（不生成、不读取），需要时先切回伪静态并重新生成。
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+<?php
+ // 文章别名开关：缺省关闭；只控制新出链与新填写，已有别名解析常驻
+            $__aliasOn = ((string)(isset($settings['article_alias_enabled']) ? $settings['article_alias_enabled'] : '0') === '1');
+            ?>
+            <div class="panel">
+                <div class="panel-header"><h3>文章别名（slug）</h3></div>
+                <div class="panel-body">
+                    <div class="form-group is-checkbox">
+                        <label>启用文章 URL 别名</label>
+                        <div class="checkbox-group">
+                            <label>
+                                <input type="hidden" name="article_alias_enabled" value="0">
+                                <input type="checkbox" name="article_alias_enabled" value="1"
+                                       <?php echo $__aliasOn ? 'checked' : ''; ?>>
+                                开启（文章可填英文别名，前台出链为 /{栏目别名}/{slug}.html）
+                            </label>
+                        </div>
+                        <div class="hint">
+                            关闭时新链接仍用文章 ID、文章表单不再写入别名；已保存的别名地址继续有效并跳转规范地址，不会产生死链。
+                            需在文章编辑页「URL 别名」字段填写英文名后，前台链接才会切换为语义化地址。
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header"><h3>静态 HTML</h3></div>
+                <div class="panel-body">
+                    <div class="form-group is-checkbox">
+                        <label>启用静态 HTML 生成</label>
+                        <div class="checkbox-group">
+                            <label>
+                                <?php if ($__rewriteOn): ?>
+                                <input type="checkbox" name="html_static_enable" value="1"
+                                       <?php echo ($settings['html_static_enable'] ?? '0') === '1' ? 'checked' : ''; ?>>
+                                开启（系统会自动或手动生成静态 HTML 页面）
+                                <?php else: ?>
+                                <input type="hidden" name="html_static_enable" value="<?php echo ($settings['html_static_enable'] ?? '0') === '1' ? '1' : '0'; ?>">
+                                <span class="hint u-m0">完全动态模式下不可用，当前值保持不变</span>
+                                <?php endif; ?>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-group is-checkbox">
+                        <label>发布/编辑后自动更新静态页</label>
+                        <div class="checkbox-group">
+                            <label>
+                                <?php if ($__rewriteOn): ?>
+                                <input type="checkbox" name="html_static_auto" value="1"
+                                       <?php echo ($settings['html_static_auto'] ?? '0') === '1' ? 'checked' : ''; ?>>
+                                开启（文章/栏目变更时自动重新生成相关静态文件）
+                                <?php else: ?>
+                                <input type="hidden" name="html_static_auto" value="<?php echo ($settings['html_static_auto'] ?? '0') === '1' ? '1' : '0'; ?>">
+                                <span class="hint u-m0">完全动态模式下不可用</span>
+                                <?php endif; ?>
+                            </label>
+                        </div>
+                        <div class="hint">需同时开启「启用静态 HTML 生成」才会生效</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header"><h3>数据库并发</h3></div>
+                <div class="panel-body">
+                    <div class="form-group is-checkbox">
+                        <label>启用 SQLite WAL</label>
+                        <div class="checkbox-group">
+                            <label>
+                                <input type="hidden" name="sqlite_wal" value="0">
+                                <input type="checkbox" name="sqlite_wal" value="1"
+                                       <?php echo ($settings['sqlite_wal'] ?? '0') === '1' ? 'checked' : ''; ?>>
+                                开启（读写并行，适合并发访问较多的站点）
+                            </label>
+                        </div>
+                        <div class="hint">
+                            仅对 SQLite 生效，切换后下一次请求生效；开启后 data/ 下会出现 <code>-wal</code>、<code>-shm</code> 文件，属正常现象。
+                            MySQL 站点无影响。
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header"><h3>模板缓存</h3></div>
+                <div class="panel-body">
+                    <div class="form-group is-checkbox">
+                        <label>前台模板缓存</label>
+                        <div class="checkbox-group">
+                            <label>
+                                <input type="checkbox" name="tpl_cache" value="1"
+                                       <?php echo ($settings['tpl_cache'] ?? '1') === '1' ? 'checked' : ''; ?>>
+                                开启（模板解析结果将缓存到文件，提升页面加载速度；修改模板后自动失效）
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>缓存操作</label>
+                        <button type="button" class="btn btn-outline" id="clear-cache-btn" onclick="clearTplCache()">清除缓存</button>
+                        <span id="clear-cache-msg" class="clear-msg"></span>
+                        <?php $cacheStatsNow = \qbcms\Core\Controller::getTplCacheStats(0); ?>
+                        <div id="clear-cache-stats" style="margin-top:6px;font-size:13px;color:#888;">
+                            当前缓存：<?php echo (int)$cacheStatsNow['count']; ?> 个文件 / <?php echo e($cacheStatsNow['size']); ?>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== Tab: 会员与接口 ===== -->
+        <div class="tab-panel <?php echo $activeTab === 'api' ? 'active' : ''; ?>" data-panel="api">
+            <div class="panel">
+                <div class="panel-header"><h3>会员功能</h3></div>
+                <div class="panel-body">
+                    <div class="form-group is-checkbox">
+                        <label>会员注册</label>
+                        <div class="checkbox-group">
+                            <label>
+                                <input type="checkbox" name="member_register" value="1"
+                                       <?php echo ($settings['member_register'] ?? '1') === '1' ? 'checked' : ''; ?>>
+                                开启（允许新用户注册会员账号）
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-group is-checkbox">
+                        <label>会员登录</label>
+                        <div class="checkbox-group">
+                            <label>
+                                <input type="checkbox" name="member_login" value="1"
+                                       <?php echo ($settings['member_login'] ?? '1') === '1' ? 'checked' : ''; ?>>
+                                开启（允许会员用户登录系统）
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>默认注册角色</label>
+                        <select name="member_register_default_role" class="form-control" style="max-width: 240px;">
+                            <?php foreach ($roles as $role): ?>
+                            <option value="<?php echo (int)$role['id']; ?>"
+                                    <?php echo ((int)($settings['member_register_default_role'] ?? '1') === (int)$role['id']) ? 'selected' : ''; ?>>
+                                <?php echo e($role['name']); ?>
+                            </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <div class="hint">新用户注册时自动分配的角色</div>
+                    </div>
+                    <?php
+                    // 通道就绪状态：验证方式选了却发不出码，注册会直接失败，这里先提示
+                    $mbSmsReady = class_exists('\qbcms\Core\Sms') && \qbcms\Core\Sms::isCodeReady();
+                    $mbMailReady = false;
+                    try {
+                        $mbMailReady = \qbcms\Core\Mailer::fromSettings()->isConfigured();
+                    } catch (\Throwable $e) {
+                        $mbMailReady = false;
+                    }
+                    $mbVerifyMode  = (string)($settings['member_register_verify'] ?? 'none');
+                    $mbLoginMode   = (string)($settings['member_login_mode'] ?? 'password');
+                    $mbNeedSms     = in_array($mbVerifyMode, ['phone', 'phone_or_email'], true) || in_array($mbLoginMode, ['code', 'both'], true);
+                    $mbNeedMail    = in_array($mbVerifyMode, ['email', 'phone_or_email'], true);
+                    ?>
+                    <div class="form-group">
+                        <label>注册验证</label>
+                        <select name="member_register_verify" class="form-control" style="max-width: 260px;">
+                            <option value="none" <?php echo $mbVerifyMode === 'none' ? 'selected' : ''; ?>>不验证（填了即可注册）</option>
+                            <option value="phone" <?php echo $mbVerifyMode === 'phone' ? 'selected' : ''; ?>>手机号验证（短信验证码）</option>
+                            <option value="email" <?php echo $mbVerifyMode === 'email' ? 'selected' : ''; ?>>邮箱验证（邮件验证码）</option>
+                            <option value="phone_or_email" <?php echo $mbVerifyMode === 'phone_or_email' ? 'selected' : ''; ?>>手机或邮箱任一验证</option>
+                        </select>
+                        <div class="hint">开启后注册必须先收到验证码；验证过的手机号 / 邮箱会记录为已通过验证</div>
+                    </div>
+                    <div class="form-group is-checkbox">
+                        <label>注册后人工审核</label>
+                        <div class="checkbox-group">
+                            <label>
+                                <input type="checkbox" name="member_register_audit" value="1"
+                                       <?php echo ($settings['member_register_audit'] ?? '0') === '1' ? 'checked' : ''; ?>>
+                                开启（注册后为「待审核」，管理员在会员管理里通过后才能登录）
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>登录方式</label>
+                        <select name="member_login_mode" class="form-control" style="max-width: 260px;">
+                            <option value="password" <?php echo $mbLoginMode === 'password' ? 'selected' : ''; ?>>仅密码（账号可用用户名 / 手机号 / 邮箱）</option>
+                            <option value="both" <?php echo $mbLoginMode === 'both' ? 'selected' : ''; ?>>密码或手机验证码</option>
+                            <option value="code" <?php echo $mbLoginMode === 'code' ? 'selected' : ''; ?>>仅手机验证码</option>
+                        </select>
+                        <div class="hint">短信验证码登录依赖「通知渠道」里的短信配置；只开验证码登录前，先确认短信通道能正常发送</div>
+                    </div>
+                    <?php if (($mbNeedSms && !$mbSmsReady) || ($mbNeedMail && !$mbMailReady)): ?>
+                    <div class="alert alert-warning">
+                        <strong>通道未就绪：</strong>
+                        <?php
+                        $mbWarn = [];
+                        if ($mbNeedSms && !$mbSmsReady) {
+                            $mbWarn[] = '短信通道（短信开关、AccessKey、签名、验证码模板任一缺失都算未就绪）';
+                        }
+                        if ($mbNeedMail && !$mbMailReady) {
+                            $mbWarn[] = '邮件通道（SMTP 未配置）';
+                        }
+                        echo e(implode('、', $mbWarn));
+                        ?>尚未配置。当前设置下注册或登录会直接失败，请先补齐通道或改回「不验证 / 仅密码」。
+                    </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header"><h3>对外 API v1</h3></div>
+                <div class="panel-body">
+                    <div class="form-group is-checkbox">
+                        <label>公开读接口</label>
+                        <div class="checkbox-group">
+                            <label><input type="checkbox" name="api_public_read_enabled" value="1"
+                                <?php echo ($settings['api_public_read_enabled'] ?? '0') === '1' ? 'checked' : ''; ?>>
+                                开启（匿名可读已发布内容；默认关闭）</label>
+                        </div>
+                    </div>
+                    <div class="form-group is-checkbox">
+                        <label>会员登录接口</label>
+                        <div class="checkbox-group">
+                            <label><input type="checkbox" name="api_member_login_enabled" value="1"
+                                <?php echo ($settings['api_member_login_enabled'] ?? '0') === '1' ? 'checked' : ''; ?>>
+                                开启（允许 API 会员密码/微信登录）</label>
+                        </div>
+                    </div>
+                    <div class="form-group is-checkbox">
+                        <label>会员读接口</label>
+                        <div class="checkbox-group">
+                            <label><input type="checkbox" name="api_member_read_enabled" value="1"
+                                <?php echo ($settings['api_member_read_enabled'] ?? '0') === '1' ? 'checked' : ''; ?>>
+                                开启（/api/v1/me 会员资料与业务数据）</label>
+                        </div>
+                    </div>
+                    <div class="form-group is-checkbox">
+                        <label>写入总开关</label>
+                        <div class="checkbox-group">
+                            <label><input type="checkbox" name="api_write_enabled" value="1"
+                                <?php echo ($settings['api_write_enabled'] ?? '0') === '1' ? 'checked' : ''; ?>>
+                                开启（API 写入总开关，默认关闭）</label>
+                        </div>
+                    </div>
+                    <div class="form-group is-checkbox">
+                        <label>留言写入</label>
+                        <div class="checkbox-group">
+                            <label><input type="checkbox" name="api_guestbook_enabled" value="1"
+                                <?php echo ($settings['api_guestbook_enabled'] ?? '0') === '1' ? 'checked' : ''; ?>>
+                                开启（/api/v1/guestbook）</label>
+                        </div>
+                    </div>
+                    <div class="form-group is-checkbox">
+                        <label>业务受理写入</label>
+                        <div class="checkbox-group">
+                            <label><input type="checkbox" name="api_form_submit_enabled" value="1"
+                                <?php echo ($settings['api_form_submit_enabled'] ?? '0') === '1' ? 'checked' : ''; ?>>
+                                开启（/api/v1/forms/{form_key}/submissions）</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>协议版本</label>
+                        <input type="text" name="api_consent_version" class="form-control" maxlength="32"
+                               value="<?php echo e($settings['api_consent_version'] ?? ''); ?>" style="max-width:240px;">
+                        <div class="hint">非空时所有写入请求必须携带一致的 consent_version</div>
+                    </div>
+                    <div class="form-group">
+                        <label>公开读 IP 限流（次/分钟）</label>
+                        <input type="number" name="api_public_rate_limit" class="form-control" min="1" max="100000"
+                               value="<?php echo e($settings['api_public_rate_limit'] ?? '120'); ?>" style="max-width:200px;">
+                    </div>
+                    <div class="form-group">
+                        <label>写入 IP 限流（次/分钟）</label>
+                        <input type="number" name="api_write_rate_limit" class="form-control" min="1" max="100000"
+                               value="<?php echo e($settings['api_write_rate_limit'] ?? '20'); ?>" style="max-width:200px;">
+                    </div>
+                    <div class="form-group">
+                        <label>媒体库排除目录</label>
+                        <input type="text" name="api_media_private_prefixes" class="form-control" maxlength="300"
+                               value="<?php echo e($settings['api_media_private_prefixes'] ?? ''); ?>" style="max-width:520px;"
+                               placeholder="例如 download/private, form/upload（相对 uploads/，逗号分隔）">
+                        <div class="hint">这些目录下的文件不进公开媒体接口（列表与按 id/路径查都返回 404）。
+                            <code>uploads/business</code> 与 <code>uploads/member</code> 始终排除，无需在此填写。</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header"><h3>内容事件通知（Webhook）</h3></div>
+                <div class="panel-body">
+                    <div class="form-group is-checkbox">
+                        <label>内容事件出站</label>
+                        <div class="checkbox-group">
+                            <label><input type="checkbox" name="webhook_enabled" value="1"
+                                <?php echo ($settings['webhook_enabled'] ?? '0') === '1' ? 'checked' : ''; ?>>
+                                开启（内容发布 / 更新 / 下线 / 删除时推送到订阅地址，默认关闭）</label>
+                        </div>
+                        <div class="hint">订阅地址、密钥与投递日志在「更多工具 → Webhook 订阅」里管理</div>
+                    </div>
+                    <div class="form-group is-checkbox">
+                        <label>允许投递到内网地址</label>
+                        <div class="checkbox-group">
+                            <label><input type="checkbox" name="webhook_allow_private_network" value="1"
+                                <?php echo ($settings['webhook_allow_private_network'] ?? '0') === '1' ? 'checked' : ''; ?>>
+                                开启（接收端在本机或同一内网时才需要，默认拦截回环与内网地址以防被用来探测内网）</label>
+                        </div>
+                    </div>
+                    <div class="form-group is-checkbox">
+                        <label>请求结束时顺带投递</label>
+                        <div class="checkbox-group">
+                            <label><input type="checkbox" name="webhook_shutdown_flush" value="1"
+                                <?php echo ($settings['webhook_shutdown_flush'] ?? '1') === '1' ? 'checked' : ''; ?>>
+                                开启（省事但订阅方慢会拖慢保存；关掉后由计划任务每分钟跑 <code>php app/Console/webhook_flush.php</code> 投递）</label>
+                        </div>
+                        <div class="hint">当前运行环境：<?php echo function_exists('fastcgi_finish_request') ? '支持先结束响应，投递不占用户等待' : '不支持先结束响应（IIS/CGI 常见），订阅方慢会等它超时，建议关掉改用计划任务'; ?></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== Tab: 通知渠道 ===== -->
+        <div class="tab-panel <?php echo $activeTab === 'notifications' ? 'active' : ''; ?>" data-panel="notifications">
             <div class="panel">
                 <div class="panel-header"><h3>SMTP 邮箱设置</h3></div>
                 <div class="panel-body">
@@ -606,12 +1107,12 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
                         <div class="hint">邮件发送服务器地址，留空则使用 PHP mail() 函数</div>
                     </div>
                     <div class="form-group" style="display: flex; gap: 16px;">
-                        <div style="flex: 1;">
+                        <div class="u-grow">
                             <label>端口</label>
                             <input type="number" name="smtp_port" value="<?php echo $settings['smtp_port'] ?? '587'; ?>"
                                    min="1" max="65535" style="width: 100%;">
                         </div>
-                        <div style="flex: 1;">
+                        <div class="u-grow">
                             <label>加密方式</label>
                             <select name="smtp_secure" style="width: 100%;">
                                 <option value="tls" <?php echo ($settings['smtp_secure'] ?? 'tls') === 'tls' ? 'selected' : ''; ?>>TLS（端口 587）</option>
@@ -656,10 +1157,12 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
                                   placeholder="admin@example.com&#10;support@example.com"><?php echo e($settings['notify_admin_email'] ?? ''); ?></textarea>
                         <div class="hint">多个邮箱用英文逗号、分号或换行分隔，用于接收注册、留言、评论等系统通知</div>
                     </div>
+                </div>
+            </div>
 
-                    <div class="panel-header" style="margin-top: 20px; padding-top: 16px; border-top: 1px solid #eee;">
-                        <h4 style="font-size: 14px;">邮件通知开关</h4>
-                    </div>
+            <div class="panel">
+                <div class="panel-header"><h3>邮件通知开关</h3></div>
+                <div class="panel-body">
                     <div class="form-group is-checkbox">
                         <label>业务通知</label>
                         <div class="checkbox-group">
@@ -713,12 +1216,9 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
                     </div>
                 </div>
             </div>
-        </div>
-
-        <!-- ===== Tab: 短信通知 ===== -->
-        <div class="tab-panel <?php echo $activeTab === 'sms' ? 'active' : ''; ?>" data-panel="sms">
+            <div class="sms-block">
             <?php
-            // 已开启但接入参数不全时给出提示，避免“开关是开的却发不出去”
+ // 已开启但接入参数不全时给出提示，避免“开关是开的却发不出去”
             $smsConfigWarning = '';
             try {
                 if (($settings['sms_enabled'] ?? '0') === '1' && !\qbcms\Core\Sms::fromSettings()->isConfigured()) {
@@ -729,11 +1229,10 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
             }
             ?>
             <?php if ($smsConfigWarning !== ''): ?>
-            <div class="alert alert-warning" style="background:#fff7e6;border:1px solid #ffd591;color:#ad6800;padding:10px 14px;border-radius:var(--admin-radius-md);margin-bottom:16px;font-size:13px;">
+            <div class="alert alert-warning">
                 <?php echo e($smsConfigWarning); ?>
             </div>
             <?php endif; ?>
-
             <div class="panel">
                 <div class="panel-header"><h3>短信服务</h3></div>
                 <div class="panel-body">
@@ -926,10 +1425,12 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
                         </div>
                         <div class="hint" style="color:#b45309;">仅发送状态摘要，完整内容与处理意见请到会员中心「我的消息」查看；站内信与邮件不受本开关影响。</div>
                     </div>
+                </div>
+            </div>
 
-                    <div class="panel-header" style="margin-top: 20px; padding-top: 16px; border-top: 1px solid #eee;">
-                        <h4 style="font-size: 14px;">管理员提醒</h4>
-                    </div>
+            <div class="panel">
+                <div class="panel-header"><h3>管理员提醒</h3></div>
+                <div class="panel-body">
                     <div class="form-group">
                         <label>管理员手机号</label>
                         <input type="text" name="sms_admin_phone" value="<?php echo setting_value($settings, 'sms_admin_phone'); ?>"
@@ -984,7 +1485,7 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
                     </div>
                     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
                         <button type="button" class="btn btn-default" id="sms-test-btn" onclick="testSms()">发送测试短信</button>
-                        <span id="sms-test-result" style="font-size:13px;"></span>
+                        <span class="u-fs-13" id="sms-test-result"></span>
                     </div>
                     <div class="hint" style="margin-top:8px;">测试使用「已保存」的配置发送：请先保存设置再测试。测试短信受每日上限与最小间隔限制。</div>
                 </div>
@@ -1031,9 +1532,22 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
                     <?php endif; ?>
                 </div>
             </div>
+            </div>
+            <div class="panel">
+                <div class="panel-header"><h3>站内消息</h3></div>
+                <div class="panel-body">
+                    <p style="margin:0 0 14px;color:#475569;font-size:13px;line-height:1.8;">
+                        站内消息写入会员中心「我的消息」，邮件和短信开关不影响站内消息。管理员可在这里查看、筛选、批量处理或发送站内消息。
+                    </p>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                        <a class="btn btn-default" href="<?php echo admin_url('Message', 'index'); ?>">站内消息管理</a>
+                        <a class="btn btn-default" href="<?php echo admin_url('Message', 'broadcast'); ?>">发送站内消息</a>
+                    </div>
+                </div>
+            </div>
         </div>
 
-        <!-- ===== Tab: 支付设置 ===== -->
+        <!-- ===== Tab: 支付渠道 ===== -->
         <div class="tab-panel <?php echo $activeTab === 'payment' ? 'active' : ''; ?>" data-panel="payment">
             <div class="panel">
                 <div class="panel-header"><h3>接入说明</h3></div>
@@ -1232,9 +1746,8 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
                     </div>
                 </div>
             </div>
-
             <div class="panel">
-                <div class="panel-header"><h3>订单与调试</h3></div>
+                <div class="panel-header"><h3>订单规则</h3></div>
                 <div class="panel-body">
                     <div class="form-group">
                         <label>待支付订单有效期（分钟）</label>
@@ -1242,473 +1755,184 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
                                value="<?php echo (int)($settings['pay_expire_minutes'] ?? 30); ?>">
                         <div class="hint">用于支付页提示与渠道订单超时参数；已生成未支付的订单不会自动关闭，需在「支付订单」页手动关闭或等渠道过期。</div>
                     </div>
-                    <div class="form-group">
-                        <label>HTTPS CA 证书文件（可选）</label>
-                        <input type="text" name="pay_ca_bundle" value="<?php echo setting_value($settings, 'pay_ca_bundle'); ?>" placeholder="如 /etc/ssl/certs/ca-certificates.crt 或 C:/php/extras/ssl/cacert.pem">
-                        <div class="hint">服务器证书链不完整时会报 <code>unable to get local issuer certificate</code>；指定 CA 文件（PEM）后即可正常访问渠道 HTTPS 接口。留空则沿用 PHP 的 <code>curl.cainfo</code> 或系统默认。</div>
-                    </div>
+                </div>
+            </div>
+
+            <?php if (!empty($isSuperAdmin)): ?>
+            <div class="panel">
+                <div class="panel-header"><h3>沙箱测试</h3></div>
+                <div class="panel-body">
                     <div class="form-group is-checkbox">
                         <label>模拟支付</label>
                         <div class="checkbox-group">
                             <label>
                                 <input type="checkbox" name="pay_sandbox" value="1"
                                        <?php echo (string)($settings['pay_sandbox'] ?? '0') === '1' ? 'checked' : ''; ?>
-                                       <?php echo empty($isSuperAdmin) ? 'disabled' : ''; ?>>
+                                       >
                                 开启（仅测试环境：支付页出现「模拟支付成功」，不调用渠道）
                             </label>
                         </div>
-                        <?php if (empty($isSuperAdmin)): ?>
-                            <div class="hint">仅超级管理员可修改此开关。</div>
-                        <?php endif; ?>
                         <div class="hint" style="color:#b45309;">生产环境必须关闭：开启后任何会员都能不付款直接把订单标记为已支付。</div>
                     </div>
                 </div>
             </div>
+            <?php endif; ?>
         </div>
 
-<div class="tab-panel <?php echo $activeTab === 'system' ? 'active' : ''; ?>" data-panel="system">
+        <!-- ===== Tab: 安全与运维 ===== -->
+        <div class="tab-panel <?php echo $activeTab === 'security' ? 'active' : ''; ?>" data-panel="security">
             <div class="panel">
-                <div class="panel-header"><h3>后台外观主题</h3></div>
+                <div class="panel-header"><h3>验证码设置</h3></div>
+                <div class="panel-body">
+                    <div class="form-group is-checkbox">
+                        <label>后台登录验证码</label>
+                        <div class="checkbox-group">
+                            <label>
+                                <input type="checkbox" name="captcha_admin_login" value="1"
+                                       <?php echo ($settings['captcha_admin_login'] ?? '0') === '1' ? 'checked' : ''; ?>>
+                                开启（后台管理员登录页显示并校验验证码）
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-group is-checkbox">
+                        <label>会员登录/注册验证码</label>
+                        <div class="checkbox-group">
+                            <label>
+                                <input type="checkbox" name="captcha_member_login" value="1"
+                                       <?php echo ($settings['captcha_member_login'] ?? '0') === '1' ? 'checked' : ''; ?>>
+                                开启（会员登录和注册页显示并校验验证码）
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-group is-checkbox">
+                        <label>评论验证码</label>
+                        <div class="checkbox-group">
+                            <label>
+                                <input type="checkbox" name="captcha_comment" value="1"
+                                       <?php echo ($settings['captcha_comment'] ?? '0') === '1' ? 'checked' : ''; ?>>
+                                开启（文章评论提交前需输入验证码）
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-group is-checkbox">
+                        <label>留言验证码</label>
+                        <div class="checkbox-group">
+                            <label>
+                                <input type="checkbox" name="captcha_guestbook" value="1"
+                                       <?php echo ($settings['captcha_guestbook'] ?? '0') === '1' ? 'checked' : ''; ?>>
+                                开启（留言板提交前需输入验证码）
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-group is-checkbox">
+                        <label>投稿验证码</label>
+                        <div class="checkbox-group">
+                            <label>
+                                <input type="checkbox" name="captcha_contribution" value="1"
+                                       <?php echo ($settings['captcha_contribution'] ?? '0') === '1' ? 'checked' : ''; ?>>
+                                开启（会员投稿提交前需输入验证码）
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-group is-checkbox">
+                        <label>友情链接申请验证码</label>
+                        <div class="checkbox-group">
+                            <label>
+                                <input type="checkbox" name="captcha_link" value="1"
+                                       <?php echo ($settings['captcha_link'] ?? '0') === '1' ? 'checked' : ''; ?>>
+                                开启（友情链接申请提交前需输入验证码）
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header"><h3>会话安全</h3></div>
                 <div class="panel-body">
                     <div class="form-group">
-                        <label>主题风格</label>
-                        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
-                            <select id="adminThemeSelect" class="form-control" style="max-width:260px;">
-                                <?php foreach ($admin_theme_options as $tid => $tlabel): ?>
-                                <option value="<?php echo e($tid); ?>" <?php echo $tid === $admin_theme_current ? 'selected' : ''; ?>><?php echo e($tlabel); ?></option>
-                                <?php endforeach; ?>
+                        <label>后台无操作自动登出时间（分钟）</label>
+                        <input type="number" name="admin_session_timeout" min="0" max="720" step="1"
+                               value="<?php echo (int)($settings['admin_session_timeout'] ?? '30'); ?>"
+                               style="max-width:200px;" placeholder="30">
+                        <div class="hint">管理员登录后台后，连续该时长无任何操作将自动登出，需重新登录。设为 0 表示永不超时（不推荐，存在安全风险）；推荐 10~120 分钟。</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header"><h3>访问控制（IP 黑白名单）</h3></div>
+                <div class="panel-body">
+                    <div class="form-group is-checkbox">
+                        <label>访问控制</label>
+                        <div class="checkbox-group">
+                            <select name="ip_access_mode" id="ip_access_mode" style="min-width:200px;padding:6px 10px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius-md);">
+                                <option value="0" <?php echo ($settings['ip_access_mode'] ?? '0') === '0' ? 'selected' : ''; ?>>关闭（不限制访问）</option>
+                                <option value="1" <?php echo ($settings['ip_access_mode'] ?? '0') === '1' ? 'selected' : ''; ?>>白名单模式（仅允许下列 IP 访问后台）</option>
+                                <option value="2" <?php echo ($settings['ip_access_mode'] ?? '0') === '2' ? 'selected' : ''; ?>>黑名单模式（禁止下列 IP 访问后台）</option>
                             </select>
-                            <button type="button" class="btn btn-primary" id="adminThemeSaveBtn" onclick="saveAdminThemeFromSettings()">应用主题</button>
-                            <span id="adminThemeMsg" style="font-size:12px;color:#888;"></span>
-                        </div>
-                        <div class="hint">切换后立即对全站后台生效（含登录页）；内置主题随系统发布，第三方主题需先在「应用中心」启用。外观偏好仅影响当前站点。</div>
-                    </div>
-                </div>
-            </div>
-            <script>
-            function saveAdminThemeFromSettings() {
-                var sel = document.getElementById('adminThemeSelect');
-                var msg = document.getElementById('adminThemeMsg');
-                var btn = document.getElementById('adminThemeSaveBtn');
-                if (!sel || !msg) return;
-                var theme = sel.value;
-                msg.textContent = '保存中…';
-                var fd = new FormData();
-                fd.append('admin_theme', theme);
-                // CSRF 由全局 inject_csrf_js 拦截 XHR 自动加 X-CSRF-Token 头
-                var xhr = new XMLHttpRequest();
-                xhr.open('POST', '<?php echo admin_url("Settings", "saveAdminTheme"); ?>');
-                xhr.onload = function() {
-                    if (xhr.status !== 200) { msg.textContent = '请求失败'; return; }
-                    try {
-                        var res = JSON.parse(xhr.responseText);
-                        if (res.success) {
-                            msg.textContent = '已应用，正在刷新…';
-                            setTimeout(function(){ window.location.reload(); }, 400);
-                        } else {
-                            msg.textContent = res.message || '保存失败';
-                        }
-                    } catch (e) { msg.textContent = '响应异常'; }
-                };
-                xhr.send(fd);
-            }
-            </script>
-
-            <div class="panel">
-                <div class="panel-header"><h3>文章面包屑</h3></div>
-                <div class="panel-body">
-                    <div class="form-group is-checkbox">
-                        <label>当前文章标题</label>
-                        <div class="checkbox-group">
-                            <label>
-                                <input type="checkbox" name="breadcrumb_show_title" value="1"
-                                       <?php echo ($settings['breadcrumb_show_title'] ?? '1') === '1' ? 'checked' : ''; ?>>
-                                在文章页面包屑中显示当前文章标题
-                            </label>
-                        </div>
-                        <div class="hint">关闭后仅显示“首页 / 栏目”，文章标题本身及 SEO 结构化数据不受影响。</div>
-                    </div>
-                    <div class="form-group">
-                        <label>标题最大显示字数</label>
-                        <input type="number" name="breadcrumb_title_max" min="0" max="200" step="1"
-                               value="<?php echo (int)setting_value($settings, 'breadcrumb_title_max', 30); ?>"
-                               class="form-control" style="max-width: 220px;">
-                        <div class="hint">默认 30 字，超出后显示省略号，悬停可查看完整标题；0 = 不截断，最大 200。仅控制可见文字，JSON-LD 始终保留完整标题。静态 HTML 站点保存后需重建文章静态页。</div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="panel">
-                <div class="panel-header"><h3>编辑器设置</h3></div>
-                <div class="panel-body">
-                    <div class="form-group">
-                        <label>富文本编辑器</label>
-                        <select name="editor_type" style="max-width: 240px;">
-                            <?php foreach ($editorOptions as $__eid => $__etitle): ?>
-                            <option value="<?php echo e($__eid); ?>" <?php echo $__eid === $editorCurrent ? 'selected' : ''; ?>><?php echo e($__etitle); ?></option>
-                            <?php endforeach; ?>
-                            <?php if (!isset($editorOptions[$editorCurrent])): ?>
-                            <option value="<?php echo e($editorCurrent); ?>" selected><?php echo e($editorAllOptions[$editorCurrent] ?? $editorCurrent); ?></option>
-                            <?php endif; ?>
-                        </select>
-                        <div class="hint">切换后所有后台富文本输入框将自动加载对应编辑器。保存设置后立即生效，建议先在测试环境验证。</div>
-                    </div>
-                    <div class="form-group is-checkbox">
-                        <label>会员投稿编辑器</label>
-                        <div class="checkbox-group">
-                            <label>
-                                <input type="checkbox" name="member_contribution_editor" value="1"
-                                       <?php echo ($settings['member_contribution_editor'] ?? '1') === '1' ? 'checked' : ''; ?>>
-                                允许会员投稿使用富文本编辑器
-                            </label>
-                        </div>
-                        <div class="hint">仅影响前台会员投稿（我要投稿 / 编辑投稿）页面：关闭后投稿正文仅提供纯文本输入框（内容会按纯文本保存）。后台富文本编辑器不受影响。</div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="panel">
-                <div class="panel-header"><h3>上传文件类型</h3></div>
-                <div class="panel-body">
-                    <div class="form-group">
-                        <label style="align-self: flex-start; margin-top: 6px;">允许上传的类型</label>
-                        <div style="flex: 1; min-width: 260px;">
-                            <?php foreach ($uploadTypePool as $cat => $exts): ?>
-                            <div class="upload-type-cat">
-                                <div class="upload-type-cat-name"><?php echo e($uploadTypeLabels[$cat] ?? $cat); ?></div>
-                                <div class="upload-type-exts">
-                                    <?php foreach ($exts as $ext): ?>
-                                    <label class="upload-type-item">
-                                        <input type="checkbox" name="upload_allowed_types[]" value="<?php echo e($ext); ?>"
-                                               <?php echo in_array($ext, $uploadAllowedMap[$cat] ?? [], true) ? 'checked' : ''; ?>>
-                                        <span>.<?php echo e($ext); ?></span>
-                                    </label>
-                                    <?php endforeach; ?>
-                                </div>
-                            </div>
-                            <?php endforeach; ?>
-                            <div class="hint" style="margin-top:8px;">
-                                系统预置安全类型池，只能勾选不能自定义。该配置同时作用于所有富文本编辑器的上传白名单与后台「上传文件管理」可见/可删范围；为安全起见，不允许上传 PHP/HTML/JS 等可执行或脚本文本类型，且至少保留图片类。
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="panel">
-                <div class="panel-header"><h3>图片上传与自动压缩</h3></div>
-                <div class="panel-body">
-                    <div class="form-group">
-                        <label>图片单文件上限（MB）</label>
-                        <?php
-                        // 库里按字节存储，这里以 MB 回显（去掉多余的 0），保存时由控制器换算回字节
-                        $__maxBytes = (int)(isset($settings['upload_max_size']) ? $settings['upload_max_size'] : \qbcms\Core\MediaPicker::DEFAULT_MAX_SIZE);
-                        $__maxMb    = $__maxBytes / 1048576;
-                        $__maxText  = $__maxBytes <= 0 ? '0' : rtrim(rtrim(number_format($__maxMb, 2, '.', ''), '0'), '.');
-                        ?>
-                        <input type="number" name="upload_max_size_mb" min="0" max="100" step="0.1"
-                               value="<?php echo e($__maxText); ?>"
-                               class="form-control" style="max-width: 220px;">
-                        <div class="hint" style="flex:1;">
-                            单位 <strong>MB</strong>，0 = 不限制（上限 100 MB）。图片会先接收（源文件上限 25MB）再自动压缩，最终按本值校验压缩结果。本项只作用于图片，附件大小见下方「附件上传」。默认约 1 MB。
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label>图片最大边长（像素）</label>
-                        <input type="number" name="upload_image_max_edge" min="0" max="20000" step="100"
-                               value="<?php echo (int)setting_value($settings, 'upload_image_max_edge', \qbcms\Core\MediaPicker::DEFAULT_MAX_EDGE); ?>"
-                               class="form-control" style="max-width: 220px;">
-                        <div class="hint" style="flex:1;">
-                            上传后按长边等比缩放到该值；0 = 不缩放。默认 2000。仅对 JPG/JPEG、PNG、BMP 生效（GIF/WebP 可能含动画帧，不做重编码）。
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label>图片编码质量（1–100）</label>
-                        <input type="number" name="upload_image_quality" min="1" max="100" step="1"
-                               value="<?php echo (int)setting_value($settings, 'upload_image_quality', \qbcms\Core\MediaPicker::DEFAULT_QUALITY); ?>"
-                               class="form-control" style="max-width: 220px;">
-                        <div class="hint" style="flex:1;">
-                            JPEG 按该质量重编码（数值越小体积越小）；PNG 为无损格式，固定按最高压缩级别处理，不使用该值。默认 82。
-                        </div>
-                    </div>
-                    <?php if (!\qbcms\Core\MediaPicker::gdAvailable()): ?>
-                    <div class="hint" style="color:#c0392b;">当前服务器未启用 GD 扩展：图片不会压缩，将按原样保存。</div>
-                    <?php endif; ?>
-                </div>
-            </div>
-
-            <div class="panel">
-                <div class="panel-header"><h3>附件上传</h3></div>
-                <div class="panel-body">
-                    <div class="form-group">
-                        <label>附件单文件上限（MB）</label>
-                        <?php
-                        // 与图片上限分开存储（字节）；这里以 MB 回显，保存时换算回字节
-                        $__attachBytes = (int)(isset($settings['upload_attachment_max_size']) ? $settings['upload_attachment_max_size'] : \qbcms\Core\MediaPicker::DEFAULT_ATTACHMENT_MAX_SIZE);
-                        $__attachMb    = $__attachBytes / 1048576;
-                        $__attachText  = $__attachBytes <= 0 ? '0' : rtrim(rtrim(number_format($__attachMb, 2, '.', ''), '0'), '.');
-                        ?>
-                        <input type="number" name="upload_attachment_max_size_mb" min="0" max="100" step="0.1"
-                               value="<?php echo e($__attachText); ?>"
-                               class="form-control" style="max-width: 220px;">
-                        <div class="hint" style="flex:1;">
-                            单位 <strong>MB</strong>，0 = 不限制（上限 100 MB）。作用于文档、压缩包、音视频等<strong>非图片附件</strong>，直接按源文件大小校验；图片仍按上方「图片单文件上限」校验，两者互不影响。默认 10 MB。富文本编辑器的文件/视频上传若另有上限，两者同时生效，实际以较小值为准。
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-<?php
-            // 伪静态地址开关：与 url_rewrite_enabled() 同口径（设置优先，缺省回退常量）
-            $__rewriteSetting = isset($settings['url_rewrite']) ? (string)$settings['url_rewrite'] : '';
-            if ($__rewriteSetting === '1') {
-                $__rewriteOn = true;
-            } elseif ($__rewriteSetting === '0') {
-                $__rewriteOn = false;
-            } else {
-                $__rewriteOn = defined('URL_REWRITE') ? (bool)URL_REWRITE : true;
-            }
-            ?>
-            <div class="panel">
-                <div class="panel-header"><h3>伪静态地址</h3></div>
-                <div class="panel-body">
-                    <div class="form-group is-checkbox">
-                        <label>启用伪静态地址</label>
-                        <div class="checkbox-group">
-                            <label>
-                                <input type="hidden" name="url_rewrite" value="0">
-                                <input type="checkbox" name="url_rewrite" value="1"
-                                       <?php echo $__rewriteOn ? 'checked' : ''; ?>>
-                                开启（前台链接为 /{栏目别名}/、/{id}.html 等简洁地址）
-                            </label>
-                        </div>
-                        <div class="hint">
-                            关闭即「完全动态」：全站链接改为 <code>/index.php?c=X&amp;a=Y</code>，旧伪静态地址自动 301 到查询串地址。
-                            此模式下静态 HTML 自动停用（不生成、不读取），需要时先切回伪静态并重新生成。
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-<?php
-            // 文章别名开关（v1.12.0）：缺省关闭；只控制新出链与新填写，已有别名解析常驻
-            $__aliasOn = ((string)(isset($settings['article_alias_enabled']) ? $settings['article_alias_enabled'] : '0') === '1');
-            ?>
-            <div class="panel">
-                <div class="panel-header"><h3>文章别名（slug）</h3></div>
-                <div class="panel-body">
-                    <div class="form-group is-checkbox">
-                        <label>启用文章 URL 别名</label>
-                        <div class="checkbox-group">
-                            <label>
-                                <input type="hidden" name="article_alias_enabled" value="0">
-                                <input type="checkbox" name="article_alias_enabled" value="1"
-                                       <?php echo $__aliasOn ? 'checked' : ''; ?>>
-                                开启（文章可填英文别名，前台出链为 /{栏目别名}/{slug}.html）
-                            </label>
-                        </div>
-                        <div class="hint">
-                            关闭时新链接仍用文章 ID、文章表单不再写入别名；已保存的别名地址继续有效并跳转规范地址，不会产生死链。
-                            需在文章编辑页「URL 别名」字段填写英文名后，前台链接才会切换为语义化地址。
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="panel">
-                <div class="panel-header"><h3>静态 HTML</h3></div>
-                <div class="panel-body">
-                    <div class="form-group is-checkbox">
-                        <label>启用静态 HTML 生成</label>
-                        <div class="checkbox-group">
-                            <label>
-                                <?php if ($__rewriteOn): ?>
-                                <input type="checkbox" name="html_static_enable" value="1"
-                                       <?php echo ($settings['html_static_enable'] ?? '0') === '1' ? 'checked' : ''; ?>>
-                                开启（系统会自动或手动生成静态 HTML 页面）
-                                <?php else: ?>
-                                <input type="hidden" name="html_static_enable" value="<?php echo ($settings['html_static_enable'] ?? '0') === '1' ? '1' : '0'; ?>">
-                                <span class="hint" style="margin: 0;">完全动态模式下不可用，当前值保持不变</span>
-                                <?php endif; ?>
-                            </label>
                         </div>
                     </div>
                     <div class="form-group is-checkbox">
-                        <label>发布/编辑后自动更新静态页</label>
-                        <div class="checkbox-group">
-                            <label>
-                                <?php if ($__rewriteOn): ?>
-                                <input type="checkbox" name="html_static_auto" value="1"
-                                       <?php echo ($settings['html_static_auto'] ?? '0') === '1' ? 'checked' : ''; ?>>
-                                开启（文章/栏目变更时自动重新生成相关静态文件）
-                                <?php else: ?>
-                                <input type="hidden" name="html_static_auto" value="<?php echo ($settings['html_static_auto'] ?? '0') === '1' ? '1' : '0'; ?>">
-                                <span class="hint" style="margin: 0;">完全动态模式下不可用</span>
-                                <?php endif; ?>
-                            </label>
+                        <label>白名单列表</label>
+                        <div class="checkbox-group" style="width:100%;">
+                            <textarea name="ip_whitelist" rows="5" style="width:100%;max-width:560px;padding:8px 10px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius-md);font-family:Consolas,monospace;font-size:13px;line-height:1.6;box-sizing:border-box;"
+                                placeholder="每行一个 IP 或网段，支持：# 注释&#10;192.168.1.100&#10;192.168.1.*&#10;10.0.0.0/8&#10;&#10;注意：当前访问 IP 为 <?php echo e(get_client_ip()); ?>，请确保其已列入白名单，否则保存后将被拒之门外！"><?php echo e($settings['ip_whitelist'] ?? ''); ?></textarea>
                         </div>
-                        <div class="hint">需同时开启「启用静态 HTML 生成」才会生效</div>
                     </div>
-                </div>
-            </div>
-
-            <div class="panel">
-                <div class="panel-header"><h3>数据库并发</h3></div>
-                <div class="panel-body">
                     <div class="form-group is-checkbox">
-                        <label>启用 SQLite WAL</label>
-                        <div class="checkbox-group">
-                            <label>
-                                <input type="hidden" name="sqlite_wal" value="0">
-                                <input type="checkbox" name="sqlite_wal" value="1"
-                                       <?php echo ($settings['sqlite_wal'] ?? '0') === '1' ? 'checked' : ''; ?>>
-                                开启（读写并行，适合并发访问较多的站点）
-                            </label>
+                        <label>黑名单列表</label>
+                        <div class="checkbox-group" style="width:100%;">
+                            <textarea name="ip_blacklist" rows="5" style="width:100%;max-width:560px;padding:8px 10px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius-md);font-family:Consolas,monospace;font-size:13px;line-height:1.6;box-sizing:border-box;"
+                                placeholder="每行一个 IP 或网段，支持：# 注释&#10;203.0.113.5&#10;198.51.100.*&#10;192.0.2.0/24"><?php echo e($settings['ip_blacklist'] ?? ''); ?></textarea>
                         </div>
-                        <div class="hint">
-                            仅对 SQLite 生效，切换后下一次请求生效；开启后 data/ 下会出现 <code>-wal</code>、<code>-shm</code> 文件，属正常现象。
-                            MySQL 站点无影响。
+                    </div>
+                    <div class="form-group is-checkbox">
+                        <label>安全提示</label>
+                        <div class="checkbox-group" style="font-size:13px;color:#888;line-height:1.8;">
+                            白名单模式下仅列表内 IP 可访问后台（含登录页）；建议先加入自己 IP 再启用。<br>
+                            若误锁，可通过服务器修改数据库 settings 表，将 ip_access_mode 设为 0 解除。
                         </div>
                     </div>
                 </div>
             </div>
-
             <div class="panel">
-                <div class="panel-header"><h3>模板缓存</h3></div>
+                <div class="panel-header"><h3>敏感词过滤</h3></div>
                 <div class="panel-body">
                     <div class="form-group is-checkbox">
-                        <label>前台模板缓存</label>
+                        <label>内容过滤</label>
                         <div class="checkbox-group">
                             <label>
-                                <input type="checkbox" name="tpl_cache" value="1"
-                                       <?php echo ($settings['tpl_cache'] ?? '1') === '1' ? 'checked' : ''; ?>>
-                                开启（模板解析结果将缓存到文件，提升页面加载速度；修改模板后自动失效）
+                                <input type="checkbox" name="sensitive_filter_enabled" value="1"
+                                       <?php echo ($settings['sensitive_filter_enabled'] ?? '0') === '1' ? 'checked' : ''; ?>>
+                                开启（对前台评论、留言、投稿及后台文章自动替换敏感词为 * 号）
                             </label>
                         </div>
                     </div>
                     <div class="form-group">
-                        <label>缓存操作</label>
-                        <button type="button" class="btn btn-outline" id="clear-cache-btn" onclick="clearTplCache()">清除缓存</button>
-                        <span id="clear-cache-msg" class="clear-msg"></span>
-                        <?php $cacheStatsNow = \qbcms\Core\Controller::getTplCacheStats(0); ?>
-                        <div id="clear-cache-stats" style="margin-top:6px;font-size:13px;color:#888;">
-                            当前缓存：<?php echo (int)$cacheStatsNow['count']; ?> 个文件 / <?php echo e($cacheStatsNow['size']); ?>
+                        <label>敏感词库</label>
+                        <textarea name="sensitive_words" rows="12"
+                                  placeholder="每行一个关键词，支持 * 通配符。命中后将自动替换为等长 * 号。&#10;示例：&#10;色情&#10;法*功&#10;习近平&#10;炸弹&#10;杀人&#10;台独&#10;***"><?php echo e($settings['sensitive_words'] ?? ''); ?></textarea>
+                        <div class="hint" style="color:var(--admin-text-muted);font-size:12px;margin-top:6px;">
+                            <strong>说明：</strong>每行一词，支持 <code>*</code> 作为通配符（如 <code>法*功</code> 可匹配 <code>法轮功</code>）。<br>
+                            开启后前台评论、留言、会员投稿及后台文章保存时将自动扫描并替换命中词为等长 <code>*</code> 号，同时记录命中日志到数据库。<br>
+                            日志保留 90 天，可在需要时导出用于公安网安报备。
                         </div>
                     </div>
                 </div>
             </div>
 
             <div class="panel">
-                <div class="panel-header"><h3>站内搜索</h3></div>
+                <div class="panel-header"><h3>外部接口 HTTPS 证书</h3></div>
                 <div class="panel-body">
-                    <div class="form-group is-checkbox">
-                        <label>搜索范围设置</label>
-                        <div class="checkbox-list">
-                            <div class="checkbox-group">
-                                <label>
-                                    <input type="checkbox" name="search_article" value="1"
-                                           <?php echo ($settings['search_article'] ?? '1') === '1' ? 'checked' : ''; ?>>
-                                    允许搜文章（默认开启）
-                                </label>
-                            </div>
-                            <div class="checkbox-group">
-                                <label>
-                                    <input type="checkbox" name="search_author" value="1"
-                                           <?php echo ($settings['search_author'] ?? '1') === '1' ? 'checked' : ''; ?>>
-                                    允许搜作者（默认开启）
-                                </label>
-                            </div>
-                            <div class="checkbox-group">
-                                <label>
-                                    <input type="checkbox" name="search_comment" value="1"
-                                           <?php echo ($settings['search_comment'] ?? '1') === '1' ? 'checked' : ''; ?>>
-                                    允许搜评论（默认开启）
-                                </label>
-                            </div>
-                            <div class="checkbox-group">
-                                <label>
-                                    <input type="checkbox" name="search_guestbook" value="1"
-                                           <?php echo ($settings['search_guestbook'] ?? '1') === '1' ? 'checked' : ''; ?>>
-                                    允许搜留言（默认开启）
-                                </label>
-                            </div>
-                            <div class="checkbox-group">
-                                <label>
-                                    <input type="checkbox" name="search_model" value="1"
-                                           <?php echo ($settings['search_model'] ?? '1') === '1' ? 'checked' : ''; ?>>
-                                    允许搜自定义模型内容（标题、摘要、正文）
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="panel">
-                <div class="panel-header"><h3>内容审核</h3></div>
-                <div class="panel-body">
-                    <div class="form-group is-checkbox">
-                        <label>评论审核</label>
-                        <div class="checkbox-group">
-                            <label>
-                                <input type="checkbox" name="comment_audit" value="1"
-                                       <?php echo ($settings['comment_audit'] ?? '1') === '1' ? 'checked' : ''; ?>>
-                                开启（评论提交后需管理员审核才显示）
-                            </label>
-                        </div>
-                    </div>
-                    <div class="form-group is-checkbox">
-                        <label>留言审核</label>
-                        <div class="checkbox-group">
-                            <label>
-                                <input type="checkbox" name="guestbook_audit" value="1"
-                                       <?php echo ($settings['guestbook_audit'] ?? '1') === '1' ? 'checked' : ''; ?>>
-                                开启（留言提交后需管理员审核才显示）
-                            </label>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="panel">
-                <div class="panel-header"><h3>会员功能</h3></div>
-                <div class="panel-body">
-                    <div class="form-group is-checkbox">
-                        <label>会员注册</label>
-                        <div class="checkbox-group">
-                            <label>
-                                <input type="checkbox" name="member_register" value="1"
-                                       <?php echo ($settings['member_register'] ?? '1') === '1' ? 'checked' : ''; ?>>
-                                开启（允许新用户注册会员账号）
-                            </label>
-                        </div>
-                    </div>
-                    <div class="form-group is-checkbox">
-                        <label>会员登录</label>
-                        <div class="checkbox-group">
-                            <label>
-                                <input type="checkbox" name="member_login" value="1"
-                                       <?php echo ($settings['member_login'] ?? '1') === '1' ? 'checked' : ''; ?>>
-                                开启（允许会员用户登录系统）
-                            </label>
-                        </div>
-                    </div>
                     <div class="form-group">
-                        <label>默认注册角色</label>
-                        <select name="member_register_default_role" class="form-control" style="max-width: 240px;">
-                            <?php foreach ($roles as $role): ?>
-                            <option value="<?php echo (int)$role['id']; ?>"
-                                    <?php echo ((int)($settings['member_register_default_role'] ?? '1') === (int)$role['id']) ? 'selected' : ''; ?>>
-                                <?php echo e($role['name']); ?>
-                            </option>
-                            <?php endforeach; ?>
-                        </select>
-                        <div class="hint">新用户注册时自动分配的角色</div>
+                        <label>HTTPS CA 证书文件（可选）</label>
+                        <input type="text" name="pay_ca_bundle" value="<?php echo setting_value($settings, 'pay_ca_bundle'); ?>" placeholder="如 /etc/ssl/certs/ca-certificates.crt 或 C:/php/extras/ssl/cacert.pem">
+                        <div class="hint">服务器证书链不完整时会报 <code>unable to get local issuer certificate</code>；指定 CA 文件（PEM）后即可正常访问渠道 HTTPS 接口。留空则沿用 PHP 的 <code>curl.cainfo</code> 或系统默认。</div>
                     </div>
                 </div>
             </div>
         </div>
-
     </div>
 
     <div class="form-actions fixed">
@@ -1884,7 +2108,7 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
 }
 
 /* 短信通知：并排字段里的输入框占满所在列（默认 400px 上限在双列布局下会留白） */
-.tab-panel[data-panel="sms"] .form-group > div > input { max-width: 100%; }
+.sms-block .form-group > div > input { max-width: 100%; }
 
 /* 清除缓存按钮 */
 #clear-cache-btn { font-size: 13px; padding: 6px 16px; }
@@ -1893,27 +2117,31 @@ if (is_string($uploadRaw) && $uploadRaw !== '') {
 </style>
 
 <script>
-/** Tab 切换 */
+/** 设置分组切换（显隐由服务端 active 类决定，脚本只负责点击切换） */
 document.addEventListener('DOMContentLoaded', function() {
     var tabItems = document.querySelectorAll('.tab-item');
     var tabPanels = document.querySelectorAll('.tab-panel');
     var tabInput = document.getElementById('tabInput');
 
+    function showGroup(group) {
+        tabItems.forEach(function(item) {
+            item.classList.toggle('active', item.dataset.tab === group);
+        });
+        tabPanels.forEach(function(panel) {
+            panel.classList.toggle('active', panel.dataset.panel === group);
+        });
+        if (tabInput) {
+            tabInput.value = group;
+        }
+    }
+
     tabItems.forEach(function(item) {
         item.addEventListener('click', function() {
-            var tab = this.dataset.tab;
-            // 切换导航高亮
-            tabItems.forEach(function(t) { t.classList.remove('active'); });
-            this.classList.add('active');
-            // 切换面板显示
-            tabPanels.forEach(function(p) { p.classList.remove('active'); });
-            document.querySelector('.tab-panel[data-panel="' + tab + '"]').classList.add('active');
-            // 更新隐藏字段，确保保存时带上当前 tab
-            tabInput.value = tab;
-            // 同步 URL（不影响后退历史）
+            var group = this.dataset.tab;
+            showGroup(group);
             if (history.replaceState) {
                 var url = new URL(window.location.href);
-                url.searchParams.set('tab', tab);
+                url.searchParams.set('tab', group);
                 history.replaceState(null, '', url);
             }
         });
@@ -1941,7 +2169,7 @@ function clearTplCache() {
                     var res = JSON.parse(xhr.responseText);
                     if (res.success) {
                         msg.textContent = '已清除 ' + res.cleared + ' 个缓存文件';
-                        // 清除后立即刷新“当前缓存”状态，避免下次打开仍显示清除前的旧数字
+ // 清除后立即刷新“当前缓存”状态，避免下次打开仍显示清除前的旧数字
                         if (statsBox && res.stats) {
                             statsBox.textContent = '当前缓存：' + (parseInt(res.stats.count, 10) || 0)
                                 + ' 个文件 / ' + (res.stats.size || '0 B');
@@ -1955,7 +2183,7 @@ function clearTplCache() {
             } else {
                 msg.textContent = '请求失败 (' + xhr.status + ')';
             }
-            // 提示淡出后清空文案：避免下次打开弹层时把上一次的清除结果误当成当前状态
+ // 提示淡出后清空文案：避免下次打开弹层时把上一次的清除结果误当成当前状态
             setTimeout(function() {
                 msg.className = 'clear-msg fade';
                 msg.textContent = '';
@@ -2039,7 +2267,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
     updateWatermarkType();
 
-    // 透明度滑块实时显示
+ // 透明度滑块实时显示
     var opacityRange = document.querySelector('input[name="watermark_opacity"]');
     var opacityValue = document.getElementById('opacity-value');
     if (opacityRange && opacityValue) {
@@ -2048,7 +2276,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // 九宫格位置点击效果
+ // 九宫格位置点击效果
     var posCells = document.querySelectorAll('.watermark-position-grid .pos-cell');
     posCells.forEach(function(cell) {
         cell.addEventListener('click', function() {

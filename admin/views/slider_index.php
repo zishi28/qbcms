@@ -2,13 +2,13 @@
 /**
  * 轮播图管理列表视图
  *
- * @var array  $list
- * @var int    $total
- * @var int    $totalPages
- * @var int    $page
- * @var int    $pageSize
+ * @var array $list
+ * @var int $total
+ * @var int $totalPages
+ * @var int $page
+ * @var int $pageSize
  * @var string $keyword
- * @var array  $admin
+ * @var array $admin
  */
 
 $saved = (int)input('saved', 0, 'get');
@@ -58,47 +58,38 @@ if (!function_exists('slider_status_text')) {
         <a href="<?php echo admin_url('Slider'); ?>" class="btn btn-link">重置</a>
         <?php endif; ?>
     </form>
-    <div style="display:flex;align-items:center;gap:4px;font-size:13px;color:var(--admin-text-secondary);">
-        <label style="font-size:13px;color:var(--admin-text-secondary);">每页</label>
-        <select class="form-select-inline" onchange="location.href='<?php echo admin_url("Slider","index",["keyword"=>$keyword]); ?>&pageSize='+this.value">
-            <option value="10" <?php echo $pageSize==10?'selected':''; ?>>10</option>
-            <option value="20" <?php echo $pageSize==20?'selected':''; ?>>20</option>
-            <option value="50" <?php echo $pageSize==50?'selected':''; ?>>50</option>
-            <option value="100" <?php echo $pageSize==100?'selected':''; ?>>100</option>
-        </select>
-        <label style="font-size:13px;color:var(--admin-text-secondary);">条</label>
-    </div>
+    <?php echo admin_page_size($pageSize, admin_url("Slider","index",["keyword"=>$keyword]), [], false); ?>
 </div>
 
 <!-- 列表 -->
 <div class="panel">
-    <div class="panel-body" style="padding: 0;">
+    <div class="panel-body u-p0">
         <table class="data-table" id="sliderTable">
             <thead>
                 <tr>
-                    <th style="width: 60px;">ID</th>
+                    <th class="w-60">ID</th>
                     <th>名称</th>
-                    <th style="width: 100px;">类型</th>
-                    <th style="width: 120px;">尺寸</th>
-                    <th style="width: 80px;">数量</th>
-                    <th style="width: 80px;">状态</th>
-                    <th style="width: 200px;">操作</th>
+                    <th class="w-100">类型</th>
+                    <th class="w-120">尺寸</th>
+                    <th class="w-80">数量</th>
+                    <th class="w-80">状态</th>
+                    <th class="w-200">操作</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($list)): ?>
                 <tr>
-                    <td colspan="7" style="text-align: center; padding: 40px; color: var(--admin-text-muted);">
+                    <td colspan="7" class="empty-cell">
                         暂无轮播图，<a href="<?php echo admin_url('Slider', 'create'); ?>">立即添加</a>
                     </td>
                 </tr>
                 <?php else: ?>
                     <?php foreach ($list as $row): ?>
                     <tr data-id="<?php echo (int)$row['id']; ?>">
-                        <td style="text-align: center;"><?php echo (int)$row['id']; ?></td>
+                        <td class="u-center"><?php echo (int)$row['id']; ?></td>
                         <td>
                             <strong><?php echo e($row['name']); ?></strong>
-                            <br><span style="color:var(--admin-text-muted);font-size:12px;">标签: <code style="background:var(--admin-surface-alt);padding:2px 6px;border-radius:3px;">{qbcms:slider name="<?php echo e($row['name']); ?>"}</code> <code style="background:var(--admin-surface-alt);padding:2px 6px;border-radius:3px;">{qbcms:slider id="<?php echo (int)$row['id']; ?>"}</code></span>
+                            <br><span class="u-muted u-fs-12">标签: <code style="background:var(--admin-surface-alt);padding:2px 6px;border-radius:3px;">{qbcms:slider name="<?php echo e($row['name']); ?>"}</code> <code style="background:var(--admin-surface-alt);padding:2px 6px;border-radius:3px;">{qbcms:slider id="<?php echo (int)$row['id']; ?>"}</code></span>
                         </td>
                         <td><?php echo slider_type_text($row['type']); ?></td>
                         <td><?php echo (int)$row['width'] ?: '自适应'; ?> x <?php echo (int)$row['height']; ?></td>
@@ -113,7 +104,7 @@ if (!function_exists('slider_status_text')) {
                         <td style="white-space: nowrap;">
                             <a href="javascript:;" onclick="previewSlider(<?php echo (int)$row['id']; ?>)" class="btn btn-sm">预览</a>
                             <a href="<?php echo admin_url('Slider', 'edit', ['id' => $row['id']]); ?>" class="btn btn-sm">编辑</a>
-                            <a href="<?php echo admin_url('Slider', 'delete', ['id' => $row['id']]); ?>" class="btn btn-sm btn-danger" onclick="return confirm('确定删除该轮播？')">删除</a>
+                            <a href="<?php echo admin_url('Slider', 'delete', ['id' => $row['id']]); ?>" class="btn btn-sm btn-danger" onclick="return confirm('确定删除该轮播吗？')">删除</a>
                         </td>
                     </tr>
                     <?php endforeach; ?>
@@ -124,26 +115,9 @@ if (!function_exists('slider_status_text')) {
 </div>
 
 <!-- 分页 -->
-<?php if ($totalPages > 1): ?>
-<div class="pagination">
-    <?php if ($page > 1): ?>
-    <a href="<?php echo admin_url('Slider', 'index', ['page' => 1, 'keyword' => $keyword, 'pageSize' => $pageSize]); ?>" class="page-link">首页</a>
-    <a href="<?php echo admin_url('Slider', 'index', ['page' => $page - 1, 'keyword' => $keyword, 'pageSize' => $pageSize]); ?>" class="page-link">上一页</a>
-    <?php endif; ?>
-    <?php
-    $start = max(1, $page - 3);
-    $end = min($totalPages, $page + 3);
-    for ($i = $start; $i <= $end; $i++): ?>
-    <a href="<?php echo admin_url('Slider', 'index', ['page' => $i, 'keyword' => $keyword, 'pageSize' => $pageSize]); ?>"
-       class="page-link <?php echo $i === $page ? 'active' : ''; ?>"><?php echo $i; ?></a>
-    <?php endfor; ?>
-    <?php if ($page < $totalPages): ?>
-    <a href="<?php echo admin_url('Slider', 'index', ['page' => $page + 1, 'keyword' => $keyword, 'pageSize' => $pageSize]); ?>" class="page-link">下一页</a>
-    <a href="<?php echo admin_url('Slider', 'index', ['page' => $totalPages, 'keyword' => $keyword, 'pageSize' => $pageSize]); ?>" class="page-link">末页</a>
-    <?php endif; ?>
-    <span class="page-info">第 <?php echo $page; ?> / <?php echo $totalPages; ?> 页</span>
-</div>
-<?php endif; ?>
+<?php echo admin_pagination($page, $totalPages, function ($p) use ($keyword, $pageSize) {
+    return admin_url('Slider', 'index', ['page' => $p, 'keyword' => $keyword, 'pageSize' => $pageSize]);
+}); ?>
 
 <!-- 预览弹窗 -->
 <div id="previewModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);z-index:9999;justify-content:center;align-items:center;">
@@ -153,7 +127,7 @@ if (!function_exists('slider_status_text')) {
             <button onclick="closePreview()" style="background:none;border:none;font-size:20px;cursor:pointer;">&times;</button>
         </div>
         <div id="previewContent" style="padding:20px;min-width:300px;min-height:200px;">
-            <p style="text-align:center;color:var(--admin-text-muted);">加载中...</p>
+            <p class="u-center u-muted">加载中...</p>
         </div>
     </div>
 </div>
@@ -167,14 +141,14 @@ function previewSlider(id) {
     var modal = document.getElementById('previewModal');
     var content = document.getElementById('previewContent');
     modal.style.display = 'flex';
-    content.innerHTML = '<p style="text-align:center;color:var(--admin-text-muted);">加载中...</p>';
+    content.innerHTML = '<p class="u-center u-muted">加载中...</p>';
 
     fetch('<?php echo admin_url("Slider", "preview"); ?>&id=' + id)
         .then(r => r.json())
         .then(data => {
             if (data.success) {
                 content.innerHTML = data.html;
-                // 初始化 Swiper
+ // 初始化 Swiper
                 setTimeout(function() {
                     var swiperEl = content.querySelector('.swiper');
                     var effect = swiperEl.getAttribute('data-effect') || 'slide';
@@ -198,7 +172,7 @@ function previewSlider(id) {
 
 function closePreview() {
     document.getElementById('previewModal').style.display = 'none';
-    // 销毁 swiper 实例
+ // 销毁 swiper 实例
     var swipers = document.querySelectorAll('.swiper');
     swipers.forEach(function(el) {
         if (el.swiper) el.swiper.destroy(true, true);

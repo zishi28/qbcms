@@ -4,7 +4,7 @@ namespace model;
 use qbcms\Core\Model;
 
 /**
- * 自定义标签模型（L3）
+ * 自定义标签模型
  *
  * 安全设计：不开放任意 SQL，采用「数据源选择器 + 条件配置器 + 循环体模板」三段式。
  * - data_source 限定为内置数据源白名单
@@ -15,15 +15,15 @@ class CustomTagModel extends Model
 {
     protected $table = 'custom_tags';
 
-    /**
-     * 数据源白名单定义
-     * key => [
-     *   label  前台显示名称
-     *   tag    映射的内置标签名
-     *   fields 允许配置的属性字段
-     *   orders 允许的排序项（by 字段 => 显示名）
-     * ]
-     */
+ /**
+ * 数据源白名单定义
+ * key => [
+ * label 前台显示名称
+ * tag 映射的内置标签名
+ * fields 允许配置的属性字段
+ * orders 允许的排序项（by 字段 => 显示名）
+ * ]
+ */
     public static function dataSources() {
         return [
             'article' => [
@@ -71,8 +71,8 @@ class CustomTagModel extends Model
                     'name' => '模型标识（如 product、job；留空 = 当前页模型上下文）',
                 ],
             ],
-            // v1.9.1 条目 5：内容片段——不绑定数据源，后台存一段 HTML/模板片段，模板一行调用。
-            // fields / orders 故意为空：片段型不参与条件筛选与排序，避免表单出现无意义项。
+ // 内容片段——不绑定数据源，后台存一段 HTML/模板片段，模板一行调用。
+ // fields / orders 故意为空：片段型不参与条件筛选与排序，避免表单出现无意义项。
             'html' => [
                 'label'  => '内容片段',
                 'tag'    => '',
@@ -83,14 +83,14 @@ class CustomTagModel extends Model
         ];
     }
 
-    /**
-     * 获取列表（分页 + 关键词搜索）
-     */
+ /**
+ * 获取列表（分页 + 关键词搜索）
+ */
     public function getList($page = 1, $pageSize = 20, $keyword = '', $type = 'tag') {
         $where = '1=1';
         $params = [];
 
-        // v1.11.0：Tab 化——content = 片段型（data_source=html），tag = 其余数据源
+ // Tab 化——content = 片段型（data_source=html），tag = 其余数据源
         if ($type === 'content') {
             $where .= " AND data_source = 'html'";
         } elseif ($type === 'tag') {
@@ -126,33 +126,33 @@ class CustomTagModel extends Model
         ];
     }
 
-    /**
-     * 两类条目计数（Tab 徽标用）
-     * @return array ['tag' => int, 'content' => int]
-     */
+ /**
+ * 两类条目计数（Tab 徽标用）
+ * @return array ['tag' => int, 'content' => int]
+ */
     public function countByType() {
         $total = (int)$this->db->fetchColumn("SELECT COUNT(*) FROM {$this->getTable()}");
         $content = (int)$this->db->fetchColumn("SELECT COUNT(*) FROM {$this->getTable()} WHERE data_source = 'html'");
         return ['tag' => max(0, $total - $content), 'content' => $content];
     }
 
-    /**
-     * 前台取用标签（仅启用）
-     */
+ /**
+ * 前台取用标签（仅启用）
+ */
     public function getPublicTag($name) {
         return $this->find('tag_name = ? AND status = 1', [$name]);
     }
 
-    /**
-     * 按标签名查询（不分状态，后台编辑用）
-     */
+ /**
+ * 按标签名查询（不分状态，后台编辑用）
+ */
     public function getByName($name) {
         return $this->find('tag_name = ?', [$name]);
     }
 
-    /**
-     * 保存标签
-     */
+ /**
+ * 保存标签
+ */
     public function saveTag($data, $id = 0) {
         $source = $data['data_source'] ?? 'article';
         $sources = self::dataSources();
@@ -165,13 +165,13 @@ class CustomTagModel extends Model
             return false;
         }
 
-        // 唯一性校验：同一名称不允许并发建两条
+ // 唯一性校验：同一名称不允许并发建两条
         $exists = $this->find('tag_name = ? AND id <> ?', [$tagName, (int)$id]);
         if ($exists) {
             return false;
         }
 
-        // 内容片段（html）不绑定数据源：清空条件与排序，数量固定 1，避免前台误用
+ // 内容片段（html）不绑定数据源：清空条件与排序，数量固定 1，避免前台误用
         $isHtml = ($source === 'html');
 
         $save = [
@@ -194,16 +194,16 @@ class CustomTagModel extends Model
         try {
             return $this->insert($save);
         } catch (\PDOException $e) {
-            // 并发写入命中唯一约束时兜底
+ // 并发写入命中唯一约束时兜底
             return false;
         }
     }
 
-    /**
-     * 将表单条件配置编码为 JSON（白名单校验）
-     * 输入：['field1' => 'value1', 'field2' => 'value2', ...]
-     * 输出：JSON 数组 [['field' => ..., 'value' => ...], ...]
-     */
+ /**
+ * 将表单条件配置编码为 JSON（白名单校验）
+ * 输入：['field1' => 'value1', 'field2' => 'value2', ...]
+ * 输出：JSON 数组 [['field' => ..., 'value' => ...], ...]
+ */
     public static function encodeConditions($source, $conditions) {
         $sources = self::dataSources();
         $def = $sources[$source] ?? null;
@@ -225,9 +225,9 @@ class CustomTagModel extends Model
         return json_encode($items, JSON_UNESCAPED_UNICODE);
     }
 
-    /**
-     * 将排序配置规范化为 "字段 方向"
-     */
+ /**
+ * 将排序配置规范化为 "字段 方向"
+ */
     public static function normalizeOrder($source, $field, $dir) {
         $sources = self::dataSources();
         $def = $sources[$source] ?? null;
@@ -239,10 +239,10 @@ class CustomTagModel extends Model
         return "{$field} {$dir}";
     }
 
-    /**
-     * 解析 conditions_json 为白名单校验后的属性数组
-     * 输出形如 ['cid' => '1', 'num' => '10']，供内置标签解析使用
-     */
+ /**
+ * 解析 conditions_json 为白名单校验后的属性数组
+ * 输出形如 ['cid' => '1', 'num' => '10']，供内置标签解析使用
+ */
     public static function decodeConditions($dataSource, $conditionsJson) {
         $sources = self::dataSources();
         $def = $sources[$dataSource] ?? null;
@@ -250,7 +250,7 @@ class CustomTagModel extends Model
             return [];
         }
 
-        // auto 字段（使用方接管为当前上下文，属合法值）
+ // auto 字段（使用方接管为当前上下文，属合法值）
         $autoFields = ['cid', 'tid', 'pid'];
 
         $attrs = [];
@@ -273,7 +273,7 @@ class CustomTagModel extends Model
             if (in_array($field, $autoFields, true) && $value === 'auto') {
                 $attrs[$field] = 'auto';
             } elseif ($field === 'cid') {
-                // cid 支持逗号分隔多栏目（如 "1,2,3"）：仅保留正整数、去重后按逗号回传
+ // cid 支持逗号分隔多栏目（如 "1,2,3"）：仅保留正整数、去重后按逗号回传
                 $list = [];
                 foreach (explode(',', $value) as $one) {
                     $one = (int)trim($one);
@@ -294,11 +294,11 @@ class CustomTagModel extends Model
         return $attrs;
     }
 
-    /**
-     * 由标签记录构建最终属性（合并条件、排序、数量）
-     */
+ /**
+ * 由标签记录构建最终属性（合并条件、排序、数量）
+ */
     public static function buildAttrs($tag) {
-        // 内容片段不映射任何内置标签，无属性可构建
+ // 内容片段不映射任何内置标签，无属性可构建
         if (($tag['data_source'] ?? '') === 'html') {
             return [];
         }
@@ -310,7 +310,7 @@ class CustomTagModel extends Model
 
         $attrs = self::decodeConditions($tag['data_source'], $tag['conditions_json'] ?? '');
 
-        // 排序：order_by = "field dir" -> by/order
+ // 排序：order_by = "field dir" -> by/order
         if (!empty($tag['order_by']) && strpos($tag['order_by'], ' ') !== false) {
             list($by, $dir) = explode(' ', $tag['order_by'], 2);
             if (isset($def['orders'][$by])) {
@@ -319,22 +319,22 @@ class CustomTagModel extends Model
             }
         }
 
-        // 数量：limit_num 兜底（num 未配置时生效）
+ // 数量：limit_num 兜底（num 未配置时生效）
         if (empty($attrs['num']) && (int)$tag['limit_num'] > 0) {
             $attrs['num'] = (string)(int)$tag['limit_num'];
         }
         return $attrs;
     }
 
-    /**
-     * 导出一条标签为可迁移结构（v1.11.0）
-     *
-     * 片段（html）只带内容；数据源型额外带条件、排序与数量，回灌时可直接重建，
-     * 不需要调用方理解 conditions_json / order_by 的内部编码。
-     *
-     * @param array $tag 数据库行
-     * @return array
-     */
+ /**
+ * 导出一条标签为可迁移结构
+ *
+ * 片段（html）只带内容；数据源型额外带条件、排序与数量，回灌时可直接重建，
+ * 不需要调用方理解 conditions_json / order_by 的内部编码。
+ *
+ * @param array $tag 数据库行
+ * @return array
+ */
     public function exportTagRow($tag) {
         $source = (string)($tag['data_source'] ?? 'article');
         $row = [
@@ -367,13 +367,13 @@ class CustomTagModel extends Model
         return $row;
     }
 
-    /**
-     * 导出全部标签（按 ID 升序）
-     *
-     * @return array 可直接写入导出文件的 tags 数组
-     */
+ /**
+ * 导出全部标签（按 ID 升序）
+ *
+ * @return array 可直接写入导出文件的 tags 数组
+ */
     public function exportAllRows($type = '') {
-        // v1.11.0：Tab 化后「导出全部」按当前 Tab 过滤；$type 为空时导出全部
+ // Tab 化后「导出全部」按当前 Tab 过滤；$type 为空时导出全部
         $where = '1=1';
         if ($type === 'content') {
             $where = "data_source = 'html'";
@@ -388,13 +388,13 @@ class CustomTagModel extends Model
         return $out;
     }
 
-    /**
-     * 导入单条标签（v1.11.0）
-     *
-     * @param array  $row  导出行结构（tag_name/data_source/tpl_content/...）
-     * @param string $mode 冲突策略：skip 跳过 / overwrite 覆盖 / rename 重命名
-     * @return array ['action' => created|updated|renamed|skipped|failed, 'name' => 实际名称, 'message' => 说明]
-     */
+ /**
+ * 导入单条标签
+ *
+ * @param array $row 导出行结构（tag_name/data_source/tpl_content/...）
+ * @param string $mode 冲突策略：skip 跳过 / overwrite 覆盖 / rename 重命名
+ * @return array ['action' => created|updated|renamed|skipped|failed, 'name' => 实际名称, 'message' => 说明]
+ */
     public function importOne($row, $mode = 'skip') {
         if (!is_array($row)) {
             return ['action' => 'failed', 'name' => '', 'message' => '条目不是对象结构'];
@@ -432,7 +432,7 @@ class CustomTagModel extends Model
             }
         }
 
-        // 条件字段白名单核对：不是该数据源支持的条件会在入库时被丢弃，事后在结果里说明，避免跨站迁移时静默失效
+ // 条件字段白名单核对：不是该数据源支持的条件会在入库时被丢弃，事后在结果里说明，避免跨站迁移时静默失效
         $conds = is_array($row['conditions'] ?? null) ? $row['conditions'] : [];
         $dropped = [];
         if ($source !== 'html' && isset($sources[$source])) {
@@ -471,10 +471,10 @@ class CustomTagModel extends Model
         ];
     }
 
-    /**
-     * 删除标签缓存文件
-     * 文件名规则必须与 View::parseCustomTag() 保持一致：md5('custom_' . $name) . '.html'
-     */
+ /**
+ * 删除标签缓存文件
+ * 文件名规则必须与 View::parseCustomTag 保持一致：md5('custom_' . $name) . '.html'
+ */
     public function clearTagCache($name) {
         $file = CACHE_PATH . '/tag/' . md5('custom_' . $name) . '.html';
         if (is_file($file)) {

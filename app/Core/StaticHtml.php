@@ -11,55 +11,55 @@ use qbcms\Core\DynamicModel;
  *
  * 触发式生成：文章 / 栏目 / 单页 / 专题 / 留言板 / 自定义模型内容变更时自动调用，
  * 将动态页面渲染为静态 HTML 文件。
- * 复用现有模板引擎 View，通过 ob_start() 捕获输出后写入 static/html/ 目录。
+ * 复用现有模板引擎 View，通过 ob_start 捕获输出后写入 static/html/ 目录。
  *
  * 产物根目录：STATIC_PATH . '/html'（即 static/html/），与 static/ 下的
  * 公共资源（common/、vendor/、member/）隔离，便于单独清理与升级保护。
  *
  * 目录映射（左侧为静态文件，右侧为对应的规范访问地址）：
- *   首页        static/html/index.html                 ← /
- *   栏目页      static/html/list/{id}.html             ← /list/{id}
- *               static/html/list/{id}_p{page}.html    ← /list/{id}?page={page}
- *               static/html/{alias}/index.html        ← /{alias}/（article 类栏目且别名合法时）
- *               static/html/{alias}/page-{page}.html  ← /{alias}/?page={page}
- *   文章页      static/html/article/{id}.html          ← /article/{id}
- *   单页        static/html/page/{alias}.html          ← /page/{alias}.html
- *   专题列表    static/html/topic/index.html           ← /topic/
- *   专题详情    static/html/topic/{alias}.html         ← /topic/{alias}/
- *               static/html/topic/{id}.html           ← /topic/{id}（无别名时）
- *   留言板      static/html/guestbook.html             ← /guestbook.html
- *   自定义模型  static/html{模型基址}/index.html        ← {模型基址}/
- *               static/html{模型基址}/page-{n}.html    ← {模型基址}/page-{n}/
- *               static/html{模型基址}/{id}.html        ← {模型基址}/{id}.html
- *               （仅对 url 基址不以 /content/ 开头的自定义模型生成）
+ * 首页 static/html/index.html ← /
+ * 栏目页 static/html/list/{id}.html ← /list/{id}
+ * static/html/list/{id}_p{page}.html ← /list/{id}?page={page}
+ * static/html/{alias}/index.html ← /{alias}/（article 类栏目且别名合法时）
+ * static/html/{alias}/page-{page}.html ← /{alias}/?page={page}
+ * 文章页 static/html/article/{id}.html ← /article/{id}
+ * 单页 static/html/page/{alias}.html ← /page/{alias}.html
+ * 专题列表 static/html/topic/index.html ← /topic/
+ * 专题详情 static/html/topic/{alias}.html ← /topic/{alias}/
+ * static/html/topic/{id}.html ← /topic/{id}（无别名时）
+ * 留言板 static/html/guestbook.html ← /guestbook.html
+ * 自定义模型 static/html{模型基址}/index.html ← {模型基址}/
+ * static/html{模型基址}/page-{n}.html ← {模型基址}/page-{n}/
+ * static/html{模型基址}/{id}.html ← {模型基址}/{id}.html
+ * （仅对 url 基址不以 /content/ 开头的自定义模型生成）
  *
  * 动态数据（浏览量/评论数/点赞数）通过前端 AJAX 注入，静态页仅保留骨架。
  *
- * 统一入口见 self::trigger()：后台控制器在内容变更后调用一次即可，
+ * 统一入口见 self::trigger：后台控制器在内容变更后调用一次即可，
  * 内部自行判断开关（html_static_enable + html_static_auto）并按类型分派。
  */
 class StaticHtml
 {
-    /** @var string 静态文件根目录 */
+ /** @var string 静态文件根目录 */
     private $baseDir;
 
-    /** @var string 当前主题名 */
+ /** @var string 当前主题名 */
     private $theme;
 
-    /** @var View 视图实例 */
+ /** @var View 视图实例 */
     private $view;
 
-    /** @var Database 数据库实例 */
+ /** @var Database 数据库实例 */
     private $db;
 
-    /**
-     * 构造器
-     */
+ /**
+ * 构造器
+ */
     public function __construct()
     {
-        // STATIC_PATH 为可选常量（早期安装的站点 config.php 可能未定义，且 config.php 属
-        // 受保护文件、升级不会覆盖）：缺失时按引擎约定回退到站点根下的 static/，
-        // 与 Controller 的静态产物根口径保持一致，避免 PHP 8 下「Undefined constant」致命错误。
+ // STATIC_PATH 为可选常量（安装的站点 config.php 可能未定义，且 config.php 属
+ // 受保护文件、升级不会覆盖）：缺失时按引擎约定回退到站点根下的 static/，
+ // 与 Controller 的静态产物根口径保持一致，避免 PHP 8 下「Undefined constant」致命错误。
         $staticRoot = (defined('STATIC_PATH') && STATIC_PATH !== '')
             ? STATIC_PATH
             : dirname(__DIR__, 2) . '/static';
@@ -69,48 +69,58 @@ class StaticHtml
         $this->db      = Database::getInstance();
     }
 
-    /* ================================================================
-     * 统一触发入口
-     * ================================================================ */
+ /* ================================================================
+ * 统一触发入口
+ * ================================================================ */
 
-    /**
-     * 静态化统一分派入口（供后台各控制器在内容变更后调用）
-     *
-     * 内部先判断开关：未同时开启「静态生成」与「自动更新」时直接返回空结果，
-     * 不产生任何文件副作用；各类目标均以 try/catch 包裹，避免影响主流程。
-     *
-     * @param string $type   目标类型：article|category|page|topic|guestbook|model
-     * @param mixed  $key    目标键：
-     *                       article          -> int（记录 ID）
-     *                       category         -> int（记录 ID）或
-     *                                           ['id'=>int,'alias'=>string,'old_alias'=>string]
-     *                                           （删除需带 alias 定位旧文件；编辑改名需带 old_alias 清理旧目录）
-     *                       page/topic       -> int 或 ['id'=>int,'alias'=>string]
-     *                                           （删除时记录已出库，需带 alias 定位旧文件）
-     *                       model            -> ['name'=>string,'id'=>int]
-     * @param string $action 动作：publish|edit|delete|draft
-     * @return array ['ok' => int, 'fail' => int, 'errors' => []]
-     */
+ /**
+ * 静态化统一分派入口（供后台各控制器在内容变更后调用）
+ *
+ * 内部先判断开关：未同时开启「静态生成」与「自动更新」时直接返回空结果，
+ * 不产生任何文件副作用；各类目标均以 try/catch 包裹，避免影响主流程。
+ *
+ * @param string $type 目标类型：article|category|page|topic|guestbook|model
+ * @param mixed $key 目标键：
+ * article -> int（记录 ID）
+ * category -> int（记录 ID）或
+ * ['id'=>int,'alias'=>string,'old_alias'=>string]
+ * （删除需带 alias 定位旧文件；编辑改名需带 old_alias 清理旧目录）
+ * page/topic -> int 或 ['id'=>int,'alias'=>string]
+ * （删除时记录已出库，需带 alias 定位旧文件）
+ * model -> ['name'=>string,'id'=>int]
+ * @param string $action 动作：publish|edit|delete|draft
+ * @return array ['ok' => int, 'fail' => int, 'errors' => []]
+ */
     public static function trigger($type, $key = null, $action = 'publish')
     {
         $empty = ['ok' => 0, 'fail' => 0, 'errors' => []];
 
-        // 失效联动：内容变更即使静态生成关闭，也必须让页面输出/轮播/标签缓存失效，
-        // 否则前台会在缓存 TTL（轮播最长 1 小时）内继续命中旧数据。
-        // 此处调用 Controller 的静态方法，不实例化 Controller（其构造器会跑 session/CSRF/安全头）。
+ // 失效联动：内容变更即使静态生成关闭，也必须让页面输出/轮播/标签缓存失效，
+ // 否则前台会在缓存 TTL（轮播最长 1 小时）内继续命中旧数据。
+ // 此处调用 Controller 的静态方法，不实例化 Controller（其构造器会跑 session/CSRF/安全头）。
         try {
             \qbcms\Core\Controller::clearCacheDomains(['page']);
         } catch (\Throwable $e) {
-            // 缓存失效失败不应影响主流程
+ // 缓存失效失败不应影响主流程
         }
 
-        // 站点地图联动：内容变更后重写站点根目录下的 sitemap.xml。
-        // 与「静态生成 / 自动更新」两个开关无关 —— 站点地图是全站 URL 清单，
-        // HTML 静态化关闭时 /sitemap.xml 仍需保持最新；失败不影响保存主流程。
+ // 站点地图联动：内容变更后重写站点根目录下的 sitemap.xml。
+ // 与「静态生成 / 自动更新」两个开关无关 —— 站点地图是全站 URL 清单，
+ // HTML 静态化关闭时 /sitemap.xml 仍需保持最新；失败不影响保存主流程。
         try {
             Sitemap::refresh();
         } catch (\Throwable $e) {
-            // 站点地图刷新失败不应影响主流程
+ // 站点地图刷新失败不应影响主流程
+        }
+
+ // 内容事件联动：无头前端的 Webhook 订阅在这里统一出站，与静态化开关无关
+ // （静态生成关闭时内容同样会变，订阅方仍需收到通知）
+        try {
+            if (in_array((string)$type, ['article', 'page', 'topic', 'model'], true)) {
+                \qbcms\Core\Api\Webhook::onContentChange($type, $key, $action);
+            }
+        } catch (\Throwable $e) {
+ // 通知失败不得影响保存主流程
         }
 
         if (!html_static_auto_enabled()) {
@@ -121,8 +131,8 @@ class StaticHtml
             $sh = new self();
             switch ((string)$type) {
                 case 'article':
-                    // 数组形式：['id'=>int, 'category_id'=>int, 'old_category_id'=>int]
-                    // 记录被删除/换栏目后仍需定位旧产物时，由调用方透传栏目上下文
+ // 数组形式：['id'=>int, 'category_id'=>int, 'old_category_id'=>int]
+ // 记录被删除/换栏目后仍需定位旧产物时，由调用方透传栏目上下文
                     if (is_array($key)) {
                         $ctx = [];
                         if (array_key_exists('category_id', $key)) {
@@ -135,9 +145,9 @@ class StaticHtml
                     }
                     return $sh->refreshArticle((int)$key, (string)$action);
                 case 'category':
-                    // 栏目变更按动作分派：
-                    //   delete → 清除栏目自身静态文件（旧别名目录一并清理）+ 刷新首页；
-                    //   publish/edit → 重新生成该栏目，旧别名变更时清除旧别名目录。
+ // 栏目变更按动作分派：
+ // delete → 清除栏目自身静态文件（旧别名目录一并清理）+ 刷新首页；
+ // publish/edit → 重新生成该栏目，旧别名变更时清除旧别名目录。
                     return $sh->refreshCategory($key, (string)$action);
                 case 'page':
                     return $sh->refreshPage($key, (string)$action);
@@ -155,16 +165,16 @@ class StaticHtml
         return $empty;
     }
 
-    /* ================================================================
-     * 公共 API：一键/批量/清理
-     * ================================================================ */
+ /* ================================================================
+ * 公共 API：一键/批量/清理
+ * ================================================================ */
 
-    /**
-     * 一键全站重建（后台手动触发）
-     *
-     * 覆盖：首页 + 栏目页 + 文章页 + 单页 + 专题列表/详情 + 留言板 + 自定义模型列表/详情
-     * @return array ['ok' => int, 'fail' => int, 'errors' => []]
-     */
+ /**
+ * 一键全站重建（后台手动触发）
+ *
+ * 覆盖：首页 + 栏目页 + 文章页 + 单页 + 专题列表/详情 + 留言板 + 自定义模型列表/详情
+ * @return array ['ok' => int, 'fail' => int, 'errors' => []]
+ */
     public function rebuildAll()
     {
         if (!html_static_enabled()) {
@@ -172,7 +182,7 @@ class StaticHtml
         }
         $result = ['ok' => 0, 'fail' => 0, 'errors' => []];
 
-        // 1. 首页
+ // 1. 首页
         if ($this->generateHome()) {
             $result['ok']++;
         } else {
@@ -180,13 +190,13 @@ class StaticHtml
             $result['errors'][] = '首页生成失败';
         }
 
-        // 2. 所有栏目页（含分页）
+ // 2. 所有栏目页（含分页）
         $cats = $this->db->fetchAll("SELECT id FROM " . $this->db->table('categories') . " WHERE status = 1");
         foreach ($cats as $cat) {
             $this->mergeResult($result, $this->generateCategory($cat['id']));
         }
 
-        // 3. 所有已发布文章
+ // 3. 所有已发布文章
         $articles = $this->db->fetchAll(
             "SELECT id FROM " . $this->db->table('articles') . " WHERE status = 1"
         );
@@ -199,7 +209,7 @@ class StaticHtml
             }
         }
 
-        // 4. 所有单页
+ // 4. 所有单页
         $pages = $this->db->fetchAll(
             "SELECT id FROM " . $this->db->table('pages') . " WHERE status = 1"
         );
@@ -212,7 +222,7 @@ class StaticHtml
             }
         }
 
-        // 5. 专题列表 + 专题详情
+ // 5. 专题列表 + 专题详情
         if ($this->generateTopicList()) {
             $result['ok']++;
         } else {
@@ -231,7 +241,7 @@ class StaticHtml
             }
         }
 
-        // 6. 留言板
+ // 6. 留言板
         if ($this->generateGuestbook()) {
             $result['ok']++;
         } else {
@@ -239,7 +249,7 @@ class StaticHtml
             $result['errors'][] = '留言板生成失败';
         }
 
-        // 7. 自定义模型（列表各分页 + 记录详情）
+ // 7. 自定义模型（列表各分页 + 记录详情）
         foreach ($this->staticModels() as $name => $entry) {
             $this->mergeResult($result, $this->generateModelList($name));
 
@@ -256,7 +266,7 @@ class StaticHtml
             }
         }
 
-        // 8. 站点地图与 robots.txt（站点根目录下的真实文件，/sitemap.xml 直接可访问）
+ // 8. 站点地图与 robots.txt（站点根目录下的真实文件，/sitemap.xml 直接可访问）
         try {
             $sitemap = Sitemap::write();
             if (!empty($sitemap['ok'])) {
@@ -274,15 +284,15 @@ class StaticHtml
         return $result;
     }
 
-    /**
-     * 清理全部静态文件
-     */
+ /**
+ * 清理全部静态文件
+ */
     public function clearAll()
     {
-        // 仅清理静态产物目录（static/html/ 下的全部内容），保留 static/html/ 目录本身，
-        // 不触碰 static/ 的公共资源（common/、vendor/、member/）。
-        // 采用整体清空而非枚举固定目录：可覆盖栏目别名目录、模型基址目录以及
-        // 栏目改名/模型改基址后遗留的旧目录，避免残留静态文件继续被重写规则命中。
+ // 仅清理静态产物目录（static/html/ 下的全部内容），保留 static/html/ 目录本身，
+ // 不触碰 static/ 的公共资源（common/、vendor/、member/）。
+ // 采用整体清空而非枚举固定目录：可覆盖栏目别名目录、模型基址目录以及
+ // 栏目改名/模型改基址后遗留的旧目录，避免残留静态文件继续被重写规则命中。
         if (is_dir($this->baseDir)) {
             foreach (array_diff(scandir($this->baseDir), ['.', '..']) as $entry) {
                 $path = $this->baseDir . '/' . $entry;
@@ -293,18 +303,18 @@ class StaticHtml
         return true;
     }
 
-    /**
-     * 清理旧版文章产物目录 static/html/article/
-     *
-     * 1.9.0 起文章产物改落所属栏目别名目录（{alias}/{id}.html）。旧目录里的副本不会再被更新，
-     * 但按「文件存在即重写」的规则仍会被 /article/{id} 命中，形成一套不更新的重复内容，
-     * 且其 canonical 自指旧地址。升级后执行一次即可。
-     *
-     * 仍以 article/{id}.html 为产物的文章（所属栏目无可承载别名）保留，避免误删这些站点
-     * 唯一的静态副本；无对应记录的历史残留文件一并清掉。
-     *
-     * @return array ['removed'=>int,'kept'=>int]
-     */
+ /**
+ * 清理既有文章产物目录 static/html/article/
+ *
+ * 文章产物改落所属栏目别名目录（{alias}/{id}.html）。旧目录里的副本不会再被更新，
+ * 但按「文件存在即重写」的规则仍会被 /article/{id} 命中，形成一套不更新的重复内容，
+ * 且其 canonical 自指旧地址。升级后执行一次即可。
+ *
+ * 仍以 article/{id}.html 为产物的文章（所属栏目无可承载别名）保留，避免误删这些站点
+ * 唯一的静态副本；无对应记录的历史残留文件一并清掉。
+ *
+ * @return array ['removed'=>int,'kept'=>int]
+ */
     public function clearLegacyArticleDir()
     {
         $dir     = $this->baseDir . '/article';
@@ -337,7 +347,7 @@ class StaticHtml
             }
         }
 
-        // 无对应文章记录的历史残留（文章已删但旧静态页还在，重写规则仍会命中）
+ // 无对应文章记录的历史残留（文章已删但旧静态页还在，重写规则仍会命中）
         foreach (glob($dir . '/*.html') ?: [] as $file) {
             if (!preg_match('/^(\d+)\.html$/', basename($file), $m)) {
                 continue;
@@ -348,7 +358,7 @@ class StaticHtml
             }
         }
 
-        // 目录已空则一并移除，避免留一个空目录被误认为仍有产物
+ // 目录已空则一并移除，避免留一个空目录被误认为仍有产物
         if (count(glob($dir . '/*') ?: []) === 0) {
             @rmdir($dir);
         }
@@ -356,14 +366,14 @@ class StaticHtml
         return ['removed' => $removed, 'kept' => $kept];
     }
 
-    /**
-     * 按栏目增量更新（栏目新增/编辑/删除时调用）
-     *
-     * @param int|array $key    栏目 ID（int）；或 ['id'=>int,'alias'=>string,'old_alias'=>string]
-     *                          （删除时记录已出库，需带别名定位旧文件；编辑时用 old_alias 清理改名前的目录）
-     * @param string    $action publish|edit|delete；为空按 publish 处理
-     * @return array ['ok' => int, 'fail' => int, 'errors' => []]
-     */
+ /**
+ * 按栏目增量更新（栏目新增/编辑/删除时调用）
+ *
+ * @param int|array $key 栏目 ID（int）；或 ['id'=>int,'alias'=>string,'old_alias'=>string]
+ * （删除时记录已出库，需带别名定位旧文件；编辑时用 old_alias 清理改名前的目录）
+ * @param string $action publish|edit|delete；为空按 publish 处理
+ * @return array ['ok' => int, 'fail' => int, 'errors' => []]
+ */
     public function refreshCategory($key = 0, $action = 'publish')
     {
         if (!html_static_auto_enabled()) {
@@ -377,8 +387,8 @@ class StaticHtml
 
         $result = ['ok' => 0, 'fail' => 0, 'errors' => []];
 
-        // 删除：栏目自身静态文件（含旧别名目录）一并清除，并刷新首页；
-        // 不重新生成任何栏目页（记录已出库，重新生成必然失败）。
+ // 删除：栏目自身静态文件（含旧别名目录）一并清除，并刷新首页；
+ // 不重新生成任何栏目页（记录已出库，重新生成必然失败）。
         if ($action === 'delete') {
             $this->deleteCategoryFile($catId, $alias);
             if ($this->generateHome()) {
@@ -397,7 +407,7 @@ class StaticHtml
             );
             if (!$catRow
                 || (isset($catRow['status']) && (int)$catRow['status'] !== 1)) {
-                // 停用栏目不再生成静态页，并清掉历史产物（隐藏栏目照常生成，可直链访问）
+ // 停用栏目不生成静态页，并清掉历史产物（隐藏栏目照常生成，可直链访问）
                 $this->deleteCategoryFile($catId, $alias !== '' ? $alias : (string)($catRow['alias'] ?? ''));
                 if ($this->generateHome()) {
                     $result['ok']++;
@@ -423,8 +433,8 @@ class StaticHtml
             }
         }
 
-        // 别名变更：旧别名目录不再对外，整体清除，避免残留旧静态页被重写规则继续命中。
-        // 文章产物落在栏目别名目录里，目录一删该栏目文章全部失效，需在新目录下重建（带上限）。
+ // 别名变更：旧别名目录不对外，整体清除，避免残留旧静态页被重写规则继续命中。
+ // 文章产物落在栏目别名目录里，目录一删该栏目文章全部失效，需在新目录下重建（带上限）。
         if ($oldAlias !== '' && $oldAlias !== $alias) {
             $this->deleteCategoryFile(0, $oldAlias);
             if ($catId > 0) {
@@ -435,7 +445,7 @@ class StaticHtml
             }
         }
 
-        // 首页通常引用栏目最新内容，栏目变更后一并刷新
+ // 首页通常引用栏目最新内容，栏目变更后一并刷新
         if ($this->generateHome()) {
             $result['ok']++;
         } else {
@@ -446,13 +456,13 @@ class StaticHtml
         return $result;
     }
 
-    /**
-     * 删除栏目静态文件（legacy ID 文件 + 别名目录）
-     *
-     * @param int    $catId 栏目 ID（>0 时清理 /list/{id}.html 与 /list/{id}_p*.html）
-     * @param string $alias 栏目别名（清理 {alias}/ 目录；为空或不可承载时跳过）
-     * @return int 清理的条目数
-     */
+ /**
+ * 删除栏目静态文件（legacy ID 文件 + 别名目录）
+ *
+ * @param int $catId 栏目 ID（>0 时清理 /list/{id}.html 与 /list/{id}_p*.html）
+ * @param string $alias 栏目别名（清理 {alias}/ 目录；为空或不可承载时跳过）
+ * @return int 清理的条目数
+ */
     public function deleteCategoryFile($catId, $alias = '')
     {
         $catId   = (int)$catId;
@@ -473,7 +483,7 @@ class StaticHtml
             }
         }
 
-        // 别名目录整体清除（防路径穿越；不误删自定义模型基址目录）
+ // 别名目录整体清除（防路径穿越；不误删自定义模型基址目录）
         $alias = trim((string)$alias);
         if ($alias !== '' && $this->aliasDirRemovable($alias)) {
             $dir = $this->baseDir . '/' . $alias;
@@ -486,11 +496,11 @@ class StaticHtml
         return $removed;
     }
 
-    /**
-     * 判断栏目别名是否可作为独立静态目录清理（合法目录名且不与自定义模型静态基址同名）
-     * @param string $alias
-     * @return bool
-     */
+ /**
+ * 判断栏目别名是否可作为独立静态目录清理（合法目录名且不与自定义模型静态基址同名）
+ * @param string $alias
+ * @return bool
+ */
     private function aliasDirRemovable($alias)
     {
         if (!preg_match('/^[A-Za-z0-9_-]+$/', (string)$alias)) {
@@ -505,21 +515,21 @@ class StaticHtml
         return true;
     }
 
-    /**
-     * 按文章增量更新（文章发布/编辑/删除/换栏目时调用）
-     *
-     * 文章产物落在所属栏目别名目录（{alias}/{id}.html 或启用别名后的 {alias}/{slug}.html），
-     * 因此「旧栏目」「旧别名」必须在记录被改掉或删除之前由调用方取得并透传，
-     * 否则旧目录/旧 slug 里的文件会残留成可访问的重复内容，甚至绕过 301。
-     *
-     * @param int    $articleId 文章 ID
-     * @param string $action     publish|edit|delete|draft
-     * @param array  $context    可选上下文：
-     *                           ['category_id' => int]     文章当前（删除时=删除前）所属栏目
-     *                           ['old_category_id' => int] 换栏目前的旧栏目
-     *                           ['alias' => string]        文章当前别名（删除时记录已出库，需透传）
-     *                           ['old_alias' => string]    改名前的旧别名（编辑时库里已是新值，需透传）
-     */
+ /**
+ * 按文章增量更新（文章发布/编辑/删除/换栏目时调用）
+ *
+ * 文章产物落在所属栏目别名目录（{alias}/{id}.html 或启用别名后的 {alias}/{slug}.html），
+ * 因此「旧栏目」「旧别名」必须在记录被改掉或删除之前由调用方取得并透传，
+ * 否则旧目录/旧 slug 里的文件会残留成可访问的重复内容，甚至绕过 301。
+ *
+ * @param int $articleId 文章 ID
+ * @param string $action publish|edit|delete|draft
+ * @param array $context 可选上下文：
+ * ['category_id' => int] 文章当前（删除时=删除前）所属栏目
+ * ['old_category_id' => int] 换栏目前的旧栏目
+ * ['alias' => string] 文章当前别名（删除时记录已出库，需透传）
+ * ['old_alias' => string] 改名前的旧别名（编辑时库里已是新值，需透传）
+ */
     public function refreshArticle($articleId, $action = 'publish', $context = [])
     {
         $articleId = (int)$articleId;
@@ -529,8 +539,8 @@ class StaticHtml
             return ['ok' => 0, 'fail' => 0, 'errors' => []];
         }
 
-        // 所属栏目与文章别名：删除后记录已出库，调用方须把删除前的 category_id / alias 传入 context；
-        // 未传入时才回库查询（发布/编辑场景记录仍在）。
+ // 所属栏目与文章别名：删除后记录已出库，调用方须把删除前的 category_id / alias 传入 context；
+ // 未传入时才回库查询（发布/编辑场景记录仍在）。
         if (array_key_exists('category_id', $context) || array_key_exists('alias', $context)) {
             $catId      = (int)($context['category_id'] ?? 0);
             $articleAlias = (string)($context['alias'] ?? '');
@@ -551,25 +561,25 @@ class StaticHtml
         }
         $alias = $this->articleCategoryAlias($catId);
 
-        // v1.12.0 D 批：旧 slug 产物清理。
-        // 改名（old_alias）或换栏目（old_category_id）时，旧文件名在当前库里已取不到，
-        // 必须用调用方透传的旧值定位；未传旧别名时退化为用数据库当前别名（同值删除无害）。
+ // D 批：旧 slug 产物清理。
+ // 改名（old_alias）或换栏目（old_category_id）时，旧文件名在当前库里已取不到，
+ // 必须用调用方透传的旧值定位；未传旧别名时退化为用数据库当前别名（同值删除无害）。
         $oldCatId   = isset($context['old_category_id']) ? (int)$context['old_category_id'] : 0;
         $oldAlias   = $oldCatId > 0 ? $this->articleCategoryAlias($oldCatId) : '';
         $oldSlug    = array_key_exists('old_alias', $context)
             ? (string)$context['old_alias']
             : $articleAlias;
         if ($oldCatId > 0 && $oldCatId !== $catId) {
-            // 换栏目：旧栏目目录下的数字与旧 slug 产物一并清理
+ // 换栏目：旧栏目目录下的数字与旧 slug 产物一并清理
             $this->deleteArticleFile($articleId, $oldAlias, $oldSlug);
         } elseif (isset($context['old_alias'])
             && (string)$context['old_alias'] !== $articleAlias) {
-            // 同栏目改名：只清旧 slug 产物（当前 slug 产物由 generateArticle 负责）
+ // 同栏目改名：只清旧 slug 产物（当前 slug 产物由 generateArticle 负责）
             $this->deleteArticleFile($articleId, $alias, $oldSlug);
         }
 
         if ($action === 'delete' || $action === 'draft') {
-            // 删除或转为草稿：移除所有产物（数字 + 当前 slug），并刷新所属栏目页与首页
+ // 删除或转为草稿：移除所有产物（数字 + 当前 slug），并刷新所属栏目页与首页
             $this->deleteArticleFile($articleId, $alias, $articleAlias);
             $refreshCat = $catId > 0 ? $catId : $oldCatId;
             if ($refreshCat > 0) {
@@ -578,10 +588,10 @@ class StaticHtml
             return ['ok' => 0, 'fail' => 0, 'errors' => []];
         }
 
-        // publish / edit：生成该文章 + 刷新所属栏目 + 刷新首页
-        // generateArticle 内部按规范段命名并清理数字/另一形态竞争文件，无需在此重复删 legacy
+ // publish / edit：生成该文章 + 刷新所属栏目 + 刷新首页
+ // generateArticle 内部按规范段命名并清理数字/另一形态竞争文件，无需在此重复删 legacy
         $ok = $this->generateArticle($articleId);
-        // 换栏目：源栏目分页/总数也会变，一并刷新（避免旧栏目页仍列着已迁走的文章）
+ // 换栏目：源栏目分页/总数也会变，一并刷新（避免旧栏目页仍列着已迁走的文章）
         if ($oldCatId > 0 && $oldCatId !== $catId) {
             $this->generateCategory($oldCatId);
         }
@@ -594,13 +604,13 @@ class StaticHtml
         return ['ok' => $totalOk, 'fail' => $totalFail, 'errors' => $errors];
     }
 
-    /**
-     * 按单页增量更新（单页新增/编辑/删除时调用）
-     *
-     * @param mixed  $key    int（记录 ID）或 ['id'=>int,'alias'=>string]
-     * @param string $action publish|edit|delete|draft
-     * @return array ['ok' => int, 'fail' => int, 'errors' => []]
-     */
+ /**
+ * 按单页增量更新（单页新增/编辑/删除时调用）
+ *
+ * @param mixed $key int（记录 ID）或 ['id'=>int,'alias'=>string]
+ * @param string $action publish|edit|delete|draft
+ * @return array ['ok' => int, 'fail' => int, 'errors' => []]
+ */
     public function refreshPage($key, $action = 'publish')
     {
         if (!html_static_auto_enabled()) {
@@ -612,7 +622,7 @@ class StaticHtml
         $result = ['ok' => 0, 'fail' => 0, 'errors' => []];
 
         if ($action === 'delete' || $action === 'draft') {
-            // 记录可能已出库，优先用传入别名定位旧文件；无别名时按 ID 反查
+ // 记录可能已出库，优先用传入别名定位旧文件；无别名时按 ID 反查
             if ($alias === '' && $id > 0) {
                 $alias = (string)$this->db->fetchColumn(
                     "SELECT alias FROM " . $this->db->table('pages') . " WHERE id = ?",
@@ -632,7 +642,7 @@ class StaticHtml
             }
         }
 
-        // 单页出现在导航中，需同步刷新首页
+ // 单页出现在导航中，需同步刷新首页
         if ($this->generateHome()) {
             $result['ok']++;
         } else {
@@ -643,13 +653,13 @@ class StaticHtml
         return $result;
     }
 
-    /**
-     * 按专题增量更新（专题新增/编辑/删除时调用）
-     *
-     * @param mixed  $key    int（记录 ID）或 ['id'=>int,'alias'=>string]
-     * @param string $action publish|edit|delete|draft
-     * @return array ['ok' => int, 'fail' => int, 'errors' => []]
-     */
+ /**
+ * 按专题增量更新（专题新增/编辑/删除时调用）
+ *
+ * @param mixed $key int（记录 ID）或 ['id'=>int,'alias'=>string]
+ * @param string $action publish|edit|delete|draft
+ * @return array ['ok' => int, 'fail' => int, 'errors' => []]
+ */
     public function refreshTopic($key, $action = 'publish')
     {
         if (!html_static_auto_enabled()) {
@@ -680,7 +690,7 @@ class StaticHtml
             }
         }
 
-        // 专题列表始终刷新（条目数量/排序随变更而变）
+ // 专题列表始终刷新（条目数量/排序随变更而变）
         if ($this->generateTopicList()) {
             $result['ok']++;
         } else {
@@ -691,11 +701,11 @@ class StaticHtml
         return $result;
     }
 
-    /**
-     * 留言板增量更新（留言审核/回复/删除时调用）
-     * @param string $action publish|edit|delete|draft
-     * @return array ['ok' => int, 'fail' => int, 'errors' => []]
-     */
+ /**
+ * 留言板增量更新（留言审核/回复/删除时调用）
+ * @param string $action publish|edit|delete|draft
+ * @return array ['ok' => int, 'fail' => int, 'errors' => []]
+ */
     public function refreshGuestbook($action = 'publish')
     {
         if (!html_static_auto_enabled()) {
@@ -707,13 +717,13 @@ class StaticHtml
         return ['ok' => 0, 'fail' => 1, 'errors' => ['留言板生成失败']];
     }
 
-    /**
-     * 自定义模型内容增量更新（内容新增/编辑/删除时调用）
-     *
-     * @param mixed  $key    ['name'=>string,'id'=>int]，亦兼容纯 name 字符串
-     * @param string $action publish|edit|delete|draft
-     * @return array ['ok' => int, 'fail' => int, 'errors' => []]
-     */
+ /**
+ * 自定义模型内容增量更新（内容新增/编辑/删除时调用）
+ *
+ * @param mixed $key ['name'=>string,'id'=>int]，亦兼容纯 name 字符串
+ * @param string $action publish|edit|delete|draft
+ * @return array ['ok' => int, 'fail' => int, 'errors' => []]
+ */
     public function refreshModel($key, $action = 'publish')
     {
         if (!html_static_auto_enabled()) {
@@ -747,26 +757,26 @@ class StaticHtml
             }
         }
 
-        // 列表页始终刷新（条目数量/排序随变更而变）
+ // 列表页始终刷新（条目数量/排序随变更而变）
         $this->mergeResult($result, $this->generateModelList($name));
 
         return $result;
     }
 
-    /**
-     * 按模型全量重建详情静态页（能力开关或主体维度变更后调用）
-     *
-     * 现有 refreshModel() 在传入 id 小于等于 0 时直接返回，只重建单条详情与模型列表页，
-     * 不会批量重建该模型的历史详情；因此关闭「允许评论」或调整评论主体维度后，
-     * 已生成的 .html 仍会残留旧评论区。本方法遍历该模型全部已发布记录逐条重建，
-     * 再刷新其列表页，把刷新粒度补齐到「按模型全量」。
-     *
-     * 与 refreshModel() 同样受 html_static_enable / html_static_auto 双重开关约束，
-     * 未开启静态化时直接返回空结果（规则内置，避免后续开启静态化时漏刷）。
-     *
-     * @param string $name 模型标识
-     * @return array ['ok' => int, 'fail' => int, 'errors' => []]
-     */
+ /**
+ * 按模型全量重建详情静态页（能力开关或主体维度变更后调用）
+ *
+ * 现有 refreshModel 在传入 id 小于等于 0 时直接返回，只重建单条详情与模型列表页，
+ * 不会批量重建该模型的历史详情；因此关闭「允许评论」或调整评论主体维度后，
+ * 已生成的 .html 仍会残留旧评论区。本方法遍历该模型全部已发布记录逐条重建，
+ * 再刷新其列表页，把刷新粒度补齐到「按模型全量」。
+ *
+ * 与 refreshModel 同样受 html_static_enable / html_static_auto 双重开关约束，
+ * 未开启静态化时直接返回空结果（规则内置，避免后续开启静态化时漏刷）。
+ *
+ * @param string $name 模型标识
+ * @return array ['ok' => int, 'fail' => int, 'errors' => []]
+ */
     public function refreshModelAll($name)
     {
         $result = ['ok' => 0, 'fail' => 0, 'errors' => []];
@@ -803,24 +813,24 @@ class StaticHtml
         return $result;
     }
 
-    /* ================================================================
-     * 单页生成方法
-     * ================================================================ */
+ /* ================================================================
+ * 单页生成方法
+ * ================================================================ */
 
-    /**
-     * 生成首页静态文件
-     * @return bool
-     */
+ /**
+ * 生成首页静态文件
+ * @return bool
+ */
     public function generateHome()
     {
         return $this->captureToFile('/', 'Home', 'index', [], $this->baseDir . '/index.html');
     }
 
-    /**
-     * 生成栏目页静态文件（含所有分页）
-     * @param int $catId 栏目 ID
-     * @return array ['ok' => int, 'fail' => int, 'errors' => []]
-     */
+ /**
+ * 生成栏目页静态文件（含所有分页）
+ * @param int $catId 栏目 ID
+ * @return array ['ok' => int, 'fail' => int, 'errors' => []]
+ */
     public function generateCategory($catId)
     {
         $result = ['ok' => 0, 'fail' => 0, 'errors' => []];
@@ -834,19 +844,19 @@ class StaticHtml
             return $result;
         }
 
-        // 转向栏目（外链/文件/邮件/站内跳转）不生成静态页，避免产出重复内容
+ // 转向栏目（外链/文件/邮件/站内跳转）不生成静态页，避免产出重复内容
         if (function_exists('category_link_target') && category_link_target($cat) !== '') {
             return $result;
         }
 
-        // v1.12.0 修复：入口型栏目不生成列表静态页。
-        // 前台 List@index 对这类栏目会发 301 并 exit（topic→专题地址、guestbook→留言板、
-        // page 且 page_id>0→已绑定单页）。静态化走 captureToFile 直接调用前台控制器，
-        // 这些 Location + exit 会终止整个生成进程，并把后台页面重定向到 /topic/ 等目标地址
-        // （实测：一键生成停在栏目 5「专题内容」并跳 /topic/，后续文章/单页/专题全未生成）。
-        // 这类栏目的静态产物由 rebuildAll 专用步骤产出（专题列表/详情、留言板、单页），
-        // 此处跳过；顺带清掉历史残留的 legacy list 文件，避免静态优先命中绕过前台 301。
-        // 与 C 批 Router 对 _static_generate 的跳过口径一致：静态化内部不触发跳转型 action。
+ // 入口型栏目不生成列表静态页。
+ // 前台 List@index 对这类栏目会发 301 并 exit（topic→专题地址、guestbook→留言板、
+ // page 且 page_id>0→已绑定单页）。静态化走 captureToFile 直接调用前台控制器，
+ // 这些 Location + exit 会终止整个生成进程，并把后台页面重定向到 /topic/ 等目标地址
+ // （实测：一键生成停在栏目 5「专题内容」并跳 /topic/，后续文章/单页/专题全未生成）。
+ // 这类栏目的静态产物由 rebuildAll 专用步骤产出（专题列表/详情、留言板、单页），
+ // 此处跳过；顺带清掉历史残留的 legacy list 文件，避免静态优先命中绕过前台 301。
+ // 与 C 批 Router 对 _static_generate 的跳过口径一致：静态化内部不触发跳转型 action。
         $entryModel  = strtolower(trim((string)($cat['model'] ?? '')));
         $isEntryOnly = ($entryModel === 'topic' || $entryModel === 'guestbook'
             || ($entryModel === 'page' && (int)($cat['page_id'] ?? 0) > 0));
@@ -855,7 +865,7 @@ class StaticHtml
             return $result;
         }
 
-        // 1. 计算该栏目下文章总数，决定分页数
+ // 1. 计算该栏目下文章总数，决定分页数
         $total = (int)$this->db->fetchColumn(
             "SELECT COUNT(*) FROM " . $this->db->table('articles') . " WHERE category_id = ? AND status = 1",
             [$catId]
@@ -863,12 +873,12 @@ class StaticHtml
         $pageSize = max(1, (int)site_config('list_page_size', 15));
         $totalPages = max(1, (int)ceil($total / $pageSize));
 
-        // 2. 取栏目规范访问别名（不可承载时为空串）
+ // 2. 取栏目规范访问别名（不可承载时为空串）
         $alias = $this->categoryAlias($cat);
 
-        // 3. 逐页生成：legacy 形式 + 别名形式各一份
+ // 3. 逐页生成：legacy 形式 + 别名形式各一份
         for ($page = 1; $page <= $totalPages; $page++) {
-            // 3.1 legacy：/list/{id}、/list/{id}?page={page}
+ // 3.1 legacy：/list/{id}、/list/{id}?page={page}
             $file = $page === 1
                 ? $this->baseDir . '/list/' . $catId . '.html'
                 : $this->baseDir . '/list/' . $catId . '_p' . $page . '.html';
@@ -884,8 +894,8 @@ class StaticHtml
                 $result['errors'][] = "栏目 {$catId} 第 {$page} 页生成失败";
             }
 
-            // 3.2 别名：/{alias}/、/{alias}/?page={page}
-            //     使 /{alias}/?page=N 可由重写规则命中 static/html/{alias}/page-N.html
+ // 3.2 别名：/{alias}/、/{alias}/?page={page}
+ // 使 /{alias}/?page=N 可由重写规则命中 static/html/{alias}/page-N.html
             if ($alias !== '') {
                 $aFile = $page === 1
                     ? $this->baseDir . '/' . $alias . '/index.html'
@@ -904,33 +914,33 @@ class StaticHtml
             }
         }
 
-        // 4. 清理多余的历史分页文件（如果文章减少导致总页数下降）
+ // 4. 清理多余的历史分页文件（如果文章减少导致总页数下降）
         $this->cleanupExtraPages($catId, $totalPages, $alias);
 
         return $result;
     }
 
-    /**
-     * v1.12.0 D 批：取得文章静态产物的「规范段」与「清理段」。
-     *
-     * 开关开启且文章有合法别名时，规范段 = slug（产物 {alias}/{slug}.html，
-     * 与出链 article_url() 规范地址一致）；否则规范段 = 数字 id（保持旧行为）。
-     * 无论哪种模式，数字段与当前 slug 段都列入清理集：
-     *   - 用 slug 生成时必须删掉数字文件，否则 web.config/.htaccess 的静态优先命中
-     *     会让数字地址直接 200，绕过 C 批的数字→slug 301；
-     *   - 开关关闭/无 slug 时必须删掉 slug 文件，否则旧 slug 静态页绕过「关闭后 301 到数字」。
-     * 历史别名不生成静态文件（仅动态 Router 做 301），故不在此列。
-     *
-     * @param int    $articleId
-     * @param string $alias      所属栏目别名（已校验可承载）
-     * @param string $articleSlug 文章当前别名（原始值，内部归一化校验）
-     * @return array{segment:string, file:string, uri:string, cleanup:string[]}
-     */
+ /**
+ * D 批：取得文章静态产物的「规范段」与「清理段」。
+ *
+ * 开关开启且文章有合法别名时，规范段 = slug（产物 {alias}/{slug}.html，
+ * 与出链 article_url 规范地址一致）；否则规范段 = 数字 id（保持旧行为）。
+ * 无论哪种模式，数字段与当前 slug 段都列入清理集：
+ * - 用 slug 生成时必须删掉数字文件，否则 web.config/.htaccess 的静态优先命中
+ * 会让数字地址直接 200，绕过 C 批的数字→slug 301；
+ * - 开关关闭/无 slug 时必须删掉 slug 文件，否则旧 slug 静态页绕过「关闭后 301 到数字」。
+ * 历史别名不生成静态文件（仅动态 Router 做 301），故不在此列。
+ *
+ * @param int $articleId
+ * @param string $alias 所属栏目别名（已校验可承载）
+ * @param string $articleSlug 文章当前别名（原始值，内部归一化校验）
+ * @return array{segment:string, file:string, uri:string, cleanup:string[]}
+ */
     private function articleStaticPlan($articleId, $alias, $articleSlug)
     {
         $idSeg = (string)(int)$articleId;
-        // 合法 slug 无条件计算（仅用于「清理」），与开关无关：关闭开关后重新生成数字产物时，
-        // 仍须删掉此前遗留的 slug 文件，否则该文件被静态优先命中、绕过「关闭后 301 到数字」。
+ // 合法 slug 无条件计算（仅用于「清理」），与开关无关：关闭开关后重新生成数字产物时，
+ // 仍须删掉遗留的 slug 文件，否则该文件被静态优先命中、绕过「关闭后 301 到数字」。
         $slug = '';
         if (class_exists('\\qbcms\\Core\\ArticleSlug')) {
             $slug = (string)(new \qbcms\Core\ArticleSlug())->normalize($articleSlug);
@@ -939,7 +949,7 @@ class StaticHtml
         $numericFile = $this->baseDir . '/' . $dirPrefix . '/' . $idSeg . '.html';
         $slugFile    = $slug !== '' ? $this->baseDir . '/' . $dirPrefix . '/' . $slug . '.html' : '';
 
-        // 清理集：数字文件 + 当前 slug 文件 + legacy article 目录（别名目录下时）
+ // 清理集：数字文件 + 当前 slug 文件 + legacy article 目录（别名目录下时）
         $cleanup = [$numericFile];
         if ($slugFile !== '') {
             $cleanup[] = $slugFile;
@@ -948,7 +958,7 @@ class StaticHtml
             $cleanup[] = $this->baseDir . '/article/' . $idSeg . '.html';
         }
 
-        // 「用谁当规范文件名」才看开关：开启且有 slug 用 slug，否则用数字。
+ // 「用谁当规范文件名」才看开关：开启且有 slug 用 slug，否则用数字。
         $useSlug = $slug !== ''
             && function_exists('article_alias_enabled') && article_alias_enabled();
         if ($useSlug) {
@@ -965,15 +975,15 @@ class StaticHtml
         return ['segment' => $segment, 'file' => $file, 'uri' => $uri, 'cleanup' => $cleanup];
     }
 
-    /**
-     * 生成单篇文章静态文件
-     * @param int $articleId 文章 ID
-     * @return bool
-     */
+ /**
+ * 生成单篇文章静态文件
+ * @param int $articleId 文章 ID
+ * @return bool
+ */
     public function generateArticle($articleId)
     {
-        // 仅已发布文章生成静态页；草稿/隐藏文章不渲染（避免触发前台 404 exit）
-        // 必须一并取 category_id 与 alias：产物路径由所属栏目别名 + 文章别名共同决定
+ // 仅已发布文章生成静态页；草稿/隐藏文章不渲染（避免触发前台 404 exit）
+ // 必须一并取 category_id 与 alias：产物路径由所属栏目别名 + 文章别名共同决定
         $exists = $this->db->fetch(
             "SELECT status, category_id, alias FROM " . $this->db->table('articles') . " WHERE id = ?",
             [$articleId]
@@ -981,17 +991,17 @@ class StaticHtml
         if (!$exists || (int)$exists['status'] !== 1) {
             return false;
         }
-        // 栏目无可承载别名（空/非法/与模型基址同名）时回退 article/{id}.html，保持旧站行为
+ // 栏目无可承载别名（空/非法/与模型基址同名）时回退 article/{id}.html，保持已有站点行为
         $catId = (int)($exists['category_id'] ?? 0);
         $alias = $this->articleCategoryAlias($catId);
         $plan  = $this->articleStaticPlan($articleId, $alias, (string)($exists['alias'] ?? ''));
 
-        // 通过统一入口渲染：capture 仍按文章 ID 取内容（不依赖外部 URL 可达），
-        // 仅把 REQUEST_URI 设为规范地址，使页面内 canonical / 相对链接口径一致。
+ // 通过统一入口渲染：capture 仍按文章 ID 取内容（不依赖外部 URL 可达），
+ // 仅把 REQUEST_URI 设为规范地址，使页面内 canonical / 相对链接口径一致。
         $ok = $this->captureToFile($plan['uri'], 'Article', 'index', ['id' => $articleId], $plan['file']);
 
-        // 生成成功后清理竞争产物：数字文件/另一形态文件不得残留，避免静态优先命中绕过 301。
-        // 注意：清理「当前规范文件以外的」路径，保留刚生成的 $plan['file']。
+ // 生成成功后清理竞争产物：数字文件/另一形态文件不得残留，避免静态优先命中绕过 301。
+ // 注意：清理「当前规范文件以外的」路径，保留刚生成的 $plan['file']。
         if ($ok) {
             foreach ($plan['cleanup'] as $dead) {
                 if ($dead !== $plan['file'] && is_file($dead)) {
@@ -1002,19 +1012,19 @@ class StaticHtml
         return $ok;
     }
 
-    /**
-     * 删除单篇文章静态文件（数字产物、别名产物与旧 article 目录一并清理）
-     * @param int    $articleId
-     * @param string $alias       文章所属栏目别名（为空时只清 article/ 旧目录）
-     * @param string $articleSlug 文章当前别名（可选；传入时连同 slug 产物一并清理）
-     */
+ /**
+ * 删除单篇文章静态文件（数字产物、别名产物与旧 article 目录一并清理）
+ * @param int $articleId
+ * @param string $alias 文章所属栏目别名（为空时只清 article/ 旧目录）
+ * @param string $articleSlug 文章当前别名（可选；传入时连同 slug 产物一并清理）
+ */
     public function deleteArticleFile($articleId, $alias = '', $articleSlug = '')
     {
         @unlink($this->baseDir . '/article/' . $articleId . '.html');
         $alias = trim((string)$alias);
         if ($alias !== '' && preg_match('/^[A-Za-z0-9_-]+$/', $alias)) {
             @unlink($this->baseDir . '/' . $alias . '/' . $articleId . '.html');
-            // 当前 slug 产物（若可解析为合法 slug）
+ // 当前 slug 产物（若可解析为合法 slug）
             $slug = '';
             if (class_exists('\\qbcms\\Core\\ArticleSlug')) {
                 $slug = (string)(new \qbcms\Core\ArticleSlug())->normalize($articleSlug);
@@ -1025,16 +1035,16 @@ class StaticHtml
         }
     }
 
-    /**
-     * 按栏目重建文章静态页（栏目改名后旧别名目录被整目录删除，文章产物需在新目录下重建）
-     *
-     * 单次重建有上限：改名发生在后台保存请求里，大栏目一次全量重建会顶到请求超时。
-     * 超出上限的文章在补齐前由动态渲染兜底（URL 不变，只是慢），可稍后一键生成。
-     *
-     * @param int $catId 栏目 ID
-     * @param int $limit 单次最多重建篇数
-     * @return array ['ok'=>int,'fail'=>int,'errors'=>[]]
-     */
+ /**
+ * 按栏目重建文章静态页（栏目改名后旧别名目录被整目录删除，文章产物需在新目录下重建）
+ *
+ * 单次重建有上限：改名发生在后台保存请求里，大栏目一次全量重建会顶到请求超时。
+ * 超出上限的文章在补齐前由动态渲染兜底（URL 不变，只是慢），可稍后一键生成。
+ *
+ * @param int $catId 栏目 ID
+ * @param int $limit 单次最多重建篇数
+ * @return array ['ok'=>int,'fail'=>int,'errors'=>[]]
+ */
     private function regenerateCategoryArticles($catId, $limit = 300)
     {
         $result = ['ok' => 0, 'fail' => 0, 'errors' => []];
@@ -1065,11 +1075,11 @@ class StaticHtml
         return $result;
     }
 
-    /**
-     * 取文章所属栏目的可承载别名（不可承载返回空串）
-     * @param int $catId
-     * @return string
-     */
+ /**
+ * 取文章所属栏目的可承载别名（不可承载返回空串）
+ * @param int $catId
+ * @return string
+ */
     private function articleCategoryAlias($catId)
     {
         if ($catId <= 0) {
@@ -1082,11 +1092,11 @@ class StaticHtml
         return $cat ? $this->categoryAlias($cat) : '';
     }
 
-    /**
-     * 生成单页静态文件
-     * @param int $pageId 单页 ID
-     * @return bool
-     */
+ /**
+ * 生成单页静态文件
+ * @param int $pageId 单页 ID
+ * @return bool
+ */
     public function generatePage($pageId)
     {
         $page = $this->db->fetch(
@@ -1096,27 +1106,27 @@ class StaticHtml
         if (!$page || empty($page['alias'])) {
             return false;
         }
-        // 防御：别名不应包含路径分隔符或目录跳转
+ // 防御：别名不应包含路径分隔符或目录跳转
         $alias = str_replace(['/', '\\', '..'], '', $page['alias']);
         $file = $this->baseDir . '/page/' . $alias . '.html';
-        // 规范访问地址为 /page/{alias}.html，与 page_url() 输出保持一致
+ // 规范访问地址为 /page/{alias}.html，与 page_url 输出保持一致
         return $this->captureToFile('/page/' . $alias . '.html', 'Page', 'show', ['alias' => $alias], $file);
     }
 
-    /**
-     * 生成专题列表静态文件
-     * @return bool
-     */
+ /**
+ * 生成专题列表静态文件
+ * @return bool
+ */
     public function generateTopicList()
     {
         return $this->captureToFile('/topic/', 'Topic', 'index', [], $this->baseDir . '/topic/index.html');
     }
 
-    /**
-     * 生成单个专题详情静态文件
-     * @param int $topicId 专题 ID
-     * @return bool
-     */
+ /**
+ * 生成单个专题详情静态文件
+ * @param int $topicId 专题 ID
+ * @return bool
+ */
     public function generateTopic($topicId)
     {
         $topicId = (int)$topicId;
@@ -1131,11 +1141,11 @@ class StaticHtml
             return false;
         }
         $alias = isset($row['alias']) ? (string)$row['alias'] : '';
-        // 防御：别名不应包含路径分隔符或目录跳转
+ // 防御：别名不应包含路径分隔符或目录跳转
         $alias = str_replace(['/', '\\', '..'], '', $alias);
 
         if ($alias !== '') {
-            // 规范地址 /topic/{alias}/，与 topic_url() 输出保持一致
+ // 规范地址 /topic/{alias}/，与 topic_url 输出保持一致
             return $this->captureToFile(
                 '/topic/' . $alias . '/',
                 'Topic',
@@ -1144,7 +1154,7 @@ class StaticHtml
                 $this->baseDir . '/topic/' . $alias . '.html'
             );
         }
-        // 无别名：回退到 /topic/{id}
+ // 无别名：回退到 /topic/{id}
         return $this->captureToFile(
             '/topic/' . $topicId,
             'Topic',
@@ -1154,25 +1164,25 @@ class StaticHtml
         );
     }
 
-    /**
-     * 删除单条专题静态文件（别名文件与 ID 文件各尝试一次）
-     * @param int    $topicId
-     * @param string $alias
-     */
+ /**
+ * 删除单条专题静态文件（别名文件与 ID 文件各尝试一次）
+ * @param int $topicId
+ * @param string $alias
+ */
     public function deleteTopicFile($topicId, $alias = '')
     {
         $this->removeTopicFile((int)$topicId, (string)$alias);
     }
 
-    /**
-     * 生成留言板静态文件
-     * @return bool
-     */
+ /**
+ * 生成留言板静态文件
+ * @return bool
+ */
     public function generateGuestbook()
     {
-        // 全部分类均「仅登录会员可留言」时不做静态化：表单显隐必须按访客会话判断，
-        // 静态骨架无法同时还原游客与会员两种视图，故清理既有产物并回落动态渲染。
-        // 返回 true 表示已按策略处理，避免上层误判为失败。
+ // 全部分类均「仅登录会员可留言」时不做静态化：表单显隐必须按访客会话判断，
+ // 静态骨架无法同时还原游客与会员两种视图，故清理既有产物并回落动态渲染。
+ // 返回 true 表示已按策略处理，避免上层误判为失败。
         if ($this->guestbookFormMemberOnly()) {
             @unlink($this->baseDir . '/guestbook.html');
             return true;
@@ -1180,12 +1190,12 @@ class StaticHtml
         return $this->captureToFile('/guestbook.html', 'Guestbook', 'index', [], $this->baseDir . '/guestbook.html');
     }
 
-    /**
-     * 留言板是否处于「全部分类均仅登录会员可留言」
-     *
-     * 旧库未补 member_only 列时按「非受限」处理，行为与改造前一致。
-     * @return bool
-     */
+ /**
+ * 留言板是否处于「全部分类均仅登录会员可留言」
+ *
+ * 旧库未补 member_only 列时按「非受限」处理，行为与改造前一致。
+ * @return bool
+ */
     private function guestbookFormMemberOnly()
     {
         try {
@@ -1206,11 +1216,11 @@ class StaticHtml
         return true;
     }
 
-    /**
-     * 生成自定义模型的列表静态文件（含所有分页）
-     * @param string $name 模型标识
-     * @return array ['ok' => int, 'fail' => int, 'errors' => []]
-     */
+ /**
+ * 生成自定义模型的列表静态文件（含所有分页）
+ * @param string $name 模型标识
+ * @return array ['ok' => int, 'fail' => int, 'errors' => []]
+ */
     public function generateModelList($name)
     {
         $result = ['ok' => 0, 'fail' => 0, 'errors' => []];
@@ -1251,12 +1261,12 @@ class StaticHtml
         return $result;
     }
 
-    /**
-     * 生成自定义模型单条记录的详情静态文件
-     * @param string $name 模型标识
-     * @param int    $id   记录 ID
-     * @return bool
-     */
+ /**
+ * 生成自定义模型单条记录的详情静态文件
+ * @param string $name 模型标识
+ * @param int $id 记录 ID
+ * @return bool
+ */
     public function generateModelDetail($name, $id)
     {
         $id = (int)$id;
@@ -1274,15 +1284,15 @@ class StaticHtml
             return false;
         }
 
-        // 该记录的所属栏目处于「受限启用」状态时，详情页不做静态化：
-        // 逐字段与人群受限必须按访客会话渲染，静态文件无法用同一份骨架还原多种视图；
-        // 故清理既有产物并回落动态渲染；列表页按游客口径静态化，标题/封面照常展示，
-        // 受限字段由 ContentController::index() / DynamicContentTag::list() 统一物理脱敏。
+ // 该记录的所属栏目处于「受限启用」状态时，详情页不做静态化：
+ // 逐字段与人群受限必须按访客会话渲染，静态文件无法用同一份骨架还原多种视图；
+ // 故清理既有产物并回落动态渲染；列表页按游客口径静态化，标题/封面照常展示，
+ // 受限字段由 ContentController::index / DynamicContentTag::list 统一物理脱敏。
         if ($this->modelDetailStaticBlocked($entry, $row)) {
             $this->deleteModelFile($name, $id);
             return true;
         }
-        // 仅已发布记录生成静态页；草稿/隐藏不渲染（避免触发前台 404 exit）
+ // 仅已发布记录生成静态页；草稿/隐藏不渲染（避免触发前台 404 exit）
         if ($model->hasColumn('status') && isset($row['status']) && (int)$row['status'] !== 1) {
             return false;
         }
@@ -1295,11 +1305,11 @@ class StaticHtml
         );
     }
 
-    /**
-     * 删除自定义模型单条记录的详情静态文件
-     * @param string $name
-     * @param int    $id
-     */
+ /**
+ * 删除自定义模型单条记录的详情静态文件
+ * @param string $name
+ * @param int $id
+ */
     public function deleteModelFile($name, $id)
     {
         $entry = $this->modelEntry($name);
@@ -1313,37 +1323,37 @@ class StaticHtml
         @unlink($this->baseDir . $entry['base'] . '/' . $id . '.html');
     }
 
-    /* ================================================================
-     * 内部核心：渲染捕获
-     * ================================================================ */
+ /* ================================================================
+ * 内部核心：渲染捕获
+ * ================================================================ */
 
-    /**
-     * 模拟请求环境，渲染控制器输出，写入静态文件
-     *
-     * @param string $uri       伪静态 URI（如 /article/123）
-     * @param string $ctrlName  控制器名（如 Article）
-     * @param string $action    Action 方法名（如 index）
-     * @param array  $params    GET 参数
-     * @param string $filePath  目标静态文件路径
-     * @return bool
-     */
+ /**
+ * 模拟请求环境，渲染控制器输出，写入静态文件
+ *
+ * @param string $uri 伪静态 URI（如 /article/123）
+ * @param string $ctrlName 控制器名（如 Article）
+ * @param string $action Action 方法名（如 index）
+ * @param array $params GET 参数
+ * @param string $filePath 目标静态文件路径
+ * @return bool
+ */
     private function captureToFile($uri, $ctrlName, $action, $params, $filePath)
     {
-        // 确保目标目录存在
+ // 确保目标目录存在
         $dir = dirname($filePath);
         if (!is_dir($dir)) {
             @mkdir($dir, 0755, true);
         }
 
-        // 备份原始环境
+ // 备份原始环境
         $bakGet    = $_GET;
         $bakServer = $_SERVER;
         $bakUri    = $_SERVER['REQUEST_URI'] ?? '';
         $bakScript = $_SERVER['SCRIPT_NAME'] ?? '';
 
-        // 每个静态页独立渲染：清掉上一页遗留的模板覆盖，避免栏目模板串到后续页面。
-        // 实测：一键生成先渲染过视频栏目后，/job/（招聘模型列表）继承了 video_list，
-        // 招聘数据没有封面字段，于是输出一排 <img src=""> 的空图卡片。
+ // 每个静态页独立渲染：清掉上一页遗留的模板覆盖，避免栏目模板串到后续页面。
+ // 实测：一键生成先渲染过视频栏目后，/job/（招聘模型列表）继承了 video_list，
+ // 招聘数据没有封面字段，于是输出一排 <img src=""> 的空图卡片。
         if (class_exists('\\controller\\ContentController')) {
             \controller\ContentController::$templateOverride = null;
         }
@@ -1351,10 +1361,10 @@ class StaticHtml
             \controller\PageController::$templateOverride = null;
         }
 
-        // 模拟请求环境
+ // 模拟请求环境
         $_GET = array_merge(['c' => $ctrlName, 'a' => $action], $params);
         $_GET['_static_generate'] = 1; // 标记静态生成模式，模板据此隐藏动态区块
-        // 路由参数不附加到 URI：伪静态路径已含路由信息，避免 canonical 带多余 query
+ // 路由参数不附加到 URI：伪静态路径已含路由信息，避免 canonical 带多余 query
         $_SERVER['REQUEST_URI']  = $uri;
         $_SERVER['SCRIPT_NAME']  = '/index.php';
         $_SERVER['REQUEST_METHOD'] = 'GET';
@@ -1362,22 +1372,22 @@ class StaticHtml
         $_SERVER['SERVER_NAME']  = $_SERVER['SERVER_NAME'] ?? '127.0.0.1';
         $_SERVER['REMOTE_ADDR']  = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
 
-        // 防御性注册：本方法在后台进程内渲染前台模板，必须确保内容模型标签已注册，
-        // 否则 View 会把未注册块标签的标签体原样输出（模型栏目静态页只剩 [field:all]）。
+ // 防御性注册：本方法在后台进程内渲染前台模板，必须确保内容模型标签已注册，
+ // 否则 View 会把未注册块标签的标签体原样输出（模型栏目静态页只剩 [field:all]）。
         if (class_exists('\\qbcms\\Core\\DynamicContentTag')) {
             \qbcms\Core\DynamicContentTag::register();
         }
-        // 市场标签同理：静态生成「市场」栏目时须已注册，否则标签体被原样输出
+ // 市场标签同理：静态生成「市场」栏目时须已注册，否则标签体被原样输出
         if (class_exists('\\qbcms\\Core\\MarketTag')) {
             \qbcms\Core\MarketTag::register();
         }
 
-        // 通过 View 直接渲染（不经过 Router，避免 HTTP 响应头干扰）
+ // 通过 View 直接渲染（不经过 Router，避免 HTTP 响应头干扰）
         $html = '';
         $error = null;
         try {
             ob_start();
-            // 创建控制器实例并调用 action
+ // 创建控制器实例并调用 action
             $ctrlClass = 'controller\\' . $ctrlName . 'Controller';
             if (!class_exists($ctrlClass)) {
                 throw new \Exception("控制器 {$ctrlClass} 不存在");
@@ -1390,19 +1400,19 @@ class StaticHtml
             $ctrl->$method();
             $html = ob_get_clean();
         } catch (\Throwable $e) {
-            // ob_get_clean 在未开启缓冲时返回 false，需兜底
+ // ob_get_clean 在未开启缓冲时返回 false，需兜底
             $buffered = ob_get_clean();
             $html = $buffered === false ? '' : $buffered;
             $error = $e->getMessage();
         }
 
-        // 恢复环境
+ // 恢复环境
         $_GET    = $bakGet;
         $_SERVER = $bakServer;
         $_SERVER['REQUEST_URI'] = $bakUri;
         $_SERVER['SCRIPT_NAME'] = $bakScript;
 
-        // 写入文件
+ // 写入文件
         if ($error === null && !empty($html)) {
             $written = file_put_contents($filePath, $html, LOCK_EX);
             return $written !== false;
@@ -1411,22 +1421,50 @@ class StaticHtml
         return false;
     }
 
-    /* ================================================================
-     * 辅助方法
-     * ================================================================ */
+ /* ================================================================
+ * 辅助方法
+ * ================================================================ */
 
-    /**
-     * 自定义模型清单（仅启用、非系统内置、url 基址可独立承载者）
-     *
-     * 返回结构：name => ['name'=>string, 'def'=>array, 'model'=>DynamicModel, 'base'=>'/product']
-     *
-     * 排除规则：
-     *  - 系统内置模型（article/page/topic）走各自的专用生成方法；
-     *  - url_mode=category 的模型由栏目别名承载，不生成独立静态目录；
-     *  - url 基址以 /content/ 开头（模型不可用/停用）者退化为动态，不生成。
-     *
-     * @return array
-     */
+ /**
+ * 自定义模型清单（仅启用、非系统内置、url 基址可独立承载者）
+ *
+ * 返回结构：name => ['name'=>string, 'def'=>array, 'model'=>DynamicModel, 'base'=>'/product']
+ *
+ * 排除规则：
+ * - 系统内置模型（article/page/topic）走各自的专用生成方法；
+ * - url_mode=category 的模型由栏目别名承载，不生成独立静态目录；
+ * - url 基址以 /content/ 开头（模型不可用/停用）者退化为动态，不生成。
+ *
+ * @return array
+ */
+ /**
+ * 供后台任务 worker 使用的静态模型清单（只读，不改变原有生成规则）。
+ * @return string[]
+ */
+    public function staticModelNames()
+    {
+        return array_keys($this->staticModels());
+    }
+
+ /**
+ * 按主键游标读取自定义模型记录 ID，避免全量 findAll 占用内存。
+ * @return array
+ */
+    public function staticModelIds($name, $afterId = 0, $limit = 100, $since = 0, $incremental = false)
+    {
+        $entry = $this->modelEntry($name);
+        if ($entry === null) {
+            return [];
+        }
+        $model = $entry['model'];
+        $where = $model->hasColumn('status') ? 'status = 1' : '1=1';
+        $where .= ' AND id > ' . (int)$afterId;
+        if ($incremental && $since > 0 && $model->hasColumn('update_time')) {
+            $where .= ' AND update_time >= ' . (int)$since;
+        }
+        return $model->findAll($where, [], 'id ASC', max(1, min(1000, (int)$limit)), 0);
+    }
+
     private function staticModels()
     {
         static $cache = null;
@@ -1469,30 +1507,30 @@ class StaticHtml
                 ];
             }
         } catch (\Throwable $e) {
-            // 注册表异常时降级为空清单，避免影响其它生成流程
+ // 注册表异常时降级为空清单，避免影响其它生成流程
         }
         $cache = $out;
         return $cache;
     }
 
-    /**
-     * 单个自定义模型条目
-     * @param string $name
-     * @return array|null
-     */
-    /**
-     * 该记录的详情页是否禁止静态化（按所属栏目的受限字段策略判定）
-     *
-     * 判定与前台渲染同口径：栏目「仅会员可读」开关（categoryReadLimited）与受限字段策略
-     * （categoryRestrictEnabled）任一要求按访客会话区分内容时，静态文件无法用同一份骨架还原多种视图，
-     * 故阻断详情静态化并回落动态渲染。
-     * 栏目策略为 off 且未开启会员可读时不阻断；on 时阻断；inherit 时看模型是否声明受限字段。
-     * 模型无栏目归属列时按「无栏目」处理（等价于 inherit）。
-     *
-     * @param array $entry modelEntry() 的返回值
-     * @param array $row   待生成的内容记录
-     * @return bool
-     */
+ /**
+ * 单个自定义模型条目
+ * @param string $name
+ * @return array|null
+ */
+ /**
+ * 该记录的详情页是否禁止静态化（按所属栏目的受限字段策略判定）
+ *
+ * 判定与前台渲染同口径：栏目「仅会员可读」开关（categoryReadLimited）与受限字段策略
+ * （categoryRestrictEnabled）任一要求按访客会话区分内容时，静态文件无法用同一份骨架还原多种视图，
+ * 故阻断详情静态化并回落动态渲染。
+ * 栏目策略为 off 且未开启会员可读时不阻断；on 时阻断；inherit 时看模型是否声明受限字段。
+ * 模型无栏目归属列时按「无栏目」处理（等价于 inherit）。
+ *
+ * @param array $entry modelEntry 的返回值
+ * @param array $row 待生成的内容记录
+ * @return bool
+ */
     private function modelDetailStaticBlocked(array $entry, array $row = [])
     {
         $def      = (isset($entry['def']) && is_array($entry['def'])) ? $entry['def'] : [];
@@ -1502,7 +1540,7 @@ class StaticHtml
         if ($model !== null && method_exists($model, 'hasColumn') && $model->hasColumn('category_id')) {
             $category = ContentCapabilities::categoryRow((int)($row['category_id'] ?? 0));
         }
-        // categoryReadLimited(null) 恒为 false，故无栏目归属时仍按模型声明（inherit）判定，与既有口径一致
+ // categoryReadLimited(null) 恒为 false，故无栏目归属时仍按模型声明（inherit）判定，与既有口径一致
         return ContentCapabilities::categoryRestrictEnabled($category, $options)
             || ContentCapabilities::categoryReadLimited($category);
     }
@@ -1517,11 +1555,11 @@ class StaticHtml
         return isset($all[$name]) ? $all[$name] : null;
     }
 
-    /**
-     * 模型列表每页条数（与 ContentController::PER_PAGE 口径一致：options.per_page 优先，否则 20）
-     * @param array $def
-     * @return int
-     */
+ /**
+ * 模型列表每页条数（与 ContentController::PER_PAGE 口径一致：options.per_page 优先，否则 20）
+ * @param array $def
+ * @return int
+ */
     private function modelPerPage($def)
     {
         $perPage = 20;
@@ -1534,9 +1572,9 @@ class StaticHtml
         return $perPage;
     }
 
-    /**
-     * 合并生成结果为累计计数
-     */
+ /**
+ * 合并生成结果为累计计数
+ */
     private function mergeResult(array &$result, array $r)
     {
         if (!isset($r['ok'])) {
@@ -1549,10 +1587,10 @@ class StaticHtml
         }
     }
 
-    /**
-     * 删除单页静态文件（按别名）
-     * @param string $alias
-     */
+ /**
+ * 删除单页静态文件（按别名）
+ * @param string $alias
+ */
     private function removePageFile($alias)
     {
         $alias = trim((string)$alias);
@@ -1563,11 +1601,11 @@ class StaticHtml
         @unlink($this->baseDir . '/page/' . $alias . '.html');
     }
 
-    /**
-     * 删除专题静态文件（别名文件与 ID 文件各尝试一次）
-     * @param int    $topicId
-     * @param string $alias
-     */
+ /**
+ * 删除专题静态文件（别名文件与 ID 文件各尝试一次）
+ * @param int $topicId
+ * @param string $alias
+ */
     private function removeTopicFile($topicId, $alias = '')
     {
         $alias = trim((string)$alias);
@@ -1580,17 +1618,17 @@ class StaticHtml
         }
     }
 
-    /**
-     * 栏目规范访问别名（可承载 /{alias}/ 静态目录时返回别名，否则返回空串）
-     *
-     * 排除规则：
-     *  - 别名空或含 [A-Za-z0-9_-] 之外的字符（防路径穿越与非法目录名）；
-     *  - 栏目绑定非 article 的自定义模型：其规范地址由模型基址承载，不生成别名目录；
-     *  - 别名与自定义模型静态基址（如 /product、/job）同名：避免互相覆盖。
-     *
-     * @param array $cat categories 表整行
-     * @return string
-     */
+ /**
+ * 栏目规范访问别名（可承载 /{alias}/ 静态目录时返回别名，否则返回空串）
+ *
+ * 排除规则：
+ * - 别名空或含 [A-Za-z0-9_-] 之外的字符（防路径穿越与非法目录名）；
+ * - 栏目绑定非 article 的自定义模型：其规范地址由模型基址承载，不生成别名目录；
+ * - 别名与自定义模型静态基址（如 /product、/job）同名：避免互相覆盖。
+ *
+ * @param array $cat categories 表整行
+ * @return string
+ */
     private function categoryAlias($cat)
     {
         $alias = isset($cat['alias']) ? trim((string)$cat['alias']) : '';
@@ -1598,8 +1636,8 @@ class StaticHtml
             return '';
         }
         $model = isset($cat['model']) ? trim((string)$cat['model']) : '';
-        // 文章栏目与友链栏目可按别名生成静态目录（友链是入口型展示页，同样落在 /{别名}/index.html）；
-        // 单页/专题/留言仍走各自固定地址，不在此生成别名目录
+ // 文章栏目与友链栏目可按别名生成静态目录（友链是入口型展示页，同样落在 /{别名}/index.html）；
+ // 单页/专题/留言仍走各自固定地址，不在此生成别名目录
         if ($model !== '' && $model !== 'article' && $model !== 'link') {
             return '';
         }
@@ -1612,12 +1650,12 @@ class StaticHtml
         return $alias;
     }
 
-    /**
-     * 清理栏目多余的分页文件（legacy list/{id}_p{n}.html 与别名 {alias}/page-{n}.html）
-     * @param int    $catId
-     * @param int    $keepPages
-     * @param string $alias 栏目别名（为空则跳过别名目录清理）
-     */
+ /**
+ * 清理栏目多余的分页文件（legacy list/{id}_p{n}.html 与别名 {alias}/page-{n}.html）
+ * @param int $catId
+ * @param int $keepPages
+ * @param string $alias 栏目别名（为空则跳过别名目录清理）
+ */
     private function cleanupExtraPages($catId, $keepPages, $alias = '')
     {
         $dir = $this->baseDir . '/list';
@@ -1632,7 +1670,7 @@ class StaticHtml
             }
         }
 
-        // 别名目录下的历史分页同样按 keepPages 收敛
+ // 别名目录下的历史分页同样按 keepPages 收敛
         $alias = trim((string)$alias);
         if ($alias === '' || !is_dir($this->baseDir . '/' . $alias)) {
             return;
@@ -1646,9 +1684,9 @@ class StaticHtml
         }
     }
 
-    /**
-     * 清理自定义模型多余的分页文件（page-{n}.html）
-     */
+ /**
+ * 清理自定义模型多余的分页文件（page-{n}.html）
+ */
     private function cleanupExtraModelPages($name, $keepPages)
     {
         $entry = $this->modelEntry($name);
@@ -1668,9 +1706,9 @@ class StaticHtml
         }
     }
 
-    /**
-     * 递归删除目录
-     */
+ /**
+ * 递归删除目录
+ */
     private function rmdirRecursive($dir)
     {
         $files = array_diff(scandir($dir), ['.', '..']);

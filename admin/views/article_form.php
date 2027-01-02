@@ -4,13 +4,13 @@
  * 集成编辑器（通过 editor.php 统一加载）
  *
  * 接收变量：
- * @var string $action   create 或 edit
- * @var array  $article  编辑时为文章数据，创建时为空数组
- * @var array  $tree     栏目树（用于栏目选择）
- * @var int    $cid      预选栏目 ID
- * @var array  $topics   专题列表
+ * @var string $action create 或 edit
+ * @var array $article 编辑时为文章数据，创建时为空数组
+ * @var array $tree 栏目树（用于栏目选择）
+ * @var int $cid 预选栏目 ID
+ * @var array $topics 专题列表
  * @var string $tagNames 标签名称字符串
- * @var array  $admin    管理员信息
+ * @var array $admin 管理员信息
  */
 
 if (!function_exists('art_val')) {
@@ -31,7 +31,7 @@ $formAction = ($action === 'edit')
 // 栏目预选
 $selectedCid = !empty($article['category_id']) ? (int)$article['category_id'] : (int)$cid;
 
-// v1.14.0 条目 27：栏目已设访问权限 → 文章遵从栏目；栏目未设 → 文章可单独设角色白名单
+// 栏目已设访问权限 → 文章遵从栏目；栏目未设 → 文章可单独设角色白名单
 $afAccessMap   = isset($catAccessMap) && is_array($catAccessMap) ? $catAccessMap : [];
 $afRoleList    = isset($catRoleList) && is_array($catRoleList) ? $catRoleList : [];
 $afCurAccess   = isset($afAccessMap[$selectedCid]) ? $afAccessMap[$selectedCid] : null;
@@ -90,8 +90,8 @@ $errorMsg = input('error', '', 'get');
                             foreach ($channelIds as $chId) {
                                 $channelSuffix[$chId] = '（频道型）';
                             }
-                            // 历史文章可能仍在频道型栏目下：编辑且栏目未变时保留当前项可提交，
-                            // 其他频道型栏目仍禁用，新增文章不能借表单重新写入频道型栏目。
+ // 历史文章可能仍在频道型栏目下：编辑且栏目未变时保留当前项可提交，
+ // 其他频道型栏目仍禁用，新增文章不能借表单重新写入频道型栏目。
                             $disabledChannelIds = array_map('intval', $channelIds);
                             if ($action === 'edit' && in_array((int)$selectedCid, $disabledChannelIds, true)) {
                                 $disabledChannelIds = array_values(array_diff($disabledChannelIds, [(int)$selectedCid]));
@@ -127,7 +127,7 @@ $errorMsg = input('error', '', 'get');
             </div>
 
             <?php if (!(new \qbcms\Core\ArticleSlug())->schemaReady()): ?>
-            <div class="alert" style="background:#fff8e6;border:1px solid #f0d59a;color:#7a5b12;">
+            <div class="alert alert-warning">
                 <strong>注意：</strong>数据库尚未完成 1.12.0 升级，URL 别名暂不可用（系统已尝试自动补齐未成功，通常是数据库账号缺少 ALTER 权限）。可重新访问安装向导完成升级，或用 CLI 脚本 <code>install/upgrade/1.12.0_article_alias.php</code>。
             </div>
             <?php endif; ?>
@@ -210,7 +210,7 @@ $errorMsg = input('error', '', 'get');
 
     <!-- ===== 正文内容 ===== -->
     <div class="panel">
-        <div class="panel-body" style="padding: 0;">
+        <div class="panel-body u-p0">
             <textarea name="content" id="content"><?php echo art_val($article, 'content'); ?></textarea>
         </div>
     </div>
@@ -260,7 +260,7 @@ $errorMsg = input('error', '', 'get');
                     <label class="af-label">文章属性</label>
                     <div class="af-input-wrap">
                         <?php
-                        // 回显：优先取 is_top/is_recommend，兼容老数据按 type 位运算回显（1=置顶位，2=推荐位）
+ // 回显：优先取 is_top/is_recommend，兼容老数据按 type 位运算回显（1=置顶位，2=推荐位）
                         $isTop = (int)($article['is_top'] ?? 0) ?: ((int)($article['type'] ?? 0) & 1);
                         $isRec = (int)($article['is_recommend'] ?? 0) ?: (((int)($article['type'] ?? 0) & 2) ? 1 : 0);
                         ?>
@@ -292,7 +292,7 @@ $errorMsg = input('error', '', 'get');
                         <div style="font-size:12px;color:#8a6d3b;margin-bottom:6px;">所属栏目已限定访问范围；本条只能更严，不能放宽。</div>
                         <?php endif; ?>
                         <?php
-                        // P2：与栏目 / 自定义内容统一用同一套可见性控件（源码站修复位置 + 测试站判定）
+ // 与栏目 / 自定义内容统一用同一套可见性控件（源码站与测试站使用同一判定）
                         require_once __DIR__ . '/partial/visibility_box.php';
                         $afVisPolicy = (isset($visPolicy) && is_array($visPolicy))
                             ? $visPolicy
@@ -343,7 +343,7 @@ $errorMsg = input('error', '', 'get');
 
 <?php
 // 根据后台配置解析当前生效的富文本编辑器（正文编辑器）
-// 委托 Editor 管理器统一解析驱动与回落，视图不再按编辑器名硬编码分支
+// 委托 Editor 管理器统一解析驱动与回落，视图不按编辑器名硬编码分支
 if (!class_exists(\qbcms\Core\Editor::class)) {
     $__editorCore = dirname(__DIR__, 2) . '/app/Core/Editor.php';
     if (is_file($__editorCore)) {
@@ -369,7 +369,7 @@ if ($editorType !== 'kindeditor'):
 <script src="<?php echo $kePath; ?>plugins/multiimage/multiimage.html5.js"></script>
 <script>
 KindEditor.ready(function(K) {
-    // 内容编辑器
+ // 内容编辑器
     var editor = K.create('textarea[name="content"]', {
         width: '100%',
         height: '400px',
@@ -377,7 +377,7 @@ KindEditor.ready(function(K) {
         imageSizeLimit: '<?php echo \qbcms\Core\MediaPicker::clientImageSizeLimit(); ?>',
         fileManagerJson: '<?php echo media_browse_url(); ?>',
         allowFileManager: true,
-        // v1.11.0：正文区字号与 TinyMCE 对齐（原为浏览器默认，观感偏小）
+ // 正文区字号与 TinyMCE 对齐（原为浏览器默认，观感偏小）
         cssData: 'body{font-size:14px;line-height:1.7;}',
         filterMode: false,
         items: [
@@ -399,7 +399,7 @@ KindEditor.ready(function(K) {
 <script><?php echo \qbcms\Core\MediaPicker::pickerJS(); ?></script>
 
 <script>
-// v1.14.0 条目 27：栏目访问权限优先 / 文章角色白名单联动
+// 栏目访问权限优先 / 文章角色白名单联动
 window.__afAccessMap = <?php echo json_encode($afAccessMap, JSON_UNESCAPED_UNICODE); ?>;
 function afSyncArticleRoles() {
     var sel = document.getElementById('afMemberOnly');
@@ -423,7 +423,7 @@ function afSyncAccess() {
     if (nameEl) nameEl.textContent = cfg && cfg.name ? cfg.name : '所选栏目';
     if (linkEl) linkEl.href = '<?php echo admin_url('Category', 'edit'); ?>&id=' + encodeURIComponent(catSel.value);
     if (limited) {
-        // 栏目受限时禁用表单内两个字段，服务端同样强制清零
+ // 栏目受限时禁用表单内两个字段，服务端同样强制清零
         var mo = document.getElementById('afMemberOnly');
         if (mo) mo.value = '0';
         afSyncArticleRoles();
@@ -608,13 +608,7 @@ document.addEventListener('DOMContentLoaded', function() {
 }
 
 /* ===== 底部按钮 ===== */
-.form-actions {
-    text-align: center;
-    padding: 20px 0 30px;
-    display: flex;
-    gap: 16px;
-    justify-content: center;
-}
+
 .form-actions .btn {
     min-width: 100px;
 }

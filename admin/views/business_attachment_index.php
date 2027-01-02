@@ -5,21 +5,21 @@
  * 只按业务展示：每笔业务一张卡片、一份打包；资料明细与会员可见性设置在卡片内展开。
  *
  * 接收变量：
- * @var array  $byBusiness 当前页业务（每项含 business_id/receipt_no/title/biz_type_name/member_display/payload/stage/count/size/visible/internal/items）
- * @var array  $stats      全量统计（total/size/size_text/visible/internal/business）
- * @var int    $totalBiz   业务总数
- * @var int    $page       当前页
- * @var int    $pageSize   每页业务数
- * @var int    $totalPages 总页数
- * @var bool   $changed    是否刚切换过可见性
- * @var string $error      错误信息
- * @var array  $admin      当前管理员
+ * @var array $byBusiness 当前页业务（每项含 business_id/receipt_no/title/biz_type_name/member_display/payload/stage/count/size/visible/internal/items）
+ * @var array $stats 全量统计（total/size/size_text/visible/internal/business）
+ * @var int $totalBiz 业务总数
+ * @var int $page 当前页
+ * @var int $pageSize 每页业务数
+ * @var int $totalPages 总页数
+ * @var bool $changed 是否刚切换过可见性
+ * @var string $error 错误信息
+ * @var array $admin 当前管理员
  */
 
 if (!function_exists('attachment_biz_page_url')) {
-    /**
-     * 业务分页链接
-     */
+ /**
+ * 业务分页链接
+ */
     function attachment_biz_page_url($page) {
         return admin_url('Attachment', 'index', ['page' => (int)$page]);
     }
@@ -45,32 +45,32 @@ if (!function_exists('attachment_biz_page_url')) {
 <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
     <div class="panel" style="flex:1;min-width:150px;margin:0;">
         <div class="panel-body" style="padding:14px 16px;">
-            <div style="font-size:12px;color:var(--admin-text-secondary);">业务条数</div>
+            <div class="u-fs-12 u-secondary">业务条数</div>
             <div style="font-size:22px;font-weight:600;color:#0f172a;"><?php echo (int)$stats['business']; ?></div>
-            <div style="font-size:12px;color:var(--admin-text-muted);">有待归档资料的业务</div>
+            <div class="u-fs-12 u-muted">有待归档资料的业务</div>
         </div>
     </div>
     <div class="panel" style="flex:1;min-width:150px;margin:0;">
         <div class="panel-body" style="padding:14px 16px;">
-            <div style="font-size:12px;color:var(--admin-text-secondary);">资料总数</div>
+            <div class="u-fs-12 u-secondary">资料总数</div>
             <div style="font-size:22px;font-weight:600;color:#0f172a;"><?php echo (int)$stats['total']; ?></div>
-            <div style="font-size:12px;color:var(--admin-text-muted);">申请材料 + 环节资料</div>
+            <div class="u-fs-12 u-muted">申请材料 + 环节资料</div>
         </div>
     </div>
     <div class="panel" style="flex:1;min-width:150px;margin:0;">
         <div class="panel-body" style="padding:14px 16px;">
-            <div style="font-size:12px;color:var(--admin-text-secondary);">占用空间</div>
+            <div class="u-fs-12 u-secondary">占用空间</div>
             <div style="font-size:22px;font-weight:600;color:#0f172a;"><?php echo e($stats['size_text']); ?></div>
-            <div style="font-size:12px;color:var(--admin-text-muted);">按文件实际体积统计</div>
+            <div class="u-fs-12 u-muted">按文件实际体积统计</div>
         </div>
     </div>
     <div class="panel" style="flex:1;min-width:150px;margin:0;">
         <div class="panel-body" style="padding:14px 16px;">
-            <div style="font-size:12px;color:var(--admin-text-secondary);">会员可见 / 仅内部</div>
+            <div class="u-fs-12 u-secondary">会员可见 / 仅内部</div>
             <div style="font-size:22px;font-weight:600;color:#15803d;"><?php echo (int)$stats['visible']; ?>
                 <span style="color:#b45309;font-size:16px;">/ <?php echo (int)$stats['internal']; ?></span>
             </div>
-            <div style="font-size:12px;color:var(--admin-text-muted);">可自行调整每份资料</div>
+            <div class="u-fs-12 u-muted">可自行调整每份资料</div>
         </div>
     </div>
 </div>
@@ -107,15 +107,15 @@ if (!function_exists('attachment_biz_page_url')) {
             <details style="margin-top:10px;">
                 <summary style="cursor:pointer;font-size:13px;color:#1f5fa9;">资料明细（<?php echo (int)$b['count']; ?> 份）</summary>
                 <div style="overflow-x:auto;margin-top:8px;">
-                    <table class="data-table" style="font-size:12px;">
+                    <table class="data-table u-fs-12">
                         <thead>
                             <tr>
                                 <th>资料名称</th>
-                                <th style="width:150px;">来源</th>
-                                <th style="width:80px;">大小</th>
-                                <th style="width:130px;">时间</th>
-                                <th style="width:90px;">可见性</th>
-                                <th style="width:150px;">操作</th>
+                                <th class="w-150">来源</th>
+                                <th class="w-80">大小</th>
+                                <th class="w-130">时间</th>
+                                <th class="w-90">可见性</th>
+                                <th class="w-150">操作</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -125,8 +125,8 @@ if (!function_exists('attachment_biz_page_url')) {
                                     <a href="<?php echo e($it['path']); ?>" target="_blank" rel="noopener" style="color:#1f5fa9;text-decoration:underline;"><?php echo e($it['name']); ?></a>
                                 </td>
                                 <td style="color:#475569;"><?php echo e($it['source']); ?></td>
-                                <td style="color:var(--admin-text-secondary);"><?php echo e(\qbcms\Core\StageAttachments::humanSize((int)$it['size'])); ?></td>
-                                <td style="color:var(--admin-text-secondary);"><?php echo !empty($it['time']) ? e(date('Y-m-d H:i', (int)$it['time'])) : '-'; ?></td>
+                                <td class="u-secondary"><?php echo e(\qbcms\Core\StageAttachments::humanSize((int)$it['size'])); ?></td>
+                                <td class="u-secondary"><?php echo !empty($it['time']) ? e(date('Y-m-d H:i', (int)$it['time'])) : '-'; ?></td>
                                 <td>
                                     <?php if ((int)$it['visible'] === \qbcms\Core\StageAttachments::VISIBLE_MEMBER): ?>
                                     <span class="badge" style="background:#e7f7ed;color:#15803d;">会员可见</span>
@@ -147,7 +147,7 @@ if (!function_exists('attachment_biz_page_url')) {
                                         </button>
                                     </form>
                                     <?php else: ?>
-                                    <span style="color:var(--admin-text-muted);">会员自带</span>
+                                    <span class="u-muted">会员自带</span>
                                     <?php endif; ?>
                                     <a href="<?php echo e($it['path']); ?>" download class="btn-mini" style="text-decoration:none;margin-left:4px;">下载</a>
                                 </td>
@@ -177,7 +177,7 @@ if (!function_exists('attachment_biz_page_url')) {
         <?php if ($page < $totalPages): ?>
         <a href="<?php echo attachment_biz_page_url($page + 1); ?>" class="btn-mini" style="text-decoration:none;">下一页</a>
         <?php endif; ?>
-        <span style="font-size:12px;color:var(--admin-text-muted);">第 <?php echo (int)$page; ?> / <?php echo (int)$totalPages; ?> 页，共 <?php echo (int)$totalBiz; ?> 笔业务</span>
+        <span class="u-fs-12 u-muted">第 <?php echo (int)$page; ?> / <?php echo (int)$totalPages; ?> 页，共 <?php echo (int)$totalBiz; ?> 笔业务</span>
     </div>
     <?php endif; ?>
 <?php endif; ?>

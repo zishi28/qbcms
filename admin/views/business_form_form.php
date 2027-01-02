@@ -4,10 +4,10 @@
  *
  * @var string $bizType 业务标识（新建时可为空）
  * @var array|null $def 现有定义
- * @var array $fields   规范化后的字段
- * @var array $types    可选业务类型（biz_key,name）
+ * @var array $fields 规范化后的字段
+ * @var array $types 可选业务类型（biz_key,name）
  * @var array $typesArr 字段类型白名单（type => 名称）
- * @var array $admin    管理员信息
+ * @var array $admin 管理员信息
  */
 $errorMsg = (string)input('error', '', 'get');
 $isEdit   = is_array($def);
@@ -66,13 +66,13 @@ $rows     = !empty($fields) ? $fields : [
         <table class="field-table" id="fieldTable">
             <thead>
                 <tr>
-                    <th style="width:140px;">字段名</th>
-                    <th style="width:140px;">显示名</th>
-                    <th style="width:120px;">类型</th>
-                    <th style="width:70px;">必填</th>
-                    <th style="width:180px;">选项（逗号分隔）</th>
+                    <th class="w-140">字段名</th>
+                    <th class="w-140">显示名</th>
+                    <th class="w-120">类型</th>
+                    <th class="w-70">必填</th>
+                    <th class="w-180">选项（逗号分隔）</th>
                     <th>占位提示</th>
-                    <th style="width:60px;">操作</th>
+                    <th class="w-60">操作</th>
                 </tr>
             </thead>
             <tbody id="fieldBody">
@@ -104,7 +104,7 @@ $rows     = !empty($fields) ? $fields : [
             <button type="button" class="btn btn-secondary" onclick="addRow();">+ 添加字段</button>
             <button type="submit" class="btn btn-primary" style="margin-left:8px;">保存表单</button>
         </p>
-        <p class="hint" style="color:var(--admin-text-muted);font-size:12px;">
+        <p class="hint u-muted u-fs-12">
             字段名规则：字母或下划线开头，可含数字；保留名（_token、biz_type、id、form_id 等）不可用。
             保存时会按内核规范重新校验并去重。
         </p>

@@ -13,17 +13,17 @@ use qbcms\Core\InteractionTarget;
  */
 class MemberController extends Controller
 {
-    /**
-     * 渲染会员中心页面（自动注入侧边栏）
-     * @param string $template 模板名
-     * @param array $data 模板变量
-     * @param string $active 侧边栏激活项
-     */
+ /**
+ * 渲染会员中心页面（自动注入侧边栏）
+ * @param string $template 模板名
+ * @param array $data 模板变量
+ * @param string $active 侧边栏激活项
+ */
     protected function displayMember($template, $data, $active = 'dashboard') {
-        // 会员中心统一权限守卫：权限键与侧边栏菜单同源（\qbcms\Core\MemberMenu），
-        // 保证「菜单里看得见的入口」与「直接访问可达的页面」完全一致。
-        // 提示类页面（member/message）不受守卫影响，否则「未找到 / 已删除」等提示
-        // 会被无权限提示覆盖，反而看不清真实原因。
+ // 会员中心统一权限守卫：权限键与侧边栏菜单同源（\qbcms\Core\MemberMenu），
+ // 保证「菜单里看得见的入口」与「直接访问可达的页面」完全一致。
+ // 提示类页面（member/message）不受守卫影响，否则「未找到 / 已删除」等提示
+ // 会被无权限提示覆盖，反而看不清真实原因。
         if ($template !== 'member/message' && !$this->memberEntryAllowed($active)) {
             $this->renderMemberNoPermission($active);
             return;
@@ -37,7 +37,7 @@ class MemberController extends Controller
         }
         $data['member_sidebar'] = member_sidebar($active, $memberData);
 
-        // 生成面包屑
+ // 生成面包屑
         $labels = [
 'dashboard'    => '会员中心',
             'myBusiness'     => '我的业务',
@@ -66,29 +66,29 @@ class MemberController extends Controller
         $this->display($template, $data);
     }
 
-    /**
-     * 会员中心入口是否对当前会员开放（与侧边栏菜单注册表同口径）
-     *
-     * 未在注册表的项、以及权限键为空的项（如「我的点赞」）只要求登录，
-     * 登录检查仍由各页面自身负责；其余按会员角色权限键判定。
-     *
-     * @param string $active 菜单键名
-     * @return bool
-     */
+ /**
+ * 会员中心入口是否对当前会员开放（与侧边栏菜单注册表同口径）
+ *
+ * 未在注册表的项、以及权限键为空的项（如「我的点赞」）只要求登录，
+ * 登录检查仍由各页面自身负责；其余按会员角色权限键判定。
+ *
+ * @param string $active 菜单键名
+ * @return bool
+ */
 protected function memberEntryAllowed($active) {
         $items = \qbcms\Core\MemberMenu::all();
         $key   = (string)$active;
         $def   = (isset($items[$key]) && is_array($items[$key])) ? $items[$key] : null;
 
-        // 权限层：权限键为空表示仅需登录（登录检查仍由各页面自身负责）
+ // 权限层：权限键为空表示仅需登录（登录检查仍由各页面自身负责）
         $perm = $def ? (string)(isset($def['permission']) ? $def['permission'] : '') : '';
         if ($perm !== '' && !member_has_permission($perm)) {
             return false;
         }
 
-        // 业务层（B2）：biz 型入口除权限外还须通过 BizGate 三层判定
-        // （启用开关 → 栏目已发布可见 → 角色有权限），与侧边栏入口渲染共用同一判定，
-        // 保证「菜单里看不见的入口」直接访问同样被拒。
+ // 业务层：biz 型入口除权限外还须通过 BizGate 三层判定
+ // （启用开关 → 栏目已发布可见 → 角色有权限），与侧边栏入口渲染共用同一判定，
+ // 保证「菜单里看不见的入口」直接访问同样被拒。
         if ($def && !empty($def['biz']) && class_exists('\qbcms\Core\BizGate')) {
             try {
                 if (!\qbcms\Core\BizGate::canEnter(\qbcms\Core\BizGate::currentPerms(), (string)$def['biz'])) {
@@ -101,11 +101,11 @@ protected function memberEntryAllowed($active) {
         return true;
     }
 
-    /**
-     * 无权限时的提示页（不重定向，避免在受限页面之间来回跳）
-     *
-     * @param string $active 菜单键名（用于取显示名与侧边栏高亮）
-     */
+ /**
+ * 无权限时的提示页（不重定向，避免在受限页面之间来回跳）
+ *
+ * @param string $active 菜单键名（用于取显示名与侧边栏高亮）
+ */
     protected function renderMemberNoPermission($active) {
         $member     = member_current();
         $memberData = null;
@@ -126,11 +126,11 @@ protected function memberEntryAllowed($active) {
         ]);
     }
 
-    /**
-     * 会员注册
-     */
+ /**
+ * 会员注册
+ */
     public function register() {
-        // 检查注册是否开放
+ // 检查注册是否开放
         if (site_config('member_register', '1') !== '1') {
             $breadcrumb = '<a href="/">首页</a> &raquo; <span>注册</span>';
             $schemaItems = [
@@ -150,7 +150,7 @@ protected function memberEntryAllowed($active) {
             return;
         }
 
-        // 已登录则跳转
+ // 已登录则跳转
         if (member_is_logged_in()) {
             redirect(member_url('dashboard'));
         }
@@ -163,12 +163,12 @@ protected function memberEntryAllowed($active) {
             $password = input('password', '', 'post');
             $password2 = input('password2', '', 'post');
             $email = input('email', '', 'post');
-            // 手机号统一归一化为 11 位，保证与「短信找回密码」按手机号匹配时口径一致
+ // 手机号统一归一化为 11 位，保证与「短信找回密码」按手机号匹配时口径一致
             $phoneRaw = trim((string)input('phone', '', 'post'));
             $phone = $phoneRaw === '' ? '' : \qbcms\Core\Sms::normalizePhone($phoneRaw);
             $displayName = input('display_name', '', 'post');
 
-            // 验证码校验
+ // 验证码校验
             if (Captcha::isEnabled('member_login')) {
                 $captchaInput = input('captcha', '', 'post');
                 if (!Captcha::verify($captchaInput, 'member_login')) {
@@ -180,34 +180,84 @@ protected function memberEntryAllowed($active) {
                 $error = '两次输入的密码不一致';
             }
 
-            // 填了手机号但不是合法 11 位手机号时明确报错，避免静默丢弃后无法用短信找回
+ // 填了手机号但不是合法 11 位手机号时明确报错，避免静默丢弃后无法用短信找回
             if (empty($error) && $phoneRaw !== '' && $phone === '') {
                 $error = '手机号格式不正确，请填写 11 位手机号';
+            }
+
+ // 注册验证（后台可设为不验证 / 手机 / 邮箱 / 手机或邮箱）
+            $verifyMode  = $this->registerVerifyMode();
+            $verifyChannel = $this->resolveVerifyChannel($verifyMode, $phone, $email);
+            if (empty($error) && $verifyMode !== 'none' && $verifyChannel === '') {
+                $error = $this->verifyUnavailableHint($verifyMode);
+                if ($error === '') {
+                    $error = $verifyMode === 'email'
+                        ? '本站已开启邮箱验证，请先填写邮箱并获取验证码'
+                        : ($verifyMode === 'phone'
+                            ? '本站已开启手机验证，请先填写手机号并获取验证码'
+                            : '本站已开启注册验证，请填写手机号或邮箱并获取验证码');
+                }
             }
 
             if (empty($error)) {
                 $strength = validate_password_strength($password);
                 if (!$strength['valid']) {
                     $error = $strength['message'];
-                } else {
-                    $memberModel = $this->model('Member');
-                    $result = $memberModel->register([
-                        'username'     => $username,
-                        'password'     => $password,
-                        'email'        => $email,
-                        'phone'        => $phone,
-                        'display_name' => $displayName,
-                    ]);
+                }
+            }
 
-                    if ($result['success']) {
-                        // 自动登录（加载角色权限）
+ // 先查重，再校验证码：避免验证码被无谓消费后仍因重名失败
+            if (empty($error)) {
+                $memberModel = $this->model('Member');
+                if ($memberModel->find('username = ?', [$username])) {
+                    $error = '用户名或邮箱已被使用';
+                } else {
+                    $identityCheck = $memberModel->validateIdentity(
+                        ($email === null || $email === '') ? null : $email,
+                        $phone === '' ? null : $phone,
+                        0
+                    );
+                    if (!$identityCheck['success']) {
+                        $msg = $identityCheck['message'];
+                        $error = ($msg === '该邮箱已被其他账号使用') ? '用户名或邮箱已被使用' : $msg;
+                    }
+                }
+            }
+
+            if (empty($error) && $verifyMode !== 'none' && $verifyChannel !== '') {
+                $verifyTarget = $verifyChannel === 'phone' ? $phone : $email;
+                $vc = new \qbcms\Core\Auth\VerifyCodeService();
+                $vr = $vc->verify(\qbcms\Core\Auth\VerifyCodeService::SCENE_REGISTER, $verifyChannel, (string)$verifyTarget, (string)input('code', '', 'post'));
+                if (!$vr['ok']) {
+                    $error = $vr['message'];
+                }
+            }
+
+            if (empty($error)) {
+                $auditOn = site_config('member_register_audit', '0') === '1';
+                $result = $memberModel->register([
+                    'username'     => $username,
+                    'password'     => $password,
+                    'email'        => $email,
+                    'phone'        => $phone,
+                    'display_name' => $displayName,
+                    'status'       => $auditOn ? 2 : 1,
+                    'email_verified_at' => ($verifyChannel === 'email' ? time() : 0),
+                    'phone_verified_at' => ($verifyChannel === 'phone' ? time() : 0),
+                ]);
+
+                if ($result['success']) {
+                    $member = null;
+                    if ((int)($result['status'] ?? 1) === 1) {
+ // 自动登录（加载角色权限）
                         $member = $memberModel->getByIdWithRole($result['id']);
                         if ($member) {
                             unset($member['password']);
                             member_set_session($member);
                         }
+                    }
 
-                        // 注册成功通知邮件（后台开启时发送）
+ // 注册成功通知邮件（后台开启时发送）
                         if (site_config('notify_register', '0') === '1' && !empty($email)) {
                             $regDisplay = $member ? ($member['display_name'] ?: $member['username']) : ($displayName ?: $username);
                             \qbcms\Core\Mailer::sendTemplate('register_welcome', $email, [
@@ -217,7 +267,7 @@ protected function memberEntryAllowed($active) {
                             ]);
                         }
 
-                        // 注册成功欢迎短信（后台开启且填写了手机号时发送）
+// 注册成功欢迎短信（后台开启且填写了手机号时发送）
                         if (site_config('sms_notify_register', '0') === '1' && !empty($phone)) {
                             $regDisplay = $member ? ($member['display_name'] ?: $member['username']) : ($displayName ?: $username);
                             \qbcms\Core\Sms::notify(
@@ -226,23 +276,31 @@ protected function memberEntryAllowed($active) {
                             );
                         }
 
-                        // Hook：注册成功
+ // Hook：注册成功
                         hook('member.after_register', $result['id'], $member ?? null, $result);
 
-                        $success = '注册成功！正在跳转到会员中心...';
-                        header('Refresh: 2; url=' . member_url('dashboard'));
+                        if ((int)($result['status'] ?? 1) === 2) {
+                            $success = '注册成功！账号已提交审核，管理员通过后即可登录。';
+                            header('Refresh: 3; url=' . member_url('login'));
+                        } else {
+                            $success = '注册成功！正在跳转到会员中心...';
+                            header('Refresh: 2; url=' . member_url('dashboard'));
+                        }
                     } else {
                         $error = $result['message'];
                     }
                 }
-            }
         }
 
-        // 验证码 HTML
+ // 验证码 HTML：图形验证码 + （开启注册验证时的）短信/邮箱验证码
         $captchaHtml = '';
         if (Captcha::isEnabled('member_login')) {
             $captchaHtml = $this->renderCaptchaRow('member_login');
         }
+        $captchaHtml .= $this->buildVerifyCodeHtml(
+            \qbcms\Core\Auth\VerifyCodeService::SCENE_REGISTER,
+            $this->registerVerifyMode()
+        );
 
         $breadcrumb = '<a href="/">首页</a> &raquo; <span>注册</span>';
         $schemaItems = [
@@ -265,15 +323,15 @@ protected function memberEntryAllowed($active) {
         ]);
     }
 
-    /**
-     * SEC-10：解析登录后的站内跳转目标
-     *
-     * 只接受单斜杠开头的站内绝对路径；拒绝 //host（协议相对跳转）、反斜杠、
-     * CR/LF（Refresh 响应头注入）等非法输入，异常值回退到会员中心。
-     *
-     * @param  string $redirect
-     * @return string
-     */
+ /**
+ * 解析登录后的站内跳转目标
+ *
+ * 只接受单斜杠开头的站内绝对路径；拒绝 //host（协议相对跳转）、反斜杠、
+ * CR/LF（Refresh 响应头注入）等非法输入，异常值回退到会员中心。
+ *
+ * @param string $redirect
+ * @return string
+ */
     private function resolveLoginRedirect($redirect) {
         $redirect = trim((string)$redirect);
         if ($redirect === '' || !preg_match('#^/(?!/)[^\r\n\\\\]*$#', $redirect)) {
@@ -282,11 +340,11 @@ protected function memberEntryAllowed($active) {
         return $redirect;
     }
 
-    /**
-     * 会员登录
-     */
+ /**
+ * 会员登录
+ */
     public function login() {
-        // 检查登录是否开放
+ // 检查登录是否开放
         if (site_config('member_login', '1') !== '1') {
             $breadcrumb = '<a href="/">首页</a> &raquo; <span>登录</span>';
             $schemaItems = [
@@ -319,29 +377,43 @@ protected function memberEntryAllowed($active) {
             $identity = strtolower(trim($username));
             $clientIp = get_client_ip();
 
-            // 登录防爆破：锁定检查
+ // 登录防爆破：锁定检查
             $lockRemain = login_attempt_lock_remaining('member', $identity);
             if (empty($error) && $lockRemain > 0) {
+                $this->model('Member')->logLogin(0, $identity, 'fail', 'locked');
                 $error = '失败次数过多，账号已临时锁定，请 ' . ceil($lockRemain / 60) . ' 分钟后再试';
             }
 
-            // 验证码校验
+ // 验证码校验
             if (empty($error) && Captcha::isEnabled('member_login')) {
                 $captchaInput = input('captcha', '', 'post');
                 if (!Captcha::verify($captchaInput, 'member_login')) {
+                    $this->model('Member')->logLogin(0, $identity, 'fail', 'bad_captcha');
                     $error = '验证码错误或已过期';
                 }
             }
 
-            if (empty($error)) {
+ // 登录方式：password = 只用密码；code = 只用短信验证码；both = 两种都行
+            $loginMode = $this->loginMode();
+            $useCode = ($loginMode !== 'password' && input('login_mode', '', 'post') === 'code');
+
+            if (empty($error) && $useCode) {
+                $error = $this->loginBySmsCode($username, $identity, $clientIp, $success, $this->model('Member'));
+            }
+
+            if (empty($error) && !$useCode && $loginMode === 'code') {
+                $error = '本站已改为短信验证码登录，请点击「获取验证码」';
+            }
+
+            if (empty($error) && !$useCode) {
                 $memberModel = $this->model('Member');
                 $result = $memberModel->login($username, $password);
 
                 if ($result['success']) {
-                    // 登录成功：清除失败记录 + 会话固定防护
+ // 登录成功：清除失败记录 + 会话固定防护
                     login_attempt_clear('member', $identity);
                     session_regenerate_id(true);
-                    // 加载会员完整信息（含角色权限）
+ // 加载会员完整信息（含角色权限）
                     $member = $memberModel->getByIdWithRole($result['member']['id']);
                     if ($member) {
                         unset($member['password']);
@@ -351,10 +423,10 @@ protected function memberEntryAllowed($active) {
                     $target = $this->resolveLoginRedirect(input('redirect', '', 'post'));
                     header('Refresh: 2; url=' . $target);
 
-                    // Hook：登录成功
+ // Hook：登录成功
                     hook('member.after_login', $result['member']['id'], $member ?? null);
                 } else {
-                    // 记录失败次数
+ // 记录失败次数
                     login_attempt_fail('member', $identity, $clientIp);
                     $error = $result['message'];
                 }
@@ -365,6 +437,7 @@ protected function memberEntryAllowed($active) {
         if (Captcha::isEnabled('member_login')) {
             $captchaHtml = $this->renderCaptchaRow('member_login');
         }
+        $captchaHtml .= $this->buildCodeLoginHtml();
 
         $breadcrumb = '<a href="/">首页</a> &raquo; <span>登录</span>';
         $schemaItems = [
@@ -386,25 +459,103 @@ protected function memberEntryAllowed($active) {
         ]);
     }
 
-    /**
-     * 退出登录
-     */
-    public function logout() {
-        member_clear_session();
-        // 退出结果与登录态一样不可缓存，避免返回/刷新时命中旧的已登录响应
+ /**
+ * AJAX：发送验证码（注册验证 / 手机验证码登录 / 换绑）
+ *
+ * 只做通道与场景校验，频控与校验逻辑在 VerifyCodeService 内：
+ * 同一目标 60 秒一条、每日 5 条，同一 IP 每日 20 条。
+ * 图形验证码开启时，发码前必须先过图形验证码（避免短信被刷）。
+ */
+    public function sendCode() {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->json(['ok' => false, 'message' => '请求方式不正确'], 405);
+            return;
+        }
+
+        $scene   = (string)input('scene', '', 'post');
+        $channel = (string)input('channel', 'auto', 'post');
+        $target  = trim((string)input('target', '', 'post'));
+
+        if (!in_array($scene, ['register', 'login', 'bind'], true)) {
+            $this->json(['ok' => false, 'message' => '场景不正确']);
+            return;
+        }
+
+ // auto：按内容判断通道（含 @ 视为邮箱）
+        if (!in_array($channel, ['phone', 'email'], true)) {
+            $channel = (strpos($target, '@') !== false) ? 'email' : 'phone';
+        }
+
+        $target = \qbcms\Core\Auth\VerifyCodeService::normalizeTarget($channel, $target);
+        if ($target === '') {
+            $this->json(['ok' => false, 'message' => $channel === 'phone' ? '请填写正确的 11 位手机号' : '请填写正确的邮箱地址']);
+            return;
+        }
+
+ // 图形验证码前置
+        if (Captcha::isEnabled('member_login')) {
+            $captchaInput = (string)input('captcha', '', 'post');
+            if (!Captcha::verify($captchaInput, 'member_login', false)) {
+                $this->json(['ok' => false, 'message' => '请先填写正确的图形验证码']);
+                return;
+            }
+        }
+
+        $memberModel = $this->model('Member');
+        $field = $channel === 'phone' ? 'phone' : 'email';
+
+ // 场景级校验：不满足条件的不发码（省短信费，也不泄露过多细节）
+        if ($scene === 'register') {
+            if ($memberModel->find($field . ' = ?', [$target])) {
+                $this->json(['ok' => false, 'message' => $channel === 'phone' ? '该手机号已被使用，请换一个' : '该邮箱已被使用，请换一个']);
+                return;
+            }
+        } elseif ($scene === 'login') {
+            if ($channel !== 'phone') {
+                $this->json(['ok' => false, 'message' => '验证码登录目前只支持手机号']);
+                return;
+            }
+            $lookup = $memberModel->findByIdentity($target);
+            if (!$lookup['member'] || (int)$lookup['member']['status'] !== 1) {
+ // 不区分「未注册」与「不可登录」，避免暴露账号是否存在
+                $this->json(['ok' => false, 'message' => '该手机号暂不可用于验证码登录']);
+                return;
+            }
+        } else {
+            if (!member_is_logged_in()) {
+                $this->json(['ok' => false, 'message' => '请先登录后再换绑'], 403);
+                return;
+            }
+            $current = member_current();
+            if ($memberModel->find($field . ' = ? AND id <> ?', [$target, (int)$current['id']])) {
+                $this->json(['ok' => false, 'message' => $channel === 'phone' ? '该手机号已被其他账号使用' : '该邮箱已被其他账号使用']);
+                return;
+            }
+        }
+
+        $vc = new \qbcms\Core\Auth\VerifyCodeService();
+        $result = $vc->send($scene, $channel, $target, get_client_ip());
+        $this->json($result);
+    }
+
+ /**
+ * 退出登录
+ */
+    public function logout() {        member_clear_session();
+ // 退出结果与登录态一样不可缓存，避免返回/刷新时命中旧的已登录响应
         header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
         header('Pragma: no-cache');
         header('Expires: 0');
         redirect('/');
     }
 
-    /**
-     * AJAX：查询当前会员登录状态（供静态页补偿登录态）
-     * 返回 JSON：{ isLoggedIn: true/false, displayName: '...', dashboardUrl: '...', profileUrl: '...', logoutUrl: '...' }
-     */
+ /**
+ * AJAX：查询当前会员登录状态（供静态页补偿登录态）
+ * 返回 JSON：{ isLoggedIn: true/false, displayName: '...', dashboardUrl: '...', profileUrl: '...', logoutUrl: '...' }
+ */
     public function apiStatus() {
-        // 会员状态随会话变化，同一 URL 内容因人而异：禁止浏览器与中间层缓存，
-        // 否则退出后静态页补偿脚本仍拿到旧的 isLoggedIn=true，表现为「退出没反应」。
+ // 会员状态随会话变化，同一 URL 内容因人而异：禁止浏览器与中间层缓存，
+ // 否则退出后静态页补偿脚本仍拿到旧的 isLoggedIn=true，表现为「退出没反应」。
         header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
         header('Pragma: no-cache');
         header('Expires: 0');
@@ -429,10 +580,10 @@ protected function memberEntryAllowed($active) {
         }
     }
 
-    /**
-     * 找回密码（第一步：邮箱 / 手机 双通道发送验证码）
-     * URL: /member/forgot
-     */
+ /**
+ * 找回密码（第一步：邮箱 / 手机 双通道发送验证码）
+ * URL: /member/forgot
+ */
     public function forgot() {
         if (member_is_logged_in()) {
             redirect(member_url('dashboard'));
@@ -441,7 +592,7 @@ protected function memberEntryAllowed($active) {
         $error = '';
         $success = '';
 
-        // 手机通道仅在短信已开启、接入参数齐全且配置了验证码模板时出现
+ // 手机通道仅在短信已开启、接入参数齐全且配置了验证码模板时出现
         $phoneAvailable = \qbcms\Core\Sms::isCodeReady();
         $phoneRequested = ((input('channel', '', 'post') ?: input('channel', '', 'get')) === 'phone');
         $channel = ($phoneRequested && $phoneAvailable) ? 'phone' : 'email';
@@ -456,15 +607,15 @@ protected function memberEntryAllowed($active) {
                 if ($phone === '') {
                     $error = '请输入正确的手机号';
                 } else {
-                    // SEC-14：未注册 / 已禁用 / 今日超限 / 发送失败一律不区分，统一进入验证码页
+ // 未注册 / 已禁用 / 今日超限 / 发送失败一律不区分，统一进入验证码页
                     $this->issuePasswordResetCode('phone', $phone);
                     redirect(member_url('resetPassword', ['channel' => 'phone', 'phone' => $phone]));
                 }
             } elseif (empty($emailInput) || !filter_var($emailInput, FILTER_VALIDATE_EMAIL)) {
                 $error = '请输入正确的邮箱地址';
             } else {
-                // SEC-14：不区分“未注册 / 已禁用 / 已有验证码 / 今日超限 / 发信失败”，
-                // 所有合法邮箱统一进入验证码页；上述差异只写后台日志，不进入页面响应。
+ // 不区分“未注册 / 已禁用 / 已有验证码 / 今日超限 / 发信失败”，
+ // 所有合法邮箱统一进入验证码页；上述差异只写后台日志，不进入页面响应。
                 $this->issuePasswordResetCode('email', $emailInput);
                 redirect(member_url('resetPassword', ['channel' => 'email', 'email' => $emailInput]));
             }
@@ -493,12 +644,12 @@ protected function memberEntryAllowed($active) {
         ]);
     }
 
-    /**
-     * 通道选择（邮箱 / 手机）HTML
-     *
-     * @param string $channel 当前通道 email|phone
-     * @return string
-     */
+ /**
+ * 通道选择（邮箱 / 手机）HTML
+ *
+ * @param string $channel 当前通道 email|phone
+ * @return string
+ */
     private function buildChannelTabs($channel) {
         $items = ['email' => '邮箱找回', 'phone' => '手机找回'];
         $html = '<div class="auth-channels" style="display:flex;gap:20px;margin:0 0 18px;font-size:14px;color:#555;">';
@@ -512,14 +663,14 @@ protected function memberEntryAllowed($active) {
         return $html . '</div>';
     }
 
-    /**
-     * 身份输入区（邮箱 / 手机两组，按通道切换显示）HTML
-     *
-     * @param string $channel 当前通道
-     * @param string $email   回填邮箱
-     * @param string $phone   回填手机号
-     * @return string
-     */
+ /**
+ * 身份输入区（邮箱 / 手机两组，按通道切换显示）HTML
+ *
+ * @param string $channel 当前通道
+ * @param string $email 回填邮箱
+ * @param string $phone 回填手机号
+ * @return string
+ */
     private function buildIdentityFields($channel, $email, $phone) {
         $emailStyle = $channel === 'email' ? '' : 'display:none;';
         $phoneStyle = $channel === 'phone' ? '' : 'display:none;';
@@ -533,13 +684,13 @@ protected function memberEntryAllowed($active) {
             . '</div>';
     }
 
-    /**
-     * 给 password_resets 补 channel / target / fail_count 三列（幂等，兼容历史数据）
-     *
-     * 历史行没有通道信息，统一按 email 通道迁移：channel='email'、target=email。
-     * fail_count 在早期安装的库里缺失（安装 DDL 后来才补上该列），而本版校验码逻辑
-     * 以「fail_count >= 5 视为作废」为准，缺列会让查询直接报错，故一并补齐。
-     */
+ /**
+ * 给 password_resets 补 channel / target / fail_count 三列（幂等，兼容历史数据）
+ *
+ * 历史行没有通道信息，统一按 email 通道迁移：channel='email'、target=email。
+ * fail_count 在安装的库里缺失（安装 DDL 后来才补上该列），而本版校验码逻辑
+ * 以「fail_count >= 5 视为作废」为准，缺列会让查询直接报错，故一并补齐。
+ */
     private function ensurePasswordResetChannel() {
         static $done = false;
         if ($done) {
@@ -566,27 +717,27 @@ protected function memberEntryAllowed($active) {
         }
     }
 
-    /**
-     * 下发找回密码验证码（邮箱 / 手机）
-     *
-     * 统一策略：同一身份每日最多 3 次；已有未过期验证码不重复下发；
-     * 发送成功后才落库，避免发送失败占用额度。
-     *
-     * @param string $channel  email|phone
-     * @param string $identity 已规范化的邮箱或手机号
-     * @return bool 是否已下发
-     */
+ /**
+ * 下发找回密码验证码（邮箱 / 手机）
+ *
+ * 统一策略：同一身份每日最多 3 次；已有未过期验证码不重复下发；
+ * 发送成功后才落库，避免发送失败占用额度。
+ *
+ * @param string $channel email|phone
+ * @param string $identity 已规范化的邮箱或手机号
+ * @return bool 是否已下发
+ */
     private function issuePasswordResetCode($channel, $identity) {
         if ($identity === '') {
             return false;
         }
         $memberModel = $this->model('Member');
         $member = $memberModel->find($channel === 'phone' ? 'phone = ?' : 'email = ?', [$identity]);
-        // SEC-14：会员不存在或已禁用时静默返回，调用方仍按成功跳转
+ // 会员不存在或已禁用时静默返回，调用方仍按成功跳转
         if (!$member || (int)$member['status'] !== 1) {
             return false;
         }
-        // 同一手机号对应多个会员账号时拒绝自助重置，避免重置到非本人账号（静默 + 后台日志）
+ // 同一手机号对应多个会员账号时拒绝自助重置，避免重置到非本人账号（静默 + 后台日志）
         if ($channel === 'phone' && (int)$memberModel->count('phone = ?', [$identity]) > 1) {
             \qbcms\Core\Log::record('member', 'password_reset', 0, '手机号关联多个会员账号，已拒绝短信找回：' . \qbcms\Core\Sms::maskPhone($identity));
             return false;
@@ -597,15 +748,15 @@ protected function memberEntryAllowed($active) {
             $db = \qbcms\Core\Database::getInstance();
             $table = $db->table('password_resets');
 
-            // 每日限 3 次：按 channel + target + 当天日期统计（含已用/未用/过期）
+ // 每日限 3 次：按 channel + target + 当天日期统计（含已用/未用/过期）
             $startOfDay = strtotime(date('Y-m-d 00:00:00'));
             $today = (int)$db->fetchColumn(
                 "SELECT COUNT(*) FROM {$table} WHERE channel = ? AND target = ? AND created_at >= ?",
                 [$channel, $identity, $startOfDay]
             );
-            // 已有未过期验证码时不重复下发（用户可直接使用上一条）
-            // 失败次数已达上限（5 次）的验证码视为作废：否则会因「已有未过期验证码」拦住重新获取，
-            // 让用户被锁死到验证码自然过期（最长 15 分钟）
+ // 已有未过期验证码时不重复下发（用户可直接使用上一条）
+ // 失败次数已达上限（5 次）的验证码视为作废：否则会因「已有未过期验证码」拦住重新获取，
+ // 让用户被锁死到验证码自然过期（最长 15 分钟）
             $active = $db->fetch(
                 "SELECT id FROM {$table} WHERE channel = ? AND target = ? AND used = 0
                  AND COALESCE(fail_count, 0) < 5 AND expires_at >= ? ORDER BY id DESC LIMIT 1",
@@ -615,7 +766,7 @@ protected function memberEntryAllowed($active) {
                 return false;
             }
 
-            // H4 修复：CSPRNG 生成验证码
+ // H4 CSPRNG 生成验证码
             $code = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
             if ($channel === 'phone') {
@@ -630,7 +781,7 @@ protected function memberEntryAllowed($active) {
                 }
             }
 
-            // 发送成功：作废旧验证码并写入新验证码
+ // 发送成功：作废旧验证码并写入新验证码
             $db->query("UPDATE {$table} SET used = 1 WHERE channel = ? AND target = ? AND used = 0", [$channel, $identity]);
             $db->insert('password_resets', [
                 'email'      => $channel === 'email' ? $identity : '',
@@ -648,14 +799,14 @@ protected function memberEntryAllowed($active) {
         }
     }
 
-    /**
-     * 发送找回密码验证码邮件（模板 code = password_reset）
-     *
-     * @param string $email
-     * @param array  $member
-     * @param string $code
-     * @return bool
-     */
+ /**
+ * 发送找回密码验证码邮件（模板 code = password_reset）
+ *
+ * @param string $email
+ * @param array $member
+ * @param string $code
+ * @return bool
+ */
     private function sendPasswordResetMail($email, array $member, $code) {
         try {
             $db = \qbcms\Core\Database::getInstance();
@@ -685,10 +836,10 @@ protected function memberEntryAllowed($active) {
         }
     }
 
-    /**
-     * 找回密码（第二步：输入验证码并设置新密码，邮箱 / 手机双通道）
-     * URL: /member/resetPassword
-     */
+ /**
+ * 找回密码（第二步：输入验证码并设置新密码，邮箱 / 手机双通道）
+ * URL: /member/resetPassword
+ */
     public function resetPassword() {
         if (member_is_logged_in()) {
             redirect(member_url('dashboard'));
@@ -724,12 +875,12 @@ protected function memberEntryAllowed($active) {
                     $this->ensurePasswordResetChannel();
                     $db = \qbcms\Core\Database::getInstance();
                     $table = $db->table('password_resets');
-                    // H4 修复：获取该通道该身份最新未用验证码（含 fail_count 字段）
+ // H4 获取该通道该身份最新未用验证码（含 fail_count 字段）
                     $row = $db->fetch(
                         "SELECT * FROM {$table} WHERE channel = ? AND target = ? AND used = 0 ORDER BY id DESC LIMIT 1",
                         [$channel, $identity]
                     );
-                    // 兼容升级前的历史行（只有 email、没有 channel/target）
+ // 兼容升级前的历史行（只有 email、没有 channel/target）
                     if (!$row && $channel === 'email') {
                         $row = $db->fetch(
                             "SELECT * FROM {$table} WHERE email = ? AND used = 0 ORDER BY id DESC LIMIT 1",
@@ -741,10 +892,10 @@ protected function memberEntryAllowed($active) {
                     } elseif ((int)($row['fail_count'] ?? 0) >= 5) {
                         $error = '尝试次数过多，请重新获取验证码';
                     } elseif ((int)$row['expires_at'] < time()) {
-                        // L8 修复：过期检查前置，过期验证码不再计入失败次数
+ // 过期检查前置，过期验证码不计入失败次数
                         $error = '验证码已过期，请重新获取';
                     } elseif (!hash_equals((string)$row['token'], $code)) {
-                        // 记录失败次数
+ // 记录失败次数
                         $db->exec("UPDATE {$table} SET fail_count = fail_count + 1 WHERE id = ?", [(int)$row['id']]);
                         $error = '验证码错误，请重新输入';
                     } else {
@@ -756,15 +907,16 @@ protected function memberEntryAllowed($active) {
                         if (!$member) {
                             $error = '会员不存在';
                         } elseif ($channel === 'phone' && (int)$memberModel->count('phone = ?', [$identity]) > 1) {
-                            // 深度防御：同手机号多账号时不允许通过短信重置
+ // 深度防御：同手机号多账号时不允许通过短信重置
                             $error = '该手机号关联多个会员账号，请联系管理员处理';
                         } else {
-                            // 更新密码并标记验证码已使用
+ // 更新密码并标记验证码已使用
                             $memberModel->updateById($member['id'], [
                                 'password' => password_hash($password, PASSWORD_DEFAULT),
                             ]);
+                            $memberModel->bumpAuthVersion($member['id']);
                             $db->query("UPDATE {$table} SET used = 1 WHERE id = ?", [(int)$row['id']]);
-                            // 同时作废该身份其它未用验证码（邮箱通道连同历史行一起作废）
+ // 同时作废该身份其它未用验证码（邮箱通道连同历史行一起作废）
                             $db->query(
                                 "UPDATE {$table} SET used = 1 WHERE channel = ? AND target = ? AND used = 0",
                                 [$channel, $identity]
@@ -772,7 +924,7 @@ protected function memberEntryAllowed($active) {
                             if ($channel === 'email') {
                                 $db->query("UPDATE {$table} SET used = 1 WHERE email = ? AND used = 0", [$email]);
                             }
-                            // 审计：记录成功重置（目标做脱敏，便于管理员追溯异常重置）
+ // 审计：记录成功重置（目标做脱敏，便于管理员追溯异常重置）
                             \qbcms\Core\Log::record(
                                 'member',
                                 'password_reset_success',
@@ -810,13 +962,13 @@ protected function memberEntryAllowed($active) {
         ]);
     }
 
-    /**
-     * 重置页的身份字段（只读回显 + 隐藏通道，避免用户改到别的账号）
-     *
-     * @param string $channel  email|phone
-     * @param string $identity
-     * @return string
-     */
+ /**
+ * 重置页的身份字段（只读回显 + 隐藏通道，避免用户改到别的账号）
+ *
+ * @param string $channel email|phone
+ * @param string $identity
+ * @return string
+ */
     private function buildResetIdentityField($channel, $identity) {
         $isPhone = $channel === 'phone';
         $label = $isPhone ? '注册手机号' : '注册邮箱';
@@ -830,12 +982,12 @@ protected function memberEntryAllowed($active) {
             . '</div>';
     }
 
-    /**
-     * 邮箱脱敏：ab***@example.com（仅用于审计日志）
-     *
-     * @param string $email
-     * @return string
-     */
+ /**
+ * 邮箱脱敏：ab***@example.com（仅用于审计日志）
+ *
+ * @param string $email
+ * @return string
+ */
     private function maskEmail($email) {
         $email = (string)$email;
         $at = strpos($email, '@');
@@ -845,9 +997,9 @@ protected function memberEntryAllowed($active) {
         return mb_substr(substr($email, 0, $at), 0, 2) . '***' . substr($email, $at);
     }
 
-    /**
-     * 修改资料
-     */
+ /**
+ * 修改资料
+ */
     public function profile() {
         if (!member_is_logged_in()) {
             redirect(member_url('login', ['redirect' => urlencode(member_url('profile'))]));
@@ -865,72 +1017,114 @@ protected function memberEntryAllowed($active) {
             if (mb_strlen($displayName) > 30) {
                 $displayName = mb_substr($displayName, 0, 30);
             }
-            $email       = input('email', '', 'post');
-            $phone       = input('phone', '', 'post');
-            $qq          = input('qq', '', 'post');
-            $wechat      = input('wechat', '', 'post');
-            $gender      = (int)input('gender', 0, 'post');
-            $address     = input('address', '', 'post');
-            $oldPassword = input('old_password', '', 'post');
-            $newPassword = input('new_password', '', 'post');
-            $newPassword2 = input('new_password2', '', 'post');
+            $email        = \model\MemberModel::normalizeEmail(input('email', '', 'post'));
+            $phone        = \model\MemberModel::normalizePhone(input('phone', '', 'post'));
+            $qq           = trim((string)input('qq', '', 'post'));
+            $wechat       = trim((string)input('wechat', '', 'post'));
+            $gender       = (int)input('gender', 0, 'post');
+            $address      = trim((string)input('address', '', 'post'));
+            $oldPassword  = (string)input('old_password', '', 'post');
+            $newPassword  = (string)input('new_password', '', 'post');
+            $newPassword2 = (string)input('new_password2', '', 'post');
 
             if (empty($displayName)) {
                 $displayName = $memberData['username'];
             }
 
-            // 处理头像上传
-            $avatar = $memberData['avatar'] ?? '';
-            if (!empty($_FILES['avatar']['tmp_name']) && $_FILES['avatar']['error'] === UPLOAD_ERR_OK) {
-                $uploadResult = $this->uploadAvatar($_FILES['avatar'], $avatar);
-                if (is_array($uploadResult)) {
-                    $error = $uploadResult['error'];
-                } else {
-                    $avatar = $uploadResult;
+ // 所有校验前置，全部通过后才落库（避免旧密码/唯一校验失败时资料已改）
+            $oldEmail = \model\MemberModel::normalizeEmail($memberData['email'] ?? '');
+            $oldPhone = \model\MemberModel::normalizePhone($memberData['phone'] ?? '');
+            $identityChanged = ($email !== $oldEmail || $phone !== $oldPhone);
+            $passwordChanging = ($oldPassword !== '' || $newPassword !== '' || $newPassword2 !== '');
+
+            if ($identityChanged || $passwordChanging) {
+                if ($oldPassword === '') {
+                    $error = '修改邮箱、手机号或密码时必须填写旧密码';
+                } elseif (!password_verify($oldPassword, (string)($memberData['password'] ?? ''))) {
+                    $error = '旧密码错误';
                 }
             }
 
             if (empty($error)) {
-                // 更新基本资料
-                $updateData = [
-                    'display_name' => $displayName,
-                    'email'        => $email,
-                    'phone'        => $phone,
-                    'qq'           => $qq,
-                    'wechat'       => $wechat,
-                    'gender'       => $gender,
-                    'address'      => $address,
-                ];
-                if ($avatar !== ($memberData['avatar'] ?? '')) {
-                    $updateData['avatar'] = $avatar;
+                $identityCheck = $memberModel->validateIdentity($email, $phone, (int)$member['id']);
+                if (!$identityCheck['success']) {
+                    $error = $identityCheck['message'];
                 }
+            }
 
-                $memberModel->updateById($member['id'], $updateData);
+ // 换绑手机号 / 邮箱：开启注册验证时，新号码必须收到验证码才算通过
+            $bindChannel = '';
+            $bindTarget = '';
+            if (empty($error) && $identityChanged && $this->registerVerifyMode() !== 'none') {
+                if ($phone !== $oldPhone && $phone !== '') {
+                    $bindChannel = 'phone';
+                    $bindTarget = $phone;
+                } elseif ($email !== $oldEmail && $email !== null && $email !== '') {
+                    $bindChannel = 'email';
+                    $bindTarget = $email;
+                }
+                if ($bindChannel !== '') {
+                    $vc = new \qbcms\Core\Auth\VerifyCodeService();
+                    $vr = $vc->verify(\qbcms\Core\Auth\VerifyCodeService::SCENE_BIND, $bindChannel, $bindTarget, (string)input('code', '', 'post'));
+                    if (!$vr['ok']) {
+                        $error = '换绑需要先验证新' . ($bindChannel === 'phone' ? '手机号' : '邮箱') . '：' . $vr['message'];
+                    }
+                }
+            }
 
-                // Hook：会员资料修改成功
-                hook('member.after_profile_update', $member['id'], $updateData);
+            if (empty($error) && $passwordChanging) {
+                if ($newPassword !== $newPassword2) {
+                    $error = '两次输入的新密码不一致';
+                } else {
+                    $strength = validate_password_strength($newPassword);
+                    if (!$strength['valid']) {
+                        $error = $strength['message'];
+                    }
+                }
+            }
 
-                // 修改密码（可选）
-                if (!empty($oldPassword) || !empty($newPassword)) {
-                    if ($newPassword !== $newPassword2) {
-                        $error = '两次输入的新密码不一致';
+            if (empty($error)) {
+                $avatar = $memberData['avatar'] ?? '';
+                if (!empty($_FILES['avatar']['tmp_name']) && $_FILES['avatar']['error'] === UPLOAD_ERR_OK) {
+                    $uploadResult = $this->uploadAvatar($_FILES['avatar'], $avatar);
+                    if (is_array($uploadResult)) {
+                        $error = $uploadResult['error'];
                     } else {
-                        $strength = validate_password_strength($newPassword);
-                        if (!$strength['valid']) {
-                            $error = $strength['message'];
-                        } else {
-                            $result = $memberModel->changePassword($member['id'], $oldPassword, $newPassword);
-                            if (!$result['success']) {
-                                $error = $result['message'];
-                            }
-                        }
+                        $avatar = $uploadResult;
                     }
                 }
 
                 if (empty($error)) {
-                    // 更新 session 中的会员资料
+                    $updateData = [
+                        'display_name' => $displayName,
+                        'email'        => $email,
+                        'phone'        => $phone,
+                        'qq'           => $qq,
+                        'wechat'       => $wechat,
+                        'gender'       => $gender,
+                        'address'      => $address,
+                    ];
+                    if ($passwordChanging) {
+                        $updateData['password'] = password_hash($newPassword, PASSWORD_DEFAULT);
+                    }
+                    if ($bindChannel !== '' && $bindTarget !== '') {
+                        $updateData[$bindChannel === 'phone' ? 'phone_verified_at' : 'email_verified_at'] = time();
+                    }
+                    if ($avatar !== ($memberData['avatar'] ?? '')) {
+                        $updateData['avatar'] = $avatar;
+                    }
+
+                    $memberModel->updateById($member['id'], $updateData);
+                    if ($identityChanged || $passwordChanging) {
+                        $memberModel->bumpAuthVersion($member['id']);
+                    }
+
+ // Hook：会员资料修调整为功
+                    hook('member.after_profile_update', $member['id'], $updateData);
+
+ // 更新 session 中的会员资料
                     $_SESSION['member_display_name'] = strip_tags($displayName);
-                    $_SESSION['member_email']        = $email;
+                    $_SESSION['member_email']        = $email ?? '';
                     $_SESSION['member_avatar']       = $avatar;
                     $_SESSION['member_gender']       = $gender;
                     $_SESSION['member_address']      = $address;
@@ -938,17 +1132,25 @@ protected function memberEntryAllowed($active) {
                     $_SESSION['member_wechat']       = $wechat;
                     $success = '资料修改成功！';
                     $memberData = $memberModel->findById($member['id']);
+ // 改密/换绑后立即刷新当前设备 Session，其他设备仍因 auth_version 变化失效。
+                    if (($identityChanged || $passwordChanging) && is_array($memberData)) {
+                        member_set_session($memberData);
+                    }
                 }
             }
         }
 
-        // 构建头像预览 HTML
+ // 构建头像预览 HTML
         $avatarHtml = $this->renderAvatar($memberData);
 
         $this->displayMember('member/profile', [
             'error'        => !empty($error) ? '<div class="error-box">' . htmlspecialchars($error, ENT_QUOTES, 'UTF-8') . '</div>' : '',
             'success'      => !empty($success) ? '<div class="success-box">' . htmlspecialchars($success, ENT_QUOTES, 'UTF-8') . '</div>' : '',
             'form_action'   => member_url('profile'),
+            'bind_verify_html' => $this->buildVerifyCodeHtml(
+                \qbcms\Core\Auth\VerifyCodeService::SCENE_BIND,
+                $this->registerVerifyMode() === 'none' ? 'none' : 'phone_or_email'
+            ),
             'member'        => $memberData,
             'avatar_html'   => $avatarHtml,
             'gender_0'      => ((int)($memberData['gender'] ?? 0) === 0) ? 'selected' : '',
@@ -959,19 +1161,19 @@ protected function memberEntryAllowed($active) {
         ], 'profile');
     }
 
-    /**
-     * 处理头像上传
-     * @param array $file $_FILES['avatar']
-     * @param string $oldAvatar 旧头像路径（用于删除旧文件）
-     * @return string|array 新头像路径或错误数组 ['error' => '...']
-     */
+ /**
+ * 处理头像上传
+ * @param array $file $_FILES['avatar']
+ * @param string $oldAvatar 旧头像路径（用于删除旧文件）
+ * @return string|array 新头像路径或错误数组 ['error' => '...']
+ */
     private function uploadAvatar($file, $oldAvatar = '') {
-        // 扩展名白名单
+ // 扩展名白名单
         $allowedExt  = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
         $allowedMime = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
         $maxSize = 2 * 1024 * 1024; // 2MB
 
-        // 检查真实文件头（服务端不可信客户端 Content-Type）
+ // 检查真实文件头（服务端不可信客户端 Content-Type）
         $imageInfo = @getimagesize($file['tmp_name']);
         if (!$imageInfo || !in_array($imageInfo['mime'], $allowedMime, true)) {
             return ['error' => '头像格式错误，仅支持 jpg/png/gif/webp'];
@@ -996,13 +1198,13 @@ protected function memberEntryAllowed($active) {
         $filename = 'avatar_' . time() . '_' . mt_rand(1000, 9999) . '.jpg';
         $filepath = $uploadDir . $filename;
 
-        // 画布重绘：重建图像消除潜在的恶意元数据与图像马
+ // 画布重绘：重建图像消除潜在的恶意元数据与图像马
         $rebuilt = $this->rebuildImage($file['tmp_name'], $imageInfo['mime'], $filepath);
         if (!$rebuilt) {
             return ['error' => '头像处理失败，请重试'];
         }
 
-        // 删除旧头像
+ // 删除旧头像
         if (!empty($oldAvatar)) {
             $oldPath = dirname(__DIR__) . $oldAvatar;
             if (file_exists($oldPath) && is_file($oldPath)) {
@@ -1012,9 +1214,9 @@ protected function memberEntryAllowed($active) {
         return '/uploads/' . $avatarRelDir . $filename;
     }
 
-    /**
-     * 画布重绘：重建图像文件，消除可能的图像马与恶意元数据
-     */
+ /**
+ * 画布重绘：重建图像文件，消除可能的图像马与恶意元数据
+ */
     private function rebuildImage($srcPath, $mime, $destPath) {
         switch ($mime) {
             case 'image/jpeg':
@@ -1043,7 +1245,7 @@ protected function memberEntryAllowed($active) {
             return false;
         }
 
-        // 保持原尺寸直接复制输出为 JPEG（统一输出格式，丢弃所有元数据）
+ // 保持原尺寸直接复制输出为 JPEG（统一输出格式，丢弃所有元数据）
         $dst = imagecreatetruecolor($width, $height);
         imagecopy($dst, $src, 0, 0, 0, 0, $width, $height);
         imagedestroy($src);
@@ -1053,11 +1255,11 @@ protected function memberEntryAllowed($active) {
         return $ok;
     }
 
-    /**
-     * 渲染左侧用户信息卡（大头像+用户名+昵称）
-     * @param array $member 会员数据
-     * @return string
-     */
+ /**
+ * 渲染左侧用户信息卡（大头像+用户名+昵称）
+ * @param array $member 会员数据
+ * @return string
+ */
     private function renderUserCard($member) {
         $avatarHtml = $this->renderAvatar($member, 72);
         $genderMap = ['保密', '男', '女'];
@@ -1075,12 +1277,12 @@ protected function memberEntryAllowed($active) {
         return $html;
     }
 
-    /**
-     * 渲染会员头像 HTML（已上传则显示图片，否则用首字母圆圈）
-     * @param array $member 会员数据
-     * @param int $size 圆圈尺寸（px）
-     * @return string
-     */
+ /**
+ * 渲染会员头像 HTML（已上传则显示图片，否则用首字母圆圈）
+ * @param array $member 会员数据
+ * @param int $size 圆圈尺寸（px）
+ * @return string
+ */
     private function renderAvatar($member, $size = 80) {
         $size = (int)$size;
         if (!empty($member['avatar'])) {
@@ -1098,9 +1300,9 @@ protected function memberEntryAllowed($active) {
              . '</div>';
     }
 
-    /**
-     * 会员中心仪表板（基础版，完整版在后续 Todo）
-     */
+ /**
+ * 会员中心仪表板（基础版，完整版在后续 Todo）
+ */
     public function dashboard() {
         if (!member_is_logged_in()) {
             redirect(member_url('login', ['redirect' => urlencode(member_url('dashboard'))]));
@@ -1110,12 +1312,12 @@ protected function memberEntryAllowed($active) {
         $memberModel = $this->model('Member');
         $memberData = $memberModel->findById($member['id']);
 
-        // 获取会员的投稿、评论、留言统计
+ // 获取会员的投稿、评论、留言统计
         $articles = $memberModel->getMemberArticles($member['id'], 1, 5);
         $comments = $memberModel->getMemberComments($member['id'], 1, 5);
         $guestbook = $memberModel->getMemberGuestbook($member['id'], 1, 5);
 
-        // 获取会员的收藏、点赞统计
+ // 获取会员的收藏、点赞统计
         $favModel = $this->model('ArticleFavorite');
         $likeModel = $this->model('ArticleLike');
         $favorites = $favModel->getMemberFavorites($member['id'], 1, 5);
@@ -1123,17 +1325,17 @@ protected function memberEntryAllowed($active) {
         $favHtml = $this->renderFavoritesList($favorites['list']);
         $likeHtml = $this->renderLikesList($likes['list']);
 
-        // 预渲染投稿列表
+ // 预渲染投稿列表
         $articlesHtml = $this->renderArticlesList($articles['list']);
-        // 预渲染评论列表
+ // 预渲染评论列表
         $commentsHtml = $this->renderCommentsList($comments['list']);
-        // 预渲染留言列表
+ // 预渲染留言列表
         $guestbookHtml = $this->renderGuestbookList($guestbook['list']);
 
 // 预渲染左侧用户信息卡（大头像 + 用户名 + 昵称）
         $userCardHtml = $this->renderUserCard($memberData);
 
-        // B2 待办入口：在办业务数与未读消息数（首页顶部呈现「我现在还有什么要办」）
+ // 待办入口：在办业务数与未读消息数（首页顶部呈现「我现在还有什么要办」）
         $bizModel    = new \model\BusinessModel();
         $msgModel    = $this->model('Message');
         $todoCount   = $bizModel->countOpenForMember((int)$member['id']);
@@ -1155,7 +1357,7 @@ protected function memberEntryAllowed($active) {
             'guestbook_count' => $guestbook['total'],
             'favorite_count'  => $favorites['total'],
             'like_count'      => $likes['total'],
-            // 投稿相关区块按权限显隐（模板引擎只支持顶层标量）
+ // 投稿相关区块按权限显隐（模板引擎只支持顶层标量）
             'contribute_enabled' => member_has_permission('contribution') ? 1 : 0,
             'profile_url'     => member_url('profile'),
             'contribute_url'  => (SITE_URL ?: '') . '/contribution/create',
@@ -1168,12 +1370,12 @@ protected function memberEntryAllowed($active) {
         ], 'dashboard');
     }
 
-    // ==================== B2 · 会员办事中心 ====================
+ // ==================== · 会员办事中心 ====================
 
-    /**
-     * 我的业务：按 biz_type 分组展示当前会员的通用业务记录
-     * （含状态标签、时间、处理意见、撤回；业务差异由数据呈现，不写死业务分支）
-     */
+ /**
+ * 我的业务：按 biz_type 分组展示当前会员的通用业务记录
+ * （含状态标签、时间、处理意见、撤回；业务差异由数据呈现，不写死业务分支）
+ */
     public function myBusiness() {
         if (!member_is_logged_in()) {
             redirect(member_url('login', ['redirect' => urlencode(member_url('myBusiness'))]));
@@ -1185,7 +1387,7 @@ protected function memberEntryAllowed($active) {
         $rows       = $bizModel->listForMember($memberId, '', 200, 0);
         $groups     = $this->groupBusinessRows($rows);
 
-        // 分类：可办理的业务类型 + 历史记录里出现过的类型（停用后历史仍可见）
+ // 分类：可办理的业务类型 + 历史记录里出现过的类型（停用后历史仍可见）
         $categories = [];
         try {
             foreach (\qbcms\Core\BizGate::visible(\qbcms\Core\BizGate::currentPerms()) as $k => $def) {
@@ -1207,8 +1409,8 @@ protected function memberEntryAllowed($active) {
             $categories[$k]['total'] = count($g['rows']);
             $categories[$k]['open']  = $open;
         }
-        // 投稿保持独立入口（我的投稿 / 我要投稿），不并入业务分类；
-        // 其业务记录仍在「全部」分组中按类型展示。
+ // 投稿保持独立入口（我的投稿 / 我要投稿），不并入业务分类；
+ // 其业务记录仍在「全部」分组中按类型展示。
         unset($categories['contribute']);
 
         $biz = trim((string)input('biz', '', 'get'));
@@ -1236,10 +1438,10 @@ protected function memberEntryAllowed($active) {
         ], 'myBusiness');
     }
 
-    /**
-     * 我的应聘：biz_type=apply 的筛选视图（岗位、投递时间、进度、补充资料、撤回）
-     * 入口与页面准入共用 BizGate 三层判定：招聘类栏目下线后入口消失且直接访问被拒。
-     */
+ /**
+ * 我的应聘：biz_type=apply 的筛选视图（岗位、投递时间、进度、补充资料、撤回）
+ * 入口与页面准入共用 BizGate 三层判定：招聘类栏目下线后入口消失且直接访问被拒。
+ */
     public function myApplications() {
         if (!member_is_logged_in()) {
             redirect(member_url('login', ['redirect' => urlencode(member_url('myApplications'))]));
@@ -1266,9 +1468,9 @@ protected function memberEntryAllowed($active) {
         ], 'myBusiness');
     }
 
-    /**
-     * 我的消息：站内信列表、已读未读、跳转到对应业务
-     */
+ /**
+ * 我的消息：站内信列表、已读未读、跳转到对应业务
+ */
     public function myMessages() {
         if (!member_is_logged_in()) {
             redirect(member_url('login', ['redirect' => urlencode(member_url('myMessages'))]));
@@ -1278,7 +1480,7 @@ protected function memberEntryAllowed($active) {
         $memberId = (int)$member['id'];
         $msgModel = $this->model('Message');
 
-        // 标记已读（POST；单条或全部）
+ // 标记已读（POST；单条或全部）
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $id = (int)input('id', 0, 'post');
             if ($id > 0) {
@@ -1310,9 +1512,9 @@ protected function memberEntryAllowed($active) {
         ], 'myMessages');
     }
 
-    /**
-     * 业务详情：会员查看自己的业务记录（列表与消息跳转共用）
-     */
+ /**
+ * 业务详情：会员查看自己的业务记录（列表与消息跳转共用）
+ */
     public function businessDetail() {
         if (!member_is_logged_in()) {
             redirect(member_url('login'));
@@ -1335,7 +1537,7 @@ protected function memberEntryAllowed($active) {
             return;
         }
 
-        // 历史记录始终可查看；栏目已下线/无权限时在详情里给出提示（记录不随栏目下线消失）
+ // 历史记录始终可查看；栏目已下线/无权限时在详情里给出提示（记录不随栏目下线消失）
         $canEnter = \qbcms\Core\BizGate::canEnter(\qbcms\Core\BizGate::currentPerms(), (string)$row['biz_type']);
 
 $items      = \model\BusinessModel::decodePayload(isset($row['payload']) ? (string)$row['payload'] : '');
@@ -1350,9 +1552,9 @@ $items      = \model\BusinessModel::decodePayload(isset($row['payload']) ? (stri
         ], 'myBusiness');
     }
 
-    /**
-     * 补充资料：在办业务（待处理/处理中）追加补充说明，写入业务快照
-     */
+ /**
+ * 补充资料：在办业务（待处理/处理中）追加补充说明，写入业务快照
+ */
     public function businessSupplement() {
         if (!member_is_logged_in()) {
             redirect(member_url('login'));
@@ -1364,7 +1566,7 @@ $items      = \model\BusinessModel::decodePayload(isset($row['payload']) ? (stri
         $member   = member_current();
         $id       = (int)input('id', 0, 'post');
         $text     = trim(strip_tags(strip_template_tags((string)input('supplement', '', 'post'))));
-        // 非法 UTF-8（如被错误转码的输入）不入库，避免把既有快照写成空值
+ // 非法 UTF-8（如被错误转码的输入）不入库，避免把既有快照写成空值
         if ($text !== '' && !mb_check_encoding($text, 'UTF-8')) {
             $text = '';
         }
@@ -1392,7 +1594,7 @@ $encoded = json_encode($payload, JSON_UNESCAPED_UNICODE);
                     'update_time' => time(),
                 ]);
 
-                // 状态不变，但要提醒处理人「会员补充了资料」：站点邮箱 + 操作日志
+ // 状态不变，但要提醒处理人「会员补充了资料」：站点邮箱 + 操作日志
                 $handlerName = '';
                 $hid = isset($row['handler_id']) ? (int)$row['handler_id'] : 0;
                 if ($hid > 0) {
@@ -1409,22 +1611,22 @@ $encoded = json_encode($payload, JSON_UNESCAPED_UNICODE);
                     $fresh = $bizModel->getById($id) ?: $row;
                     (new \qbcms\Core\BusinessNotifier())->notifyAdminSupplement($fresh, $handlerName);
                 } catch (\Throwable $e) {
-                    // 通知失败不影响补充保存
+ // 通知失败不影响补充保存
                 }
-                // 流转日志留一条 supplement 事件（状态不变，但历史可查）
+ // 流转日志留一条 supplement 事件（状态不变，但历史可查）
                 try {
                     $bizModel->logSupplement($id, mb_substr($text, 0, 2000));
                 } catch (\Throwable $e) {
-                    // 日志失败不影响补充保存
+ // 日志失败不影响补充保存
                 }
             }
         }
         redirect(member_url('businessDetail', ['id' => $id]));
     }
 
-    /**
-     * 撤回业务：会员撤回仍在待处理/处理中的业务记录（状态变更只接受 POST）
-     */
+ /**
+ * 撤回业务：会员撤回仍在待处理/处理中的业务记录（状态变更只接受 POST）
+ */
     public function businessCancel() {
         if (!member_is_logged_in()) {
             redirect(member_url('login'));
@@ -1472,17 +1674,17 @@ $encoded = json_encode($payload, JSON_UNESCAPED_UNICODE);
         ]);
     }
 
-    /**
-     * 业务类型显示名（注册表驱动，未知类型回退为原始键）
-     */
+ /**
+ * 业务类型显示名（注册表驱动，未知类型回退为原始键）
+ */
     private function bizLabel($bizType) {
         $def = \qbcms\Core\BizRegistry::get((string)$bizType);
         return ($def && (string)$def['name'] !== '') ? (string)$def['name'] : (string)$bizType;
     }
 
-    /**
-     * 业务状态徽标
-     */
+ /**
+ * 业务状态徽标
+ */
     private function bizStatusBadge($status) {
         $status = (int)$status;
         $text   = \model\BusinessModel::statusLabel($status);
@@ -1490,9 +1692,9 @@ $encoded = json_encode($payload, JSON_UNESCAPED_UNICODE);
         return '<span class="' . $cls . '">' . e($text) . '</span>';
     }
 
-    /**
-     * 按 biz_type 分组
-     */
+ /**
+ * 按 biz_type 分组
+ */
     private function groupBusinessRows(array $rows) {
         $groups = [];
         foreach ($rows as $r) {
@@ -1505,9 +1707,9 @@ $encoded = json_encode($payload, JSON_UNESCAPED_UNICODE);
         return $groups;
     }
 
-    /**
-     * 渲染「我的业务」分组列表
-     */
+ /**
+ * 渲染「我的业务」分组列表
+ */
     private function renderBusinessGroups(array $groups) {
         if (empty($groups)) {
             return '<p class="no-data">暂无业务记录。可在对应业务入口提交，提交后在这里跟踪进度。</p>';
@@ -1528,9 +1730,9 @@ $encoded = json_encode($payload, JSON_UNESCAPED_UNICODE);
         return $html;
     }
 
-    /**
-     * 渲染「我的业务」单行
-     */
+ /**
+ * 渲染「我的业务」单行
+ */
     private function renderBusinessRow($r) {
         $id   = (int)$r['id'];
         $note = trim((string)(isset($r['admin_note']) ? $r['admin_note'] : ''));
@@ -1546,9 +1748,9 @@ $encoded = json_encode($payload, JSON_UNESCAPED_UNICODE);
         return $html;
     }
 
-    /**
-     * 业务行动作列：待处理/处理中给出「撤回」，「已取消」给出「修改重提」
-     */
+ /**
+ * 业务行动作列：待处理/处理中给出「撤回」，「已取消」给出「修改重提」
+ */
     private function renderRowActions($id, $status, $bizType = '') {
         $status = (int)$status;
         if (in_array($status, [0, 1], true)) {
@@ -1564,16 +1766,16 @@ $encoded = json_encode($payload, JSON_UNESCAPED_UNICODE);
         return '<span class="td-muted">--</span>';
     }
 
-    /**
-     * 「修改重提」入口地址（通用业务重提页）
-     */
+ /**
+ * 「修改重提」入口地址（通用业务重提页）
+ */
     private function resubmitUrl($bizType, $id) {
         return (SITE_URL ?: '') . '/business/resubmit?biz_type=' . rawurlencode((string)$bizType) . '&id=' . (int)$id;
     }
 
-    /**
-     * 渲染「我的应聘」列表（进度条）
-     */
+ /**
+ * 渲染「我的应聘」列表（进度条）
+ */
     private function renderApplicationList(array $rows) {
         if (empty($rows)) {
             return '<p class="no-data">暂无投递记录。</p>';
@@ -1602,9 +1804,9 @@ $encoded = json_encode($payload, JSON_UNESCAPED_UNICODE);
         return $html;
     }
 
-    /**
-     * 应聘进度百分比（待处理/处理中/已完成/已拒绝/已取消）
-     */
+ /**
+ * 应聘进度百分比（待处理/处理中/已完成/已拒绝/已取消）
+ */
     private function applicationPercent($status) {
         switch ((int)$status) {
             case 0: return 25;
@@ -1616,9 +1818,9 @@ $encoded = json_encode($payload, JSON_UNESCAPED_UNICODE);
         }
     }
 
-    /**
-     * 渲染「我的消息」列表
-     */
+ /**
+ * 渲染「我的消息」列表
+ */
     private function renderMessageList(array $rows) {
         if (empty($rows)) {
             return '<p class="no-data">暂无消息。</p>';
@@ -1658,18 +1860,18 @@ $encoded = json_encode($payload, JSON_UNESCAPED_UNICODE);
         return $html;
     }
 
-    /**
-     * 渲染业务详情（状态、处理意见、字段快照、补充资料）
-     */
-    /**
-     * 详情里的字段值渲染：本站上传路径直出可点链接，并附地址文本
-     *
-     * 前台会员回看自己的投递资料时，附件应能直接打开（或复制地址），
-     * 不再只显示一行纯文本路径；图片附缩略图，其它附件给「下载附件」。
-     *
-     * @param mixed $value
-     * @return string
-     */
+ /**
+ * 渲染业务详情（状态、处理意见、字段快照、补充资料）
+ */
+ /**
+ * 详情里的字段值渲染：本站上传路径直出可点链接，并附地址文本
+ *
+ * 前台会员回看自己的投递资料时，附件应能直接打开（或复制地址），
+ * 显示缩略图与附件链接；图片附缩略图，其它附件给「下载附件」。
+ *
+ * @param mixed $value
+ * @return string
+ */
     private function renderPayloadValueCell($value) {
         $s = is_scalar($value) ? (string)$value : json_encode($value, JSON_UNESCAPED_UNICODE);
         if ($s !== '' && preg_match('#^/uploads/[A-Za-z0-9_\-./]+$#', $s)) {
@@ -1688,11 +1890,11 @@ $encoded = json_encode($payload, JSON_UNESCAPED_UNICODE);
     }
 
 /**
-     * 业务流转历史（会员侧只读）：状态变更、撤回、重提、补充资料
-     *
-     * @param int $businessId
-     * @return array
-     */
+ * 业务流转历史（会员侧只读）：状态变更、撤回、重提、补充资料
+ *
+ * @param int $businessId
+ * @return array
+ */
     private function businessFlowLogs($businessId) {
         $logs = [];
         try {
@@ -1704,7 +1906,7 @@ $encoded = json_encode($payload, JSON_UNESCAPED_UNICODE);
                 [(int)$businessId]
             );
             foreach ($rows as $lg) {
-                // approve_failed 是后台内部失败留痕（对会员没有意义，状态也未变），会员侧不展示
+ // approve_failed 是后台内部失败留痕（对会员没有意义，状态也未变），会员侧不展示
                 if ((string)$lg['event'] === 'approve_failed') {
                     continue;
                 }
@@ -1729,7 +1931,7 @@ $encoded = json_encode($payload, JSON_UNESCAPED_UNICODE);
         $html  = '<div class="biz-detail">';
         $html .= '<div class="biz-detail-row"><span class="biz-detail-label">业务类型</span>'
                . '<span class="biz-detail-value">' . e($this->bizLabel($row['biz_type'])) . '</span></div>';
-        // 申请对象：业务指向的产品/内容（未关联时显示「未指定」）
+ // 申请对象：业务指向的产品/内容（未关联时显示「未指定」）
         $targetInfo = \model\BusinessModel::targetInfo($row);
         $html .= '<div class="biz-detail-row"><span class="biz-detail-label">申请对象</span>'
                . '<span class="biz-detail-value">' . ($targetInfo['title'] !== ''
@@ -1822,7 +2024,7 @@ $html .= '<div class="biz-detail-row"><span class="biz-detail-label">处理意�
                    . '<span class="biz-detail-value">' . $payHtml . '</span></div>';
         }
 
-        // 交易型业务的收款信息（交易记录由受理时生成，收款/退款由工作人员登记）
+ // 交易型业务的收款信息（交易记录由受理时生成，收款/退款由工作人员登记）
         try {
             $trade = (new \model\TradeModel())->findByBusiness((int)$row['id']);
         } catch (\Throwable $e) {
@@ -1838,9 +2040,9 @@ $html .= '<div class="biz-detail-row"><span class="biz-detail-label">处理意�
             if ($isPending) {
                 $payTip = '<div style="color:#b45309;font-size:12px;margin-top:2px;">请按工作人员告知的方式付款，收款后由工作人员确认，状态会自动更新。</div>';
             }
-            // 已作废（业务被拒绝/取消）：不展示金额，避免会员误以为还要付款
+ // 已作废（业务被拒绝/取消）：不展示金额，避免会员误以为还要付款
             $isVoid = ((int)$trade['pay_status'] === \qbcms\Core\Db\BusinessSchema::PAY_VOID);
-            // 金额为 0 表示系统无法可靠估算（阶梯费率、期限未注明等）：不展示金额，只提示待核定
+ // 金额为 0 表示系统无法可靠估算（阶梯费率、期限未注明等）：不展示金额，只提示待核定
             if ($isVoid) {
                 $amountHtml = '<span style="color:#64748b;font-weight:600;">已作废</span>';
             } elseif ($amountFen > 0) {
@@ -1864,7 +2066,7 @@ $html .= '<div class="biz-detail-row"><span class="biz-detail-label">处理意�
                         . '工作人员核定后会告知具体金额。</div>';
                 }
             }
-            // 已作废时金额位已写明「已作废」，不再叠一个字面相同的状态徽标
+ // 已作废时金额位已写明「已作废」，不叠一个字面相同的状态徽标
             $badgeHtml = $isVoid ? '' : ' <span class="biz-pay-badge is-' . (int)$trade['pay_status'] . '">' . e($payLabel) . '</span>';
             $html .= '<div class="biz-detail-row"><span class="biz-detail-label">应收金额</span>'
                    . '<span class="biz-detail-value">' . $amountHtml
@@ -1898,7 +2100,7 @@ $html .= '<div class="biz-detail-row"><span class="biz-detail-label">处理意�
 $html .= '</tbody></table>';
         }
 
-        // 流转记录：处理意见不再只显示最后一次，历次意见都可回看
+ // 流转记录：处理意见保留历次意见，历次意见都可回看
         $html .= '<h3 class="biz-group-title">流转记录</h3>';
         if (empty($logs)) {
             $html .= '<p class="no-data">暂无流转记录（升级前的历史状态未记录）。</p>';
@@ -1920,7 +2122,7 @@ $html .= '</tbody></table>';
             $html .= '</tbody></table>';
         }
 
-        // 阶段进度：多环节业务的线上标注（无阶段模板的业务自动跳过）
+ // 阶段进度：多环节业务的线上标注（无阶段模板的业务自动跳过）
         try {
             $stageService = new \qbcms\Core\StageService();
             $stageService->ensureForBusiness($row);
@@ -1943,7 +2145,7 @@ $html .= '</tbody></table>';
                     if (trim((string)$st['note']) !== '') {
                         $html .= '<div style="color:#64748b;font-size:12px;margin-top:2px;">' . e((string)$st['note']) . '</div>';
                     }
-                    // 只显示「会员可见」的环节资料；仅内部资料（尽调报告、风险审查表、审批单等）会员端只看到进度
+ // 只显示「会员可见」的环节资料；仅内部资料（尽调报告、风险审查表、审批单等）会员端只看到进度
                     $attachments = \qbcms\Core\StageAttachments::visible($st['attachments']);
                     foreach ($attachments as $att) {
                         $attName = trim((string)$att['name']);
@@ -1973,9 +2175,9 @@ $html .= '</tbody></table>';
         return $html;
     }
 
-    /**
-     * 我的评论（独立列表页）
-     */
+ /**
+ * 我的评论（独立列表页）
+ */
     public function myComments() {
         if (!member_is_logged_in()) {
             redirect(member_url('login', ['redirect' => urlencode($_SERVER['REQUEST_URI'] ?? '/')]));
@@ -1999,9 +2201,9 @@ $html .= '</tbody></table>';
         ], 'myComments');
     }
 
-    /**
-     * 我的留言（独立列表页）
-     */
+ /**
+ * 我的留言（独立列表页）
+ */
     public function myGuestbook() {
         if (!member_is_logged_in()) {
             redirect(member_url('login', ['redirect' => urlencode($_SERVER['REQUEST_URI'] ?? '/')]));
@@ -2025,9 +2227,9 @@ $html .= '</tbody></table>';
         ], 'myGuestbook');
     }
 
-    /**
-     * 我的收藏列表
-     */
+ /**
+ * 我的收藏列表
+ */
     public function myFavorites() {
         if (!member_is_logged_in()) {
             redirect(member_url('login', ['redirect' => urlencode($_SERVER['REQUEST_URI'] ?? '/')]));
@@ -2052,9 +2254,9 @@ $html .= '</tbody></table>';
         ], 'myFavorites');
     }
 
-    /**
-     * 我的点赞列表
-     */
+ /**
+ * 我的点赞列表
+ */
     public function myLikes() {
         if (!member_is_logged_in()) {
             redirect(member_url('login', ['redirect' => urlencode($_SERVER['REQUEST_URI'] ?? '/')]));
@@ -2079,14 +2281,14 @@ $html .= '</tbody></table>';
         ], 'myLikes');
     }
 
-    /**
-     * 渲染收藏列表 HTML（带分页的独立列表页）
-     */
+ /**
+ * 渲染收藏列表 HTML（带分页的独立列表页）
+ */
     private function renderFavoritesList($list) {
         if (empty($list)) {
             return '<p class="no-data">暂无收藏</p>';
         }
-        // 文章与自定义模型共用同一套卡片：标题 / 图片 / 链接口径由 InteractionTarget 统一给出
+ // 文章与自定义模型共用同一套卡片：标题 / 图片 / 链接口径由 InteractionTarget 统一给出
         $targets = InteractionTarget::resolveMany($list);
         $html = '<div class="member-fav-list">';
         foreach ($list as $i => $row) {
@@ -2123,14 +2325,14 @@ $html .= '</tbody></table>';
         return $html;
     }
 
-    /**
-     * 渲染点赞列表 HTML（带分页的独立列表页）
-     */
+ /**
+ * 渲染点赞列表 HTML（带分页的独立列表页）
+ */
     private function renderLikesList($list) {
         if (empty($list)) {
             return '<p class="no-data">暂无点赞记录</p>';
         }
-        // 文章与自定义模型共用同一套卡片：标题 / 图片 / 链接口径由 InteractionTarget 统一给出
+ // 文章与自定义模型共用同一套卡片：标题 / 图片 / 链接口径由 InteractionTarget 统一给出
         $targets = InteractionTarget::resolveMany($list);
         $html = '<div class="member-like-list">';
         foreach ($list as $i => $row) {
@@ -2164,15 +2366,15 @@ $html .= '</tbody></table>';
         return $html;
     }
 
-    /**
-     * 渲染评论表格 HTML（带分页的独立列表页）
-     */
+ /**
+ * 渲染评论表格 HTML（带分页的独立列表页）
+ */
     private function renderCommentsTable($list) {
         if (empty($list)) {
             return '<p class="no-data">暂无评论</p>';
         }
-        // 目标列改由 InteractionTarget 按 (target_type, target_key) 解析：
-        // 模型 / 专题 / 留言目标的 article_id 会与同号文章撞号，不能直接用文章标题
+ // 目标列改由 InteractionTarget 按 (target_type, target_key) 解析：
+ // 模型 / 专题 / 留言目标的 article_id 会与同号文章撞号，不能直接用文章标题
         $targets = InteractionTarget::resolveMany($list);
         $html = '<table class="contribution-table">';
         $html .= '<thead><tr><th>内容</th><th>所属内容</th><th>时间</th><th>状态</th><th>操作</th></tr></thead>';
@@ -2190,7 +2392,7 @@ $html .= '</tbody></table>';
             } else {
                 $targetCell = '<span class="text-muted">' . e($target['title']) . '</span>';
             }
-            // 管理员回复（与留言板回复呈现保持一致；无回复时不渲染）
+ // 管理员回复（与留言板回复呈现保持一致；无回复时不渲染）
             $replyHtml = '';
             if (!empty($row['reply'])) {
                 $replyTime = !empty($row['reply_time']) ? format_time($row['reply_time'], 'Y-m-d H:i') : '';
@@ -2215,15 +2417,15 @@ $html .= '</tbody></table>';
         return $html;
     }
 
-    /**
-     * 渲染留言表格 HTML（带分页的独立列表页）
-     */
+ /**
+ * 渲染留言表格 HTML（带分页的独立列表页）
+ */
     private function renderGuestbookTable($list) {
         if (empty($list)) {
             return '<p class="no-data">暂无留言</p>';
         }
         $base = SITE_URL ?: '';
-        // 类别缓存
+ // 类别缓存
         $gbModel = $this->model('Guestbook');
         $catList = $gbModel->getCategoryList();
         $catMap = [];
@@ -2271,9 +2473,9 @@ $replyTime = !empty($row['reply_time']) ? format_time($row['reply_time'], 'Y-m-d
         return $html;
     }
 
-    /**
-     * 渲染分页 HTML
-     */
+ /**
+ * 渲染分页 HTML
+ */
     private function renderPagination($page, $totalPages, $action) {
         if ($totalPages <= 1) return '';
         $base = member_url($action);
@@ -2302,9 +2504,264 @@ $replyTime = !empty($row['reply_time']) ? format_time($row['reply_time'], 'Y-m-d
         return $html;
     }
 
-    /**
-     * 渲染验证码行 HTML
-     */
+ /**
+ * 验证通道未就绪时的明确提示（避免用户拿到「请获取验证码」却永远收不到码）
+ */
+    private function verifyUnavailableHint($mode) {
+        $phoneReady = \qbcms\Core\Auth\VerifyCodeService::channelReady('phone');
+        $mailReady  = \qbcms\Core\Auth\VerifyCodeService::channelReady('email');
+        if ($mode === 'phone' && !$phoneReady) {
+            return '本站开启了手机验证，但短信通道未配置完成，暂时无法注册，请联系管理员';
+        }
+        if ($mode === 'email' && !$mailReady) {
+            return '本站开启了邮箱验证，但邮件通道未配置完成，暂时无法注册，请联系管理员';
+        }
+        if ($mode === 'phone_or_email' && !$phoneReady && !$mailReady) {
+            return '本站开启了注册验证，但短信与邮件通道都未配置完成，暂时无法注册，请联系管理员';
+        }
+        return '';
+    }
+
+ /**
+ * 读取注册验证方式（none|phone|email|phone_or_email）
+ */
+    private function registerVerifyMode() {
+        $mode = (string)site_config('member_register_verify', 'none');
+        return in_array($mode, ['phone', 'email', 'phone_or_email'], true) ? $mode : 'none';
+    }
+
+ /**
+ * 读取登录方式（password|code|both）
+ */
+    private function loginMode() {
+        $mode = (string)site_config('member_login_mode', 'password');
+        $mode = in_array($mode, ['code', 'both'], true) ? $mode : 'password';
+ // 短信通道没配好时退回密码登录：否则「仅验证码」会把所有会员锁在门外
+        if ($mode !== 'password' && !\qbcms\Core\Auth\VerifyCodeService::channelReady('phone')) {
+            return 'password';
+        }
+        return $mode;
+    }
+
+ /**
+ * 按注册验证方式决定本次用哪个通道（phone|email），返回空串表示当前方式无法满足
+ */
+    private function resolveVerifyChannel($mode, $phone, $email) {
+        if ($mode === 'none') {
+            return '';
+        }
+        if ($mode === 'phone') {
+            return $phone !== '' ? 'phone' : '';
+        }
+        if ($mode === 'email') {
+            return $email !== null && $email !== '' ? 'email' : '';
+        }
+ // phone_or_email：优先手机，其次邮箱；同时要求该通道已配置可用
+        if ($phone !== '' && \qbcms\Core\Auth\VerifyCodeService::channelReady('phone')) {
+            return 'phone';
+        }
+        if ($email !== null && $email !== '' && \qbcms\Core\Auth\VerifyCodeService::channelReady('email')) {
+            return 'email';
+        }
+        if ($phone !== '') {
+            return 'phone';
+        }
+        return ($email !== null && $email !== '') ? 'email' : '';
+    }
+
+ /**
+ * 手机验证码登录：校验验证码 → 取会员 → 建会话（成功后写 $success）
+ * @return string 空串表示成功，否则为错误提示
+ */
+    private function loginBySmsCode($username, $identity, $clientIp, &$success, $memberModel) {
+        $phone = class_exists('\qbcms\Core\Sms') ? \qbcms\Core\Sms::normalizePhone($username) : '';
+        if ($phone === '') {
+            return '请先填写 11 位手机号，再获取验证码';
+        }
+
+        $vc = new \qbcms\Core\Auth\VerifyCodeService();
+        $vr = $vc->verify(\qbcms\Core\Auth\VerifyCodeService::SCENE_LOGIN, 'phone', $phone, (string)input('sms_code', '', 'post'));
+        if (!$vr['ok']) {
+            $memberModel->logLogin(0, $identity, 'fail', 'bad_sms_code');
+            login_attempt_fail('member', $identity, $clientIp);
+            return $vr['message'];
+        }
+
+        $lookup = $memberModel->findByIdentity($phone);
+        if (!empty($lookup['ambiguous'])) {
+            return '该手机号关联了多个账号，请改用用户名登录';
+        }
+        $row = $lookup['member'];
+        if (!$row) {
+            return '该手机号未注册，请先注册或改用密码登录';
+        }
+        if ((int)$row['status'] === 2) {
+            $memberModel->logLogin((int)$row['id'], $identity, 'fail', 'pending_audit');
+            return '账号正在审核中，审核通过后即可登录';
+        }
+        if ((int)$row['status'] !== 1) {
+            $memberModel->logLogin((int)$row['id'], $identity, 'fail', 'disabled');
+            return '账号已被禁用，请联系管理员';
+        }
+
+        login_attempt_clear('member', $identity);
+        session_regenerate_id(true);
+        $member = $memberModel->getByIdWithRole((int)$row['id']);
+        if ($member) {
+            unset($member['password']);
+            member_set_session($member);
+        }
+        $memberModel->updateById((int)$row['id'], [
+            'login_time'  => time(),
+            'login_ip'    => $clientIp,
+            'login_count' => (int)($row['login_count'] ?? 0) + 1,
+        ]);
+        $memberModel->logLogin((int)$row['id'], $identity, 'success', 'sms_code');
+        $success = '登录成功！正在跳转...';
+        header('Refresh: 2; url=' . $this->resolveLoginRedirect(input('redirect', '', 'post')));
+        hook('member.after_login', (int)$row['id'], $member ?? null);
+        return '';
+    }
+
+ /**
+ * 注册 / 换绑用的验证码区块（自动注入到 captcha_html，不依赖主题模板改动）
+ *
+ * @param string $scene register|bind
+ * @param string $mode  注册验证方式
+ */
+    private function buildVerifyCodeHtml($scene, $mode) {
+        if ($mode === 'none') {
+            return '';
+        }
+        $phoneReady = \qbcms\Core\Auth\VerifyCodeService::channelReady('phone');
+        $mailReady  = \qbcms\Core\Auth\VerifyCodeService::channelReady('email');
+        if (!$phoneReady && !$mailReady) {
+            return '<div class="verify-code-box"><div class="error-box" style="margin-bottom:12px;">站点尚未配置短信或邮件通道，暂时无法完成验证，请联系管理员。</div></div>';
+        }
+
+ // 通道提示：与后台设置保持一致，不列出会随配置漂移的清单
+        if ($mode === 'phone') {
+            $hint = '请先填写手机号，再点「获取验证码」';
+        } elseif ($mode === 'email') {
+            $hint = '请先填写邮箱，再点「获取验证码」';
+        } else {
+            $hint = '填写手机号或邮箱后点「获取验证码」，两选一即可';
+        }
+        $channels = $mode === 'phone' ? 'phone' : ($mode === 'email' ? 'email' : 'auto');
+
+        $sendUrl = member_url('sendCode');
+        $html = '<div class="verify-code-box" data-scene="' . htmlspecialchars($scene, ENT_QUOTES, 'UTF-8') . '" data-channel="' . $channels . '">'
+            . '<div class="form-group">'
+            . '<label>验证码 <span class="required">*</span></label>'
+            . '<div style="display:flex;gap:8px;align-items:center;">'
+            . '<input type="text" name="code" inputmode="numeric" maxlength="6" placeholder="6 位数字验证码" autocomplete="one-time-code" style="flex:1;">'
+            . '<button type="button" class="btn-send-code" onclick="qbSendCode(this)">获取验证码</button>'
+            . '</div>'
+            . '<div class="verify-tip" style="font-size:12px;color:#888;margin-top:6px;">' . $hint . '</div>'
+            . '</div>'
+            . '</div>';
+
+        $html .= $this->verifyCodeScript($sendUrl);
+        return $html;
+    }
+
+ /**
+ * 手机验证码登录区块（登录页注入）
+ */
+    private function buildCodeLoginHtml() {
+        $mode = $this->loginMode();
+        if ($mode === 'password' || !\qbcms\Core\Auth\VerifyCodeService::channelReady('phone')) {
+            return '';
+        }
+        $hidden = $mode === 'code' ? '' : 'display:none;';
+        $toggleText = $mode === 'code' ? '改用密码登录' : '用手机验证码登录';
+
+        $html = '<div id="qb-code-login" style="' . $hidden . '">'
+            . '<div class="form-group">'
+            . '<label>短信验证码 <span class="required">*</span></label>'
+            . '<div style="display:flex;gap:8px;align-items:center;">'
+            . '<input type="text" name="sms_code" inputmode="numeric" maxlength="6" placeholder="6 位数字验证码" autocomplete="one-time-code" style="flex:1;">'
+            . '<button type="button" class="btn-send-code" onclick="qbSendLoginCode(this)">获取验证码</button>'
+            . '</div>'
+            . '<div class="verify-tip" style="font-size:12px;color:#888;margin-top:6px;">账号框填手机号，点「获取验证码」</div>'
+            . '</div>'
+            . '</div>'
+            . '<input type="hidden" name="login_mode" id="qb-login-mode" value="' . ($mode === 'code' ? 'code' : 'password') . '">'
+            . '<p style="text-align:right;margin:0 0 12px;"><a href="javascript:;" id="qb-code-toggle" onclick="qbToggleCodeLogin()" style="font-size:13px;">' . $toggleText . '</a></p>'
+            . '<script>'
+            . 'function qbToggleCodeLogin(){'
+            . 'var box=document.getElementById("qb-code-login"),m=document.getElementById("qb-login-mode"),t=document.getElementById("qb-code-toggle");'
+            . 'var on=m.value!=="code";'
+            . 'm.value=on?"code":"password";'
+            . 'box.style.display=on?"":"none";'
+            . 't.innerHTML=on?"改用密码登录":"用手机验证码登录";'
+            . 'var pw=document.querySelector("input[name=password]");'
+            . 'var pwRow=pw?(pw.closest(".form-group")||pw.closest(".form-row")):null;'
+            . 'if(pwRow){pwRow.style.display=on?"none":"";}'
+            . '}'
+            . 'function qbSendLoginCode(btn){'
+            . 'var id=document.querySelector("input[name=username]");'
+            . 'qbPostCode(btn,{scene:"login",channel:"phone",target:(id?id.value:"")});'
+            . '}'
+            . '</script>';
+
+        $html .= $this->verifyCodeScript(member_url('sendCode'));
+        return $html;
+    }
+
+ /**
+ * 验证码前端脚本（注册验证 / 验证码登录共用）：一次注入，重复调用不重复输出
+ */
+    private function verifyCodeScript($sendUrl) {
+        static $printed = false;
+        if ($printed) {
+            return '';
+        }
+        $printed = true;
+
+        $url = json_encode($sendUrl, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        return '<script>'
+            . 'function qbPostCode(btn,payload){'
+            . 'var box=btn.closest(".verify-code-box")||btn.closest("#qb-code-login");'
+            . 'if(payload.channel==="auto"||!payload.channel){payload.channel="auto";}'
+            . 'var cap=document.querySelector("input[name=captcha]");'
+            . 'if(cap){payload.captcha=cap.value;}'
+            . 'btn.disabled=true;btn.dataset.label=btn.dataset.label||btn.innerHTML;btn.innerHTML="发送中…";'
+            . 'fetch(' . $url . ',{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(payload)})'
+            . '.then(function(r){return r.json();})'
+            . '.then(function(d){'
+            . 'var tip=box?box.querySelector(".verify-tip"):null;'
+            . 'if(tip){tip.textContent=d.message||"";tip.style.color=d.ok?"#2e7d32":"#d93025";}'
+            . 'if(d.ok){var left=d.cooldown&&d.cooldown>0?d.cooldown:60;'
+            . 'var timer=setInterval(function(){left--;btn.innerHTML=left+" 秒后重试";'
+            . 'if(left<=0){clearInterval(timer);btn.disabled=false;btn.innerHTML=btn.dataset.label;}},1000);'
+            . '}else{btn.disabled=false;btn.innerHTML=btn.dataset.label;}'
+            . '})'
+            . '.catch(function(){btn.disabled=false;btn.innerHTML=btn.dataset.label;'
+            . 'var tip=box?box.querySelector(".verify-tip"):null;if(tip){tip.textContent="网络异常，请稍后重试";tip.style.color="#d93025";}})'
+            . '}'
+            . 'function qbSendCode(btn){'
+            . 'var box=btn.closest(".verify-code-box");if(!box){return;}'
+            . 'var scene=box.getAttribute("data-scene")||"register";'
+            . 'var ch=box.getAttribute("data-channel")||"auto";'
+            . 'var phone=document.querySelector("input[name=phone]");'
+            . 'var email=document.querySelector("input[name=email]");'
+            . 'var target="";var channel=ch;'
+            . 'if(ch==="phone"){target=phone?phone.value:"";}'
+            . 'else if(ch==="email"){target=email?email.value:"";}'
+            . 'else{'
+            . 'if(phone&&phone.value.trim()!==""){channel="phone";target=phone.value;}'
+            . 'else if(email&&email.value.trim()!==""){channel="email";target=email.value;}'
+            . 'else{var tip=box.querySelector(".verify-tip");if(tip){tip.textContent="请先填写手机号或邮箱";tip.style.color="#d93025";}return;}'
+            . '}'
+            . 'qbPostCode(btn,{scene:scene,channel:channel,target:target});'
+            . '}'
+            . '</script>';
+    }
+
+ /**
+ * 渲染验证码行 HTML
+ */
     private function renderCaptchaRow($name) {
         $html = '<div class="captcha-row">';
         $html .= '<input type="text" name="captcha" class="captcha-input" placeholder="验证码" required>';
@@ -2313,9 +2770,9 @@ $replyTime = !empty($row['reply_time']) ? format_time($row['reply_time'], 'Y-m-d
         return $html;
     }
 
-    /**
-     * 渲染投稿列表 HTML（仪表板用，含编辑/删除链接）
-     */
+ /**
+ * 渲染投稿列表 HTML（仪表板用，含编辑/删除链接）
+ */
     private function renderArticlesList($list) {
         if (empty($list)) {
             return '<p class="no-data">暂无投稿</p>';
@@ -2341,9 +2798,9 @@ $replyTime = !empty($row['reply_time']) ? format_time($row['reply_time'], 'Y-m-d
         return $html;
     }
 
-    /**
-     * 渲染评论列表 HTML（仪表板用，含编辑/删除链接）
-     */
+ /**
+ * 渲染评论列表 HTML（仪表板用，含编辑/删除链接）
+ */
     private function renderCommentsList($list) {
         if (empty($list)) {
             return '<p class="no-data">暂无评论</p>';
@@ -2371,9 +2828,9 @@ $replyTime = !empty($row['reply_time']) ? format_time($row['reply_time'], 'Y-m-d
         return $html;
     }
 
-    /**
-     * 渲染留言列表 HTML（仪表板用，含编辑/删除链接）
-     */
+ /**
+ * 渲染留言列表 HTML（仪表板用，含编辑/删除链接）
+ */
     private function renderGuestbookList($list) {
         if (empty($list)) {
             return '<p class="no-data">暂无留言</p>';
@@ -2399,9 +2856,9 @@ $replyTime = !empty($row['reply_time']) ? format_time($row['reply_time'], 'Y-m-d
         return $html;
     }
 
-    /**
-     * 编辑评论（仅自己的评论）
-     */
+ /**
+ * 编辑评论（仅自己的评论）
+ */
     public function editComment() {
         if (!member_is_logged_in()) {
             redirect(member_url('login', ['redirect' => urlencode($_SERVER['REQUEST_URI'] ?? '/')]));
@@ -2433,7 +2890,7 @@ $replyTime = !empty($row['reply_time']) ? format_time($row['reply_time'], 'Y-m-d
             } elseif (mb_strlen($content) > 1000) {
                 $error = '评论内容不能超过1000字';
             } else {
-                // Reset status to pending if was published
+ // Reset status to pending if was published
                 $newStatus = ($comment['status'] == 1) ? 0 : $comment['status'];
                 $commentModel->updateById($id, [
                     'content' => $content,
@@ -2457,9 +2914,9 @@ $replyTime = !empty($row['reply_time']) ? format_time($row['reply_time'], 'Y-m-d
         ], 'dashboard');
     }
 
-    /**
-     * 删除评论（仅自己的评论，含确认）
-     */
+ /**
+ * 删除评论（仅自己的评论，含确认）
+ */
     public function deleteComment() {
         if (!member_is_logged_in()) {
             redirect(member_url('login'));
@@ -2496,9 +2953,9 @@ $replyTime = !empty($row['reply_time']) ? format_time($row['reply_time'], 'Y-m-d
         ], 'myComments');
     }
 
-    /**
-     * 编辑留言（仅自己的留言）
-     */
+ /**
+ * 编辑留言（仅自己的留言）
+ */
     public function editGuestbook() {
         if (!member_is_logged_in()) {
             redirect(member_url('login', ['redirect' => urlencode($_SERVER['REQUEST_URI'] ?? '/')]));
@@ -2555,9 +3012,9 @@ $replyTime = !empty($row['reply_time']) ? format_time($row['reply_time'], 'Y-m-d
         ], 'myGuestbook');
     }
 
-    /**
-     * 删除留言（仅自己的留言，含确认）
-     */
+ /**
+ * 删除留言（仅自己的留言，含确认）
+ */
     public function deleteGuestbook() {
         if (!member_is_logged_in()) {
             redirect(member_url('login'));

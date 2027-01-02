@@ -3,11 +3,11 @@
  * 管理角色创建/编辑表单视图
  *
  * 接收变量：
- * @var array|null     $role           角色数据（编辑时有值）
- * @var array          $permMap        权限点映射 [key => name]
- * @var array          $selectedPerms  已选权限
- * @var bool           $isSuper        是否为超级管理员（全部权限）
- * @var array          $admin          管理员信息
+ * @var array|null $role 角色数据（编辑时有值）
+ * @var array $permMap 权限点映射 [key => name]
+ * @var array $selectedPerms 已选权限
+ * @var bool $isSuper 是否为超级管理员（全部权限）
+ * @var array $admin 管理员信息
  */
 
 $isEdit = !empty($role);
@@ -46,7 +46,7 @@ $permGroupDefaults = [
     'business_type'      => '业务中心',
     'business_form'      => '业务中心',
     'business_trade'     => '业务中心',
-    // 办理环节、附件汇总与左侧菜单「业务中心」同组，避免落到「其他」里不方便找
+ // 办理环节、附件汇总与左侧菜单「业务中心」同组，避免落到「其他」里不方便找
     'stage_def'          => '业务中心',
     'attachment'         => '业务中心',
     'payment'            => '业务中心',
@@ -55,7 +55,7 @@ $permGroupDefaults = [
     'link_group'         => '站点展示',
 'admin_account'      => '管理权限',
     'admin_role'         => '管理权限',
-    // 权限点管理与左侧菜单「管理权限」同组
+ // 权限点管理与左侧菜单「管理权限」同组
     'permission_defs'    => '管理权限',
     'tag_guide'          => '模板标签',
     'tag_generator'      => '模板标签',
@@ -67,7 +67,7 @@ $permGroups = [];
 $registryGroups = (isset($registryGroups) && is_array($registryGroups)) ? $registryGroups : [];
 foreach ($permMap as $permKey => $permName) {
     $g = isset($registryGroups[$permKey]) ? trim((string)$registryGroups[$permKey]) : '';
-    // 注册表把 admin/member 作为范围哨兵，不当作分组名
+ // 注册表把 admin/member 作为范围哨兵，不当作分组名
     if (in_array($g, ['admin', 'member'], true)) {
         $g = '';
     }
@@ -75,7 +75,7 @@ foreach ($permMap as $permKey => $permName) {
         $g = isset($permGroupDefaults[$permKey]) ? $permGroupDefaults[$permKey] : '';
     }
     if ($g === '') {
-        // 动态权限：日志子权限归「系统设置」、自定义模型归「内容中心」、插件子权限归「应用中心」，其余兜底
+ // 动态权限：日志子权限归「系统设置」、自定义模型归「内容中心」、插件子权限归「应用中心」，其余兜底
         if (strpos($permKey, 'log_') === 0) {
             $g = '系统设置';
         } elseif (strpos($permKey, 'content_model_') === 0) {
@@ -207,7 +207,7 @@ function toggleAllPerms(checkbox) {
     if (checkbox.checked) {
         grid.style.opacity = '0.5';
         grid.style.pointerEvents = 'none';
-        // 取消所有单独勾选
+ // 取消所有单独勾选
         grid.querySelectorAll('input[type=checkbox]').forEach(function(cb) {
             cb.checked = false;
         });
@@ -243,7 +243,7 @@ document.querySelectorAll('.perm-group').forEach(function (group) {
     if (!toggle) { return; }
     var items = group.querySelectorAll('input[name="perms[]"]');
 
-    // 组全选框不参与表单提交，只联动本组 perms[]
+ // 组全选框不参与表单提交，只联动本组 perms[]
     toggle.addEventListener('change', function () {
         items.forEach(function (cb) {
             cb.checked = toggle.checked;
@@ -292,7 +292,7 @@ document.querySelectorAll('.perm-group').forEach(function (group) {
 .perm-checkbox input { margin-right: 8px; }
 .perm-checkbox code { background: var(--admin-surface-alt); padding: 0 4px; border-radius: 2px; }
 
-.form-actions { margin-top: 24px; display: flex; gap: 10px; align-items: center; }
+
 
 .btn { display: inline-block; padding: 8px 18px; border: none; border-radius: 4px; color: var(--admin-surface); font-size: 14px; cursor: pointer; text-decoration: none; }
 </style>

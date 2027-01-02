@@ -2,10 +2,10 @@
 /**
  * 友情链接表单视图
  *
- * @var array  $link
- * @var array  $groups
- * @var bool   $isEdit
- * @var array  $admin
+ * @var array $link
+ * @var array $groups
+ * @var bool $isEdit
+ * @var array $admin
  */
 $title = $isEdit ? '编辑链接' : '添加链接';
 ?>
@@ -25,18 +25,18 @@ $title = $isEdit ? '编辑链接' : '添加链接';
             <input type="hidden" name="id" value="<?php echo (int)($link['id'] ?? 0); ?>">
 
             <div class="form-row">
-                <div class="form-group" style="flex: 1;">
+                <div class="form-group u-grow">
                     <label>网站名称 <span class="required">*</span></label>
                     <input type="text" name="name" value="<?php echo e($link['name'] ?? ''); ?>" required maxlength="100">
                 </div>
-                <div class="form-group" style="flex: 1;">
+                <div class="form-group u-grow">
                     <label>网站URL <span class="required">*</span></label>
                     <input type="url" name="url" value="<?php echo e($link['url'] ?? ''); ?>" required maxlength="500" placeholder="https://">
                 </div>
             </div>
 
             <div class="form-row">
-                <div class="form-group" style="flex: 1;">
+                <div class="form-group u-grow">
                     <label>所属分组</label>
                     <select name="group_id">
                         <option value="0">-- 未分组 --</option>
@@ -47,7 +47,7 @@ $title = $isEdit ? '编辑链接' : '添加链接';
                         <?php endforeach; ?>
                     </select>
                 </div>
-                <div class="form-group" style="flex: 1;">
+                <div class="form-group u-grow">
                     <label>链接类型</label>
                     <select name="type">
                         <option value="0" <?php echo (($link['type'] ?? 0) == 0) ? 'selected' : ''; ?>>文字链接</option>
@@ -57,11 +57,11 @@ $title = $isEdit ? '编辑链接' : '添加链接';
             </div>
 
             <div class="form-row">
-                <div class="form-group" style="flex: 1;">
+                <div class="form-group u-grow">
                     <label>Logo/图片地址</label>
                     <input type="text" name="logo" value="<?php echo e($link['logo'] ?? ''); ?>" maxlength="255" placeholder="图片链接时填写">
                 </div>
-                <div class="form-group" style="flex: 1;">
+                <div class="form-group u-grow">
                     <label>联系邮箱</label>
                     <input type="email" name="email" value="<?php echo e($link['email'] ?? ''); ?>" maxlength="100">
                 </div>
@@ -73,12 +73,12 @@ $title = $isEdit ? '编辑链接' : '添加链接';
             </div>
 
             <div class="form-row">
-                <div class="form-group" style="flex: 1;">
+                <div class="form-group u-grow">
                     <label>排序权重</label>
                     <input type="number" name="sort_order" value="<?php echo (int)($link['sort_order'] ?? 0); ?>" min="0">
                     <p class="field-hint">数字越小越靠前</p>
                 </div>
-                <div class="form-group" style="flex: 1;">
+                <div class="form-group u-grow">
                     <label>审核状态</label>
                     <select name="status">
                         <option value="0" <?php echo (($link['status'] ?? 0) == 0) ? 'selected' : ''; ?>>待审核</option>

@@ -2,12 +2,12 @@
 /**
  * 主题配置项视图（theme.json settings）
  *
- * @var string     $themeName 主题目录名
+ * @var string $themeName 主题目录名
  * @var array|null $themeMeta theme.json 内容
- * @var array      $schema    配置项 schema
- * @var array      $values    当前值（默认值 ⊕ 站点已保存值）
- * @var string     $success   成功提示
- * @var string     $error     错误提示
+ * @var array $schema 配置项 schema
+ * @var array $values 当前值（默认值 ⊕ 站点已保存值）
+ * @var string $success 成功提示
+ * @var string $error 错误提示
  */
 $title = ($themeMeta !== null && !empty($themeMeta['title'])) ? (string)$themeMeta['title'] : $themeName;
 ?>
@@ -41,7 +41,7 @@ $title = ($themeMeta !== null && !empty($themeMeta['title'])) ? (string)$themeMe
                     <?php elseif ($field['type'] === 'checkbox'): ?>
                     <label style="display:inline-flex;align-items:center;gap:6px;">
                         <input type="checkbox" name="settings[<?php echo e($field['key']); ?>]" value="1" <?php echo !empty($val) ? 'checked' : ''; ?>>
-                        <span style="color:var(--admin-text-secondary);font-size:13px;">启用</span>
+                        <span class="u-secondary u-fs-13">启用</span>
                     </label>
                     <?php elseif ($field['type'] === 'color'): ?>
                     <input type="color" name="settings[<?php echo e($field['key']); ?>]" value="<?php echo e((string)$val); ?>" style="width:60px;height:32px;padding:0;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);">
@@ -70,7 +70,7 @@ $title = ($themeMeta !== null && !empty($themeMeta['title'])) ? (string)$themeMe
 .form-item:last-child { border-bottom: 0; }
 .form-label { width: 160px; flex: none; color: var(--admin-text); font-size: 14px; padding-top: 6px; }
 .form-input { flex: 1; }
-.form-actions { padding-top: 18px; display: flex; gap: 10px; }
+
 .alert { padding: 12px 16px; border-radius: 4px; margin-bottom: 16px; font-size: 14px; }
 .alert-success { background: var(--admin-success-bg); border: 1px solid #b7eb8f; color: #389e0d; }
 </style>

@@ -1,15 +1,15 @@
 <?php
 /**
- * 交易记录列表（P3 最小交易骨架）
+ * 交易记录列表（ 最小交易骨架）
  *
- * @var array  $rows       交易记录（含 business 标题与会员 ID）
- * @var array  $memberMap  会员 ID => 账号（昵称）
- * @var array  $totals     汇总：pending/paid/refunded（分）、count/pending_count
- * @var array  $bizMap     业务类型定义
- * @var string $payStatus  当前收款状态筛选
- * @var string $bizType    当前业务类型筛选
- * @var array  $payLabels  收款状态文案
- * @var array  $admin      管理员信息
+ * @var array $rows 交易记录（含 business 标题与会员 ID）
+ * @var array $memberMap 会员 ID => 账号（昵称）
+ * @var array $totals 汇总：pending/paid/refunded（分）、count/pending_count
+ * @var array $bizMap 业务类型定义
+ * @var string $payStatus 当前收款状态筛选
+ * @var string $bizType 当前业务类型筛选
+ * @var array $payLabels 收款状态文案
+ * @var array $admin 管理员信息
  */
 $paid     = (int)input('paid', 0, 'get');
 $refunded = (int)input('refunded', 0, 'get');
@@ -70,14 +70,14 @@ $pageUrl = function ($status) use ($bizType) {
 </div>
 
 <div class="card" style="margin-bottom:16px;padding:12px 16px;display:flex;gap:24px;flex-wrap:wrap;">
-    <div><span style="color:var(--admin-text-secondary);font-size:13px;">待收款</span>
+    <div><span class="u-secondary u-fs-13">待收款</span>
         <div style="font-size:18px;font-weight:600;color:#b45309;"><?php echo $money($totals['pending']); ?>
             <span style="font-size:12px;color:var(--admin-text-muted);font-weight:400;">（<?php echo (int)$totals['pending_count']; ?> 笔）</span></div></div>
-    <div><span style="color:var(--admin-text-secondary);font-size:13px;">已收款</span>
+    <div><span class="u-secondary u-fs-13">已收款</span>
         <div style="font-size:18px;font-weight:600;color:#15803d;"><?php echo $money($totals['paid']); ?></div></div>
-    <div><span style="color:var(--admin-text-secondary);font-size:13px;">已退款</span>
+    <div><span class="u-secondary u-fs-13">已退款</span>
         <div style="font-size:18px;font-weight:600;color:var(--admin-text-secondary);"><?php echo $money($totals['refunded']); ?></div></div>
-    <div><span style="color:var(--admin-text-secondary);font-size:13px;">交易笔数</span>
+    <div><span class="u-secondary u-fs-13">交易笔数</span>
         <div style="font-size:18px;font-weight:600;color:#334155;"><?php echo (int)$totals['count']; ?></div></div>
 </div>
 
@@ -85,7 +85,7 @@ $pageUrl = function ($status) use ($bizType) {
     <form method="get" action="<?php echo admin_url('BusinessTrade', 'index'); ?>" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
         <input type="hidden" name="c" value="BusinessTrade">
         <input type="hidden" name="a" value="index">
-        <label style="font-size:13px;color:var(--admin-text-secondary);">业务类型</label>
+        <label class="u-fs-13 u-secondary">业务类型</label>
         <select name="biz_type" class="form-select-inline" onchange="this.form.submit()">
             <option value="">全部</option>
             <?php foreach ($bizMap as $key => $def): ?>
@@ -97,7 +97,7 @@ $pageUrl = function ($status) use ($bizType) {
         <?php if ($payStatus !== ''): ?>
         <input type="hidden" name="pay_status" value="<?php echo e($payStatus); ?>">
         <?php endif; ?>
-        <span style="font-size:13px;color:var(--admin-text-muted);">共 <?php echo count($rows); ?> 条（最多显示最近 300 条）</span>
+        <span class="u-fs-13 u-muted">共 <?php echo count($rows); ?> 条（最多显示最近 300 条）</span>
     </form>
     <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
         <a href="<?php echo $pageUrl(''); ?>" class="filter-btn <?php echo $payStatus === '' ? 'active' : ''; ?>">全部</a>
@@ -117,12 +117,12 @@ $pageUrl = function ($status) use ($bizType) {
         <table class="data-table">
             <thead>
                 <tr>
-                    <th style="width:150px;">受理编号</th>
-                    <th style="width:110px;">业务类型</th>
+                    <th class="w-150">受理编号</th>
+                    <th class="w-110">业务类型</th>
                     <th>业务标题 / 会员</th>
-                    <th style="width:100px;">应收金额</th>
-                    <th style="width:90px;">收款状态</th>
-                    <th style="width:150px;">登记时间</th>
+                    <th class="w-100">应收金额</th>
+                    <th class="w-90">收款状态</th>
+                    <th class="w-150">登记时间</th>
                     <th style="width:280px;">操作</th>
                 </tr>
             </thead>
@@ -142,7 +142,7 @@ $pageUrl = function ($status) use ($bizType) {
                     <td><?php echo e($bizName); ?></td>
                     <td>
                         <div style="font-weight:600;color:#334155;"><?php echo e((string)(isset($r['biz_title']) ? $r['biz_title'] : '')); ?></div>
-                        <div style="color:var(--admin-text-muted);font-size:12px;">
+                        <div class="u-muted u-fs-12">
                             <?php echo $mid > 0 ? e(isset($memberMap[$mid]) ? $memberMap[$mid] : '会员#' . $mid) : '游客'; ?>
                             <?php if ($bid > 0): ?>
                             · <a href="<?php echo admin_url('Business', 'index', ['view' => 'all']); ?>" style="color:var(--admin-primary);">到工作台查看</a>
@@ -152,7 +152,7 @@ $pageUrl = function ($status) use ($bizType) {
                     <td>
                         <?php if ((int)$r['amount'] > 0): ?>
                             <?php echo $money((int)$r['amount']); ?>
-                            <?php if ($qty > 1): ?><span style="color:var(--admin-text-muted);font-size:12px;">×<?php echo $qty; ?></span><?php endif; ?>
+                            <?php if ($qty > 1): ?><span class="u-muted u-fs-12">×<?php echo $qty; ?></span><?php endif; ?>
                         <?php else: ?>
                             <span style="color:#b45309;font-weight:600;" title="系统无法可靠估算，请在此录入应收金额">待核定</span>
                         <?php endif; ?>
@@ -168,7 +168,7 @@ $pageUrl = function ($status) use ($bizType) {
                         <span class="badge badge-muted">已退款</span>
                         <?php endif; ?>
                     </td>
-                    <td style="font-size:12px;color:var(--admin-text-secondary);">
+                    <td class="u-fs-12 u-secondary">
                         <?php
                         $ts = $status === \qbcms\Core\Db\BusinessSchema::PAY_REFUNDED ? (int)$r['refund_time']
                             : ($status === \qbcms\Core\Db\BusinessSchema::PAY_PAID ? (int)$r['paid_time'] : (int)$r['create_time']);
@@ -186,31 +186,31 @@ $pageUrl = function ($status) use ($bizType) {
                             <input type="text" name="amount" value="<?php echo (int)$r['amount'] > 0 ? e(number_format((int)$r['amount'] / 100, 2, '.', '')) : ''; ?>"
                                    placeholder="<?php echo (int)$r['amount'] > 0 ? '金额（元）' : '填入应收金额'; ?>"
                                    title="应收金额（元），按实际应收费用核定后可修改" style="width:92px;padding:3px 6px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);">
-                            <button type="submit" class="btn-mini" onclick="return confirm('按输入的金额更新应收金额？');">改金额</button>
+                            <button type="submit" class="btn-mini" onclick="return confirm('确定按输入的金额更新应收金额吗？');">改金额</button>
                         </form>
                         <form method="post" action="<?php echo admin_url('BusinessTrade', 'confirm'); ?>" style="display:inline-block;">
                             <input type="hidden" name="_token" value="<?php echo e($_SESSION['csrf_token'] ?? ''); ?>">
                             <input type="hidden" name="id" value="<?php echo (int)$r['id']; ?>">
                             <input type="text" name="note" placeholder="收款备注（可选）" style="width:120px;padding:3px 6px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);">
-                            <button type="submit" class="btn-mini" onclick="return confirm('确认已收到该笔款项？');">确认收款</button>
+                            <button type="submit" class="btn-mini" onclick="return confirm('确定已收到该笔款项吗？');">确认收款</button>
                         </form>
                         <form method="post" action="<?php echo admin_url('BusinessTrade', 'voidAmount'); ?>" style="display:inline-block;">
                             <input type="hidden" name="_token" value="<?php echo e($_SESSION['csrf_token'] ?? ''); ?>">
                             <input type="hidden" name="id" value="<?php echo (int)$r['id']; ?>">
-                            <button type="submit" class="btn-mini" onclick="return confirm('作废该笔应收？作废后不再计入待收款；业务若重新受理可再恢复。');">作废</button>
+                            <button type="submit" class="btn-mini" onclick="return confirm('确定作废该笔应收吗？作废后不再计入待收款；业务若重新受理可再恢复。');">作废</button>
                         </form>
                         <?php elseif ($status === \qbcms\Core\Db\BusinessSchema::PAY_PAID): ?>
                         <form method="post" action="<?php echo admin_url('BusinessTrade', 'refund'); ?>" style="display:inline-block;">
                             <input type="hidden" name="_token" value="<?php echo e($_SESSION['csrf_token'] ?? ''); ?>">
                             <input type="hidden" name="id" value="<?php echo (int)$r['id']; ?>">
                             <input type="text" name="note" placeholder="退款说明（必填）" style="width:120px;padding:3px 6px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius);">
-                            <button type="submit" class="btn-mini btn-danger-mini" onclick="return confirm('登记退款？请确认退款已实际完成。');">登记退款</button>
+                            <button type="submit" class="btn-mini btn-danger-mini" onclick="return confirm('确定登记退款吗？请确认退款已实际完成。');">登记退款</button>
                         </form>
                         <?php elseif ($status === \qbcms\Core\Db\BusinessSchema::PAY_VOID): ?>
                         <form method="post" action="<?php echo admin_url('BusinessTrade', 'restoreAmount'); ?>" style="display:inline-block;">
                             <input type="hidden" name="_token" value="<?php echo e($_SESSION['csrf_token'] ?? ''); ?>">
                             <input type="hidden" name="id" value="<?php echo (int)$r['id']; ?>">
-                            <button type="submit" class="btn-mini" onclick="return confirm('恢复为待收款？请确认该业务仍需收取该笔费用。');">恢复待收款</button>
+                            <button type="submit" class="btn-mini" onclick="return confirm('确定恢复为待收款吗？请确认该业务仍需收取该笔费用。');">恢复待收款</button>
                         </form>
                         <?php else: ?>
                         <span style="color:#bbb;font-size:12px;">已完结</span>

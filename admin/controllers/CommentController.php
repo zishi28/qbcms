@@ -15,9 +15,9 @@ class CommentController extends Controller
         $this->checkAdminLogin();
     }
 
-    /**
-     * 评论列表（分页）
-     */
+ /**
+ * 评论列表（分页）
+ */
     public function index() {
         $commentModel = $this->model('Comment');
 
@@ -28,13 +28,13 @@ class CommentController extends Controller
             $pageSize = get_admin_pagesize('comment');
         }
 
-        // 状态筛选：-1=全部, 0=待审核, 1=已通过
+ // 状态筛选：-1=全部, 0=待审核, 1=已通过
         $status = (int)input('status', -1, 'get');
 
         $result = $commentModel->getAdminList($page, $pageSize, $status);
 
-        // 评论目标归属：可能是文章，也可能是自定义模型内容。标题与所属模型统一由
-        // InteractionTarget 解析（不按记录 ID 猜模型；历史行缺少模型标识时按「不可归属」呈现）。
+ // 评论目标归属：可能是文章，也可能是自定义模型内容。标题与所属模型统一由
+ // InteractionTarget 解析（不按记录 ID 猜模型；历史行缺少模型标识时按「不可归属」呈现）。
         $modelTitles = $this->modelTitleMap();
         $list = $result['list'];
         foreach ($list as $i => $row) {
@@ -55,10 +55,10 @@ class CommentController extends Controller
         ]);
     }
 
-    /**
-     * 内容模型标识 → 中文显示名
-     * @return array ['product' => '产品', ...]
-     */
+ /**
+ * 内容模型标识 → 中文显示名
+ * @return array ['product' => '产品', ...]
+ */
     private function modelTitleMap() {
         $out = [];
         try {
@@ -76,13 +76,13 @@ class CommentController extends Controller
         return $out;
     }
 
-    /**
-     * 评论目标所属内容模型的展示文案
-     *
-     * @param array $target      InteractionTarget 的解析结果
-     * @param array $modelTitles 模型标识 → 显示名
-     * @return string
-     */
+ /**
+ * 评论目标所属内容模型的展示文案
+ *
+ * @param array $target InteractionTarget 的解析结果
+ * @param array $modelTitles 模型标识 → 显示名
+ * @return string
+ */
     private function targetModelLabel(array $target, array $modelTitles) {
         $type = isset($target['type']) ? (string)$target['type'] : 'article';
         if ($type === 'article') {
@@ -94,7 +94,7 @@ class CommentController extends Controller
         if ($type === 'guestbook') {
             return '留言板';
         }
-        // 相册插件互动目标（图片评论复用系统评论表）
+ // 相册插件互动目标（图片评论复用系统评论表）
         if ($type === 'album_photo') {
             return '相册图片';
         }
@@ -103,8 +103,8 @@ class CommentController extends Controller
         }
         if ($type === 'model') {
             $key = isset($target['key']) ? (string)$target['key'] : '';
-            // 两种情况统一按「不可归属」：引入模型标识之前的历史评论（无标识）、
-            // 以及标识已对应不到现有模型的评论。均不按记录 ID 反推。
+ // 两种情况统一按「不可归属」：引入模型标识之前的历史评论（无标识）、
+ // 以及标识已对应不到现有模型的评论。均不按记录 ID 反推。
             if ($key === '' || !isset($modelTitles[$key])) {
                 return '不可归属';
             }
@@ -113,16 +113,16 @@ class CommentController extends Controller
         return '—';
     }
 
-    /**
-     * 评论目标所属模型在后台的入口地址（可点击查看该模型的内容）
-     *
-     * 自定义模型进入该模型的内容管理页；文章进入文章管理页。
-     * 无法归属（缺少模型标识或标识已对应不到现有模型）与专题 / 留言板不提供链接。
-     *
-     * @param array $target      InteractionTarget 的解析结果
-     * @param array $modelTitles 模型标识 → 显示名（用于判断标识是否仍可用）
-     * @return string 空串表示不提供链接
-     */
+ /**
+ * 评论目标所属模型在后台的入口地址（可点击查看该模型的内容）
+ *
+ * 自定义模型进入该模型的内容管理页；文章进入文章管理页。
+ * 无法归属（缺少模型标识或标识已对应不到现有模型）与专题 / 留言板不提供链接。
+ *
+ * @param array $target InteractionTarget 的解析结果
+ * @param array $modelTitles 模型标识 → 显示名（用于判断标识是否仍可用）
+ * @return string 空串表示不提供链接
+ */
     private function targetModelUrl(array $target, array $modelTitles) {
         $type = isset($target['type']) ? (string)$target['type'] : 'article';
         if ($type === 'article') {
@@ -138,9 +138,9 @@ class CommentController extends Controller
         return '';
     }
 
-    /**
-     * 批量删除评论
-     */
+ /**
+ * 批量删除评论
+ */
     public function batchDelete() {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(admin_url('Comment'));
@@ -170,9 +170,9 @@ class CommentController extends Controller
         redirect(admin_url('Comment') . '&deleted=' . $count);
     }
 
-    /**
-     * 批量修改评论状态
-     */
+ /**
+ * 批量修改评论状态
+ */
     public function batchStatus() {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(admin_url('Comment'));
@@ -194,15 +194,15 @@ class CommentController extends Controller
         redirect(admin_url('Comment') . ($status == 1 ? '&approved=' : '&unapproved=') . count($ids));
     }
 
-    /**
-     * 审核通过
-     */
+ /**
+ * 审核通过
+ */
     public function approve() {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(admin_url('Comment'));
         }
-        // 修复：行内表单的 id 位于 action 查询串中（POST body 仅含 _token），
-        // 必须从 GET 读取；为兼容把 id 放进 body 的调用方，GET 缺失时回退 POST。
+ // 行内表单的 id 位于 action 查询串中（POST body 仅含 _token），
+ // 必须从 GET 读取；为兼容把 id 放进 body 的调用方，GET 缺失时回退 POST。
         $id = $this->resolveCommentId();
         if ($id <= 0) {
             redirect(admin_url('Comment'));
@@ -222,14 +222,14 @@ class CommentController extends Controller
         redirect(admin_url('Comment') . '&approved=1');
     }
 
-    /**
-     * 取消审核（隐藏）
-     */
+ /**
+ * 取消审核（隐藏）
+ */
     public function unapprove() {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(admin_url('Comment'));
         }
-        // 修复：同 approve()，id 从 action 查询串（GET）读取。
+ // 同 approve，id 从 action 查询串（GET）读取。
         $id = $this->resolveCommentId();
         if ($id <= 0) {
             redirect(admin_url('Comment'));
@@ -249,9 +249,9 @@ class CommentController extends Controller
         redirect(admin_url('Comment') . '&unapproved=1');
     }
 
-    /**
-     * 管理员回复评论
-     */
+ /**
+ * 管理员回复评论
+ */
     public function reply() {
         $id = $this->resolveCommentId();
         if ($id <= 0) {
@@ -272,8 +272,8 @@ class CommentController extends Controller
 
         $admin = $this->getAdmin();
 
-        // reply_time 语义为「首次回复时间」，作为回复时效的判定基准：仅首次回复时写入，此后修改不再改动；
-        // 「最后修改时间」由 reply_update_time 单独记录，每次保存都刷新，两者互不覆盖。
+ // reply_time 语义为「首次回复时间」，作为回复时效的判定基准：仅首次回复时写入，此后修改不改动；
+ // 「最后修改时间」由 reply_update_time 单独记录，每次保存都刷新，两者互不覆盖。
         $now = time();
         $data = [
             'reply'             => $safeReply,
@@ -292,15 +292,15 @@ class CommentController extends Controller
         redirect(admin_url('Comment') . '&replied=1');
     }
 
-    /**
-     * 删除评论（先存入回收站再删除）
-     */
+ /**
+ * 删除评论（先存入回收站再删除）
+ */
     public function delete() {
-        // M1 修复：删除操作强制 POST，防止 CSRF 诱导
+ // 删除操作强制 POST，防止 CSRF 诱导
         if (PHP_SAPI !== 'cli' && $_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(admin_url('Comment'));
         }
-        // 删除链接由后台全局 JS（layout.php）转换为 POST 表单，并把查询串参数（含 id）写入 body，故此处读 POST。
+ // 删除链接由后台全局 JS（layout.php）转换为 POST 表单，并把查询串参数（含 id）写入 body，故此处读 POST。
         $id = (int)input('id', 0, 'post');
         if ($id <= 0) {
             redirect(admin_url('Comment'));
@@ -308,7 +308,7 @@ class CommentController extends Controller
 
         $commentModel = $this->model('Comment');
 
-        // 先保存到回收站
+ // 先保存到回收站
         $comment = $commentModel->findById($id);
         if ($comment) {
             $recycleModel = $this->model('Recycle');
@@ -321,14 +321,14 @@ class CommentController extends Controller
         redirect(admin_url('Comment') . '&deleted=1');
     }
 
-    /**
-     * 解析评论 ID
-     *
-     * 行内操作表单的 id 位于 action 查询串中，POST body 仅含 CSRF 令牌；
-     * 因此优先从 GET 读取，GET 缺失时回退 POST（兼容全局 JS 转换的删除式 POST）。
-     *
-     * @return int
-     */
+ /**
+ * 解析评论 ID
+ *
+ * 行内操作表单的 id 位于 action 查询串中，POST body 仅含 CSRF 令牌；
+ * 因此优先从 GET 读取，GET 缺失时回退 POST（兼容全局 JS 转换的删除式 POST）。
+ *
+ * @return int
+ */
     private function resolveCommentId() {
         $id = (int)input('id', 0, 'get');
         if ($id <= 0) {
@@ -337,15 +337,15 @@ class CommentController extends Controller
         return $id;
     }
 
-    /**
-     * 评论状态/回复变更后刷新受影响的产物与缓存
-     *
-     * 说明：StaticHtml::trigger() 内部会先无条件清理页面缓存域，因此即便站点未开启静态化，
-     * 页面输出缓存也会失效；这里再按目标类型补一次静态页刷新，避免修复后前台仍显示旧状态。
-     *
-     * @param array $comment 变更前的评论行（含 article_id / target_type）
-     * @return void
-     */
+ /**
+ * 评论状态/回复变更后刷新受影响的产物与缓存
+ *
+ * 说明：StaticHtml::trigger 内部会先无条件清理页面缓存域，因此即便站点未开启静态化，
+ * 页面输出缓存也会失效；这里再按目标类型补一次静态页刷新，避免前台仍显示缓存状态。
+ *
+ * @param array $comment 变更前的评论行（含 article_id / target_type）
+ * @return void
+ */
     private function refreshCommentTarget($comment) {
         $targetId = isset($comment['article_id']) ? (int)$comment['article_id'] : 0;
         $targetType = isset($comment['target_type']) && $comment['target_type'] !== '' ? (string)$comment['target_type'] : 'article';
@@ -357,7 +357,7 @@ class CommentController extends Controller
                 Controller::clearCacheDomains(['page']);
             }
         } catch (\Throwable $e) {
-            // 刷新失败不阻断主流程（状态/回复已入库）
+ // 刷新失败不阻断主流程（状态/回复已入库）
         }
 
         $this->clearTplCache();

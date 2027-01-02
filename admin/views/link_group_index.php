@@ -29,36 +29,32 @@ $deleted = (int)input('deleted', 0, 'get');
 </div>
 
 <div class="panel">
-    <div class="panel-body" style="padding: 0;">
+    <div class="panel-body u-p0">
         <table class="data-table">
             <thead>
                 <tr>
-                    <th style="width: 70px;">ID</th>
-                    <th style="width: 60px;">排序</th>
+                    <th class="w-70">ID</th>
+                    <th class="w-60">排序</th>
                     <th>分组名称</th>
-                    <th style="width: 100px;">状态</th>
-                    <th style="width: 140px;">操作</th>
+                    <th class="w-100">状态</th>
+                    <th class="w-140">操作</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($groups)): ?>
-                <tr>
-                    <td colspan="5" style="text-align: center; padding: 40px; color: var(--admin-text-muted);">
-                        暂无分组，点击右上角"添加分组"创建
-                    </td>
-                </tr>
+                <?php echo admin_empty_row(5, '暂无分组，点击右上角"添加分组"创建'); ?>
                 <?php else: ?>
                     <?php foreach ($groups as $g): ?>
                     <tr>
                         <td style="text-align: center; font-weight: 600; color: #2d5be3;"><?php echo (int)$g['id']; ?></td>
-                        <td style="text-align: center;"><?php echo (int)$g['sort_order']; ?></td>
+                        <td class="u-center"><?php echo (int)$g['sort_order']; ?></td>
                         <td><?php echo e($g['name']); ?></td>
-                        <td style="text-align: center;">
+                        <td class="u-center">
                             <?php echo ($g['status'] ?? 1) == 1 ? '<span class="badge badge-success">启用</span>' : '<span class="badge badge-muted">禁用</span>'; ?>
                         </td>
                         <td>
                             <a href="<?php echo admin_url('LinkGroup', 'edit', ['id' => $g['id']]); ?>" class="btn btn-sm">编辑</a>
-                            <a href="<?php echo admin_url('LinkGroup', 'delete', ['id' => $g['id']]); ?>" class="btn btn-sm btn-danger" onclick="return confirm('确定删除？该分组下链接将移入未分组。')">删除</a>
+                            <a href="<?php echo admin_url('LinkGroup', 'delete', ['id' => $g['id']]); ?>" class="btn btn-sm btn-danger" onclick="return confirm('确定删除该分组吗？该分组下链接将移入未分组。')">删除</a>
                         </td>
                     </tr>
                     <?php endforeach; ?>

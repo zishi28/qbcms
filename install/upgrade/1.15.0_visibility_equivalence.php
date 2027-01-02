@@ -3,13 +3,13 @@
  * QBCMS 1.15.0 等价性测试：旧列判定 vs 统一可见性层
  *
  * 目的：证明「旧列 → 规则翻译（fromLegacy*）→ 统一判定」与改造前的输出逐条一致，
- *       使升级可以在不改前台行为的前提下进行；任何不一致直接以失败退出，便于回归拦截。
+ * 使升级可以在不改前台行为的前提下进行；任何不一致直接以失败退出，便于回归拦截。
  *
  * 覆盖矩阵：
- *   - 栏目：member_read ∈ {0,1} × member_restrict ∈ {inherit,on,off} × member_roles ∈ {"", "3"}
- *   - 文章：member_only ∈ {0,1} × member_roles ∈ {"", "3"}
- *   - 访客：roleId ∈ {0 游客, 1 普通会员, 3 白名单角色}
- *   - 模型：声明字段 {"", price}（字段级口径）
+ * - 栏目：member_read ∈ {0,1} × member_restrict ∈ {inherit,on,off} × member_roles ∈ {"", "3"}
+ * - 文章：member_only ∈ {0,1} × member_roles ∈ {"", "3"}
+ * - 访客：roleId ∈ {0 游客, 1 普通会员, 3 白名单角色}
+ * - 模型：声明字段 {"", price}（字段级口径）
  *
  * 用法：php install/upgrade/1.15.0_visibility_equivalence.php
  */
@@ -97,8 +97,8 @@ foreach ([0, 1] as $read) {
                 foreach ([0, 1, 3] as $roleId) {
                     $old = legacyCategoryState($cat, $opts, $roleId);
                     $new = ContentCapabilities::restrictedFieldsOf($cat, $opts, $roleId);
-                    // 字段清单只在「已受限」时才有意义：旧实现不受限时也回传声明清单，
-                    // 新实现不受限时返回空数组，两者等价，不能按字面比较。
+ // 字段清单只在「已受限」时才有意义：旧实现不受限时也回传声明清单，
+ // 新实现不受限时返回空数组，两者等价，不能按字面比较。
                     $ok  = ($old['limited'] === (bool)$new['limited'])
                         && (!$old['limited'] || cmpSet($old['fields'], $new['fields']));
                     $label = "栏目 read={$read} mode={$mode} roles='{$rolesRaw}' decl=" . implode(',', $decl) . " role={$roleId}";
@@ -131,7 +131,7 @@ foreach ([0, 1] as $memberOnly) {
     }
 }
 
-// 记录级口径（P0）：记录 audience=role 且栏目公开 → 游客/非白名单受限，白名单放行
+// 记录级口径：记录 audience=role 且栏目公开 → 游客/非白名单受限，白名单放行
 $record = ['visibility' => Visibility::encode(['audience' => 'role', 'roles' => [3]])];
 $openCat = ['member_read' => 0, 'member_restrict' => 'inherit', 'member_roles' => ''];
 foreach ([0 => true, 1 => true, 3 => false] as $roleId => $expectDenied) {
@@ -167,7 +167,7 @@ foreach ($recordCases as $label => $rule) {
         'category' => null,
         'model'    => Visibility::fromModel($modelOpts),
     ];
-    // 期望值用独立算法：模型 role[3] 与记录规则取交集（public/member 不改变模型；交集为空=无人可见）
+ // 期望值用独立算法：模型 role[3] 与记录规则取交集（public/member 不改变模型；交集为空=无人可见）
     foreach ([0 => '游客', 1 => '无角色会员', 2 => '普通会员', 3 => '高级会员'] as $roleId => $who) {
         if ($rule === null || $rule['audience'] === 'public' || $rule['audience'] === 'member') {
             $expect = ($roleId === 3);

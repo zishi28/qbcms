@@ -17,7 +17,7 @@ define('ROOT_PATH', dirname(__DIR__));
 
 // ===== 安装锁检测 =====
 // 注意：安装完成瞬间的跳转携带 done=1，需要放行以渲染"安装完成"页（含进入后台按钮）
-// 锁文件为 .installed（Linux 下默认隐藏，降低误删概率）；兼容旧版本生成的 install.lock
+// 锁文件为 .installed（Linux 下默认隐藏，降低误删概率）；兼容既有版本生成的 install.lock
 $lockFile = file_exists(ROOT_PATH . '/install/.installed') ? ROOT_PATH . '/install/.installed' : ROOT_PATH . '/install/install.lock';
 if (file_exists($lockFile) && !isset($_GET['done'])) {
     ?>
@@ -63,8 +63,10 @@ session_start();
 $step = isset($_GET['step']) ? (int)$_GET['step'] : 0;
 $action = isset($_POST['action']) ? $_POST['action'] : '';
 
-// 数据库结构升级共享库（覆盖升级场景在安装流程内完成 1.12.0 结构升级）
+// 数据库结构升级共享库（覆盖升级场景在安装流程内完成 结构升级）
 require_once __DIR__ . '/upgrade/upgrade_lib.php';
+// 无头 API / 会员 Token / 基础表结构
+require_once __DIR__ . '/upgrade/2.0.0_headless_api.php';
 
 // 处理安装须知同意
 if (isset($_GET['agree']) && $_GET['agree'] === '1') {
@@ -85,7 +87,7 @@ function redirect($url) { header("Location: $url"); exit; }
 /**
  * 渲染“安装正在进行中”阻断页（HTTP 409）
  *
- * 并发/重复点击安装时不再继续建表与写入初始数据，而是直接返回本页：
+ * 并发/重复点击安装时不继续建表与写入初始数据，而是直接返回本页：
  * 避免两条请求同时建表、重复写入管理员等初始数据（1062 唯一键冲突）造成半成品数据库。
  *
  * @param int $waitSec 建议等待秒数（用于提示与自动刷新）
@@ -129,35 +131,35 @@ function renderInstallingPage($waitSec = 60) {
 function checkEnv() {
     $checks = [];
 
-    // PHP 版本
+ // PHP 版本
     $checks['php'] = [
         'name' => 'PHP 版本 >= 7.3',
         'pass' => version_compare(PHP_VERSION, '7.3.0', '>='),
         'current' => '当前: ' . PHP_VERSION,
     ];
 
-    // PDO 扩展
+ // PDO 扩展
     $checks['pdo'] = [
         'name' => 'PDO 扩展',
         'pass' => extension_loaded('pdo'),
         'current' => extension_loaded('pdo') ? '已安装' : '未安装',
     ];
 
-    // PDO MySQL
+ // PDO MySQL
     $checks['pdo_mysql'] = [
         'name' => 'PDO MySQL 驱动',
         'pass' => extension_loaded('pdo_mysql'),
         'current' => extension_loaded('pdo_mysql') ? '已安装' : '未安装（可选，SQLite 可用时仍可安装）',
     ];
 
-    // PDO SQLite
+ // PDO SQLite
     $checks['pdo_sqlite'] = [
         'name' => 'PDO SQLite 驱动',
         'pass' => extension_loaded('pdo_sqlite'),
         'current' => extension_loaded('pdo_sqlite') ? '已安装' : '未安装（可选）',
     ];
 
-    // 至少有一个数据库驱动
+ // 至少有一个数据库驱动
     $hasDriver = extension_loaded('pdo_mysql') || extension_loaded('pdo_sqlite');
     $checks['db_driver'] = [
         'name' => '至少一种数据库驱动 (MySQL 或 SQLite)',
@@ -166,8 +168,8 @@ function checkEnv() {
     ];
 
 // 目录/文件写权限
-    // 注意：config.php 是文件路径，不存在时不能 mkdir（否则会被建成目录，导致后续写配置失败）；
-    // 文件不存在时应检查其所在目录是否可写。
+ // 注意：config.php 是文件路径，不存在时不能 mkdir（否则会被建成目录，导致后续写配置失败）；
+ // 文件不存在时应检查其所在目录是否可写。
     $writePaths = [
         'config' => ['path' => ROOT_PATH . '/config.php', 'type' => 'file'],
         'cache' => ['path' => ROOT_PATH . '/cache', 'type' => 'dir'],
@@ -180,7 +182,7 @@ function checkEnv() {
             @mkdir($path, 0755, true);
         }
         if ($item['type'] === 'file' && is_dir($path)) {
-            // 文件路径被目录占用（历史缺陷遗留），视为不可写
+ // 文件路径被目录占用（历史缺陷遗留），视为不可写
             $checks['write_' . $key] = [
                 'name' => '可写: ' . basename($path),
                 'pass' => false,
@@ -274,10 +276,10 @@ member_read INTEGER NOT NULL DEFAULT 0,
             member_roles TEXT NOT NULL DEFAULT ''
         )";
 
-        // v1.12.0：文章别名唯一索引（NULL 可多行共存；归一化后的值由服务层写入）
+ // 文章别名唯一索引（NULL 可多行共存；归一化后的值由服务层写入）
         $sqls['articles_alias_idx'] = "CREATE UNIQUE INDEX IF NOT EXISTS {$prefix}articles_alias_idx ON {$prefix}articles(alias)";
 
-        // v1.12.0：历史别名表——永久保留旧 slug 供 301 解析，alias 全站唯一
+ // 历史别名表——永久保留旧 slug 供 301 解析，alias 全站唯一
         $sqls['article_alias_history'] = "CREATE TABLE IF NOT EXISTS {$prefix}article_alias_history (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             article_id INTEGER NOT NULL,
@@ -287,7 +289,7 @@ member_read INTEGER NOT NULL DEFAULT 0,
         $sqls['article_alias_history_alias_idx'] = "CREATE UNIQUE INDEX IF NOT EXISTS {$prefix}article_alias_history_alias_idx ON {$prefix}article_alias_history(alias)";
         $sqls['article_alias_history_article_idx'] = "CREATE INDEX IF NOT EXISTS {$prefix}article_alias_history_article_idx ON {$prefix}article_alias_history(article_id)";
 
-        // v1.11.0：文章表索引随安装落地（与 ModelStore::ensureCoreIndexes 保持一致，纯安装即生效）
+ // 文章表索引随安装落地（与 ModelStore::ensureCoreIndexes 保持一致，纯安装即生效）
         $sqls['articles_category_idx'] = "CREATE INDEX IF NOT EXISTS {$prefix}articles_category_idx ON {$prefix}articles(category_id, status, create_time)";
         $sqls['articles_status_idx'] = "CREATE INDEX IF NOT EXISTS {$prefix}articles_status_idx ON {$prefix}articles(status, create_time)";
         $sqls['articles_c1_idx'] = "CREATE INDEX IF NOT EXISTS {$prefix}articles_c1_idx ON {$prefix}articles(status, member_only, is_top DESC, create_time DESC, id DESC)";
@@ -323,7 +325,7 @@ member_read INTEGER NOT NULL DEFAULT 0,
             category_id INTEGER DEFAULT 0
         )";
 
-        // v1.12.0：角色级投稿栏目授权（按会员角色批量授权栏目），与逐会员授权取并集
+ // 角色级投稿栏目授权（按会员角色批量授权栏目），与逐会员授权取并集
         $sqls['member_role_categories'] = "CREATE TABLE IF NOT EXISTS {$prefix}member_role_categories (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             role_id INTEGER DEFAULT 0,
@@ -656,7 +658,7 @@ admin_name TEXT NOT NULL DEFAULT '',
             created_at INTEGER NOT NULL DEFAULT 0
         )";
 
-        // 波次 3：动态内容模型 / 字段引擎（只增表，不改既有表结构）
+ // 波次 3：动态内容模型 / 字段引擎（只增表，不改既有表结构）
         $sqls['models'] = "CREATE TABLE IF NOT EXISTS {$prefix}models (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name VARCHAR(32) NOT NULL,
@@ -670,7 +672,7 @@ admin_name TEXT NOT NULL DEFAULT '',
             create_time INTEGER NOT NULL DEFAULT 0,
             update_time INTEGER NOT NULL DEFAULT 0
         )";
-        // 唯一约束改为显式索引（与 ModelSchema::ensure() 的索引名一致，避免两套结构发散）
+ // 唯一约束采用显式索引（与 ModelSchema::ensure 的索引名一致，避免两套结构发散）
         $sqls['models_ukey_name'] = "CREATE UNIQUE INDEX IF NOT EXISTS {$prefix}models_ukey_name ON {$prefix}models(name)";
         $sqls['models_status_idx'] = "CREATE INDEX IF NOT EXISTS {$prefix}models_status_idx ON {$prefix}models(status, sort_order)";
 
@@ -696,7 +698,7 @@ admin_name TEXT NOT NULL DEFAULT '',
 $sqls['model_fields_ukey'] = "CREATE UNIQUE INDEX IF NOT EXISTS {$prefix}model_fields_ukey ON {$prefix}model_fields(model_id, name)";
         $sqls['model_fields_sort_idx'] = "CREATE INDEX IF NOT EXISTS {$prefix}model_fields_sort_idx ON {$prefix}model_fields(model_id, sort_order)";
 
-        // B0 业务域：通用业务记录 + 站内信（与 BusinessSchema 定义一致，只增表）
+ // 业务域：通用业务记录 + 站内信（与 BusinessSchema 定义一致，只增表）
         $sqls['business'] = "CREATE TABLE IF NOT EXISTS {$prefix}business (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             biz_type VARCHAR(32) NOT NULL DEFAULT '',
@@ -716,7 +718,7 @@ $sqls['model_fields_ukey'] = "CREATE UNIQUE INDEX IF NOT EXISTS {$prefix}model_f
         $sqls['business_member_idx'] = "CREATE INDEX IF NOT EXISTS {$prefix}business_member_idx ON {$prefix}business(member_id, status, create_time)";
         $sqls['business_type_idx'] = "CREATE INDEX IF NOT EXISTS {$prefix}business_type_idx ON {$prefix}business(biz_type, status)";
         $sqls['business_target_idx'] = "CREATE INDEX IF NOT EXISTS {$prefix}business_target_idx ON {$prefix}business(model, target_id)";
-        // v1.11.0：业务表索引随安装落地（后台工作台/会员中心按 id 排序）
+ // 业务表索引随安装落地（后台工作台/会员中心按 id 排序）
         $sqls['business_status_idx'] = "CREATE INDEX IF NOT EXISTS {$prefix}business_status_idx ON {$prefix}business(status, id DESC)";
         $sqls['business_member_id_idx'] = "CREATE INDEX IF NOT EXISTS {$prefix}business_member_id_idx ON {$prefix}business(member_id, id DESC)";
         $sqls['business_type_status_idx'] = "CREATE INDEX IF NOT EXISTS {$prefix}business_type_status_idx ON {$prefix}business(biz_type, status, id DESC)";
@@ -738,7 +740,7 @@ $sqls['model_fields_ukey'] = "CREATE UNIQUE INDEX IF NOT EXISTS {$prefix}model_f
         $sqls['message_member_idx'] = "CREATE INDEX IF NOT EXISTS {$prefix}message_member_idx ON {$prefix}message(member_id, is_read, create_time)";
         $sqls['message_business_idx'] = "CREATE INDEX IF NOT EXISTS {$prefix}message_business_idx ON {$prefix}message(business_id)";
 
-        // B0 业务域：表单定义表（业务提交统一入口，按 biz_type 一条）
+ // 业务域：表单定义表（业务提交统一入口，按 biz_type 一条）
         $sqls['form_def'] = "CREATE TABLE IF NOT EXISTS {$prefix}form_def (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             biz_type VARCHAR(32) NOT NULL DEFAULT '',
@@ -750,7 +752,7 @@ $sqls['model_fields_ukey'] = "CREATE UNIQUE INDEX IF NOT EXISTS {$prefix}model_f
         )";
         $sqls['form_def_ukey_biz'] = "CREATE UNIQUE INDEX IF NOT EXISTS {$prefix}form_def_ukey_biz ON {$prefix}form_def(biz_type)";
 
-        // B2 业务类型表：业务类型的真源（代码 defaults 只作种子）
+ // 业务类型表：业务类型的真源（代码 defaults 只作种子）
         $sqls['business_type'] = "CREATE TABLE IF NOT EXISTS {$prefix}business_type (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             biz_key VARCHAR(32) NOT NULL DEFAULT '',
@@ -779,7 +781,7 @@ $sqls['model_fields_ukey'] = "CREATE UNIQUE INDEX IF NOT EXISTS {$prefix}model_f
         $sqls['business_type_ukey_key'] = "CREATE UNIQUE INDEX IF NOT EXISTS {$prefix}business_type_ukey_key ON {$prefix}business_type(biz_key)";
         $sqls['business_type_enabled_idx'] = "CREATE INDEX IF NOT EXISTS {$prefix}business_type_enabled_idx ON {$prefix}business_type(enabled, sort_order)";
 
-        // P0 提交防护：频率限制与短时去重（attempt 尝试 / submit 成功指纹）
+ // 提交防护：频率限制与短时去重（attempt 尝试 / submit 成功指纹）
         $sqls['business_guard'] = "CREATE TABLE IF NOT EXISTS {$prefix}business_guard (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             scope VARCHAR(16) NOT NULL DEFAULT 'attempt',
@@ -794,7 +796,7 @@ $sqls['model_fields_ukey'] = "CREATE UNIQUE INDEX IF NOT EXISTS {$prefix}model_f
         $sqls['business_guard_member_idx'] = "CREATE INDEX IF NOT EXISTS {$prefix}business_guard_member_idx ON {$prefix}business_guard(member_id, create_time)";
         $sqls['business_guard_ip_idx'] = "CREATE INDEX IF NOT EXISTS {$prefix}business_guard_ip_idx ON {$prefix}business_guard(ip, create_time)";
 
-        // P0 流转日志：每次状态变更/撤回/重提留痕，处理意见可追溯
+ // 流转日志：每次状态变更/撤回/重提留痕，处理意见可追溯
         $sqls['business_log'] = "CREATE TABLE IF NOT EXISTS {$prefix}business_log (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             business_id INTEGER NOT NULL DEFAULT 0,
@@ -808,7 +810,7 @@ $sqls['model_fields_ukey'] = "CREATE UNIQUE INDEX IF NOT EXISTS {$prefix}model_f
         )";
         $sqls['business_log_biz_idx'] = "CREATE INDEX IF NOT EXISTS {$prefix}business_log_biz_idx ON {$prefix}business_log(business_id, create_time)";
 
-        // P3 交易最小骨架：交易记录（金额以分为单位，收款状态人工登记）
+ // 交易最小骨架：交易记录（金额以分为单位，收款状态人工登记）
         $sqls['business_trade'] = "CREATE TABLE IF NOT EXISTS {$prefix}business_trade (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             business_id INTEGER NOT NULL DEFAULT 0,
@@ -826,7 +828,7 @@ $sqls['model_fields_ukey'] = "CREATE UNIQUE INDEX IF NOT EXISTS {$prefix}model_f
         $sqls['business_trade_ukey_biz'] = "CREATE UNIQUE INDEX IF NOT EXISTS {$prefix}business_trade_ukey_biz ON {$prefix}business_trade(business_id)";
         $sqls['business_trade_status_idx'] = "CREATE INDEX IF NOT EXISTS {$prefix}business_trade_status_idx ON {$prefix}business_trade(pay_status, create_time)";
 
-        // 支付订单：需先付款才受理的业务（应聘保证金）下单时生成
+ // 支付订单：需先付款才受理的业务（应聘保证金）下单时生成
         $sqls['payment_order'] = "CREATE TABLE IF NOT EXISTS {$prefix}payment_order (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             order_no VARCHAR(40) NOT NULL DEFAULT '',
@@ -866,7 +868,7 @@ $sqls['model_fields_ukey'] = "CREATE UNIQUE INDEX IF NOT EXISTS {$prefix}model_f
         $sqls['payment_order_biz_idx'] = "CREATE INDEX IF NOT EXISTS {$prefix}payment_order_biz_idx ON {$prefix}payment_order(business_id)";
         $sqls['payment_order_status_idx'] = "CREATE INDEX IF NOT EXISTS {$prefix}payment_order_status_idx ON {$prefix}payment_order(status, create_time)";
     } else {
-        // MySQL
+ // MySQL
         $engine = 'InnoDB';
         $charset = 'utf8mb4';
 
@@ -954,7 +956,7 @@ $sqls['model_fields_ukey'] = "CREATE UNIQUE INDEX IF NOT EXISTS {$prefix}model_f
             UNIQUE KEY `articles_alias_idx` (`alias`)
         ) ENGINE={$engine} DEFAULT CHARSET={$charset}";
 
-        // v1.12.0：历史别名表——永久保留旧 slug 供 301 解析，alias 全站唯一
+ // 历史别名表——永久保留旧 slug 供 301 解析，alias 全站唯一
         $sqls['article_alias_history'] = "CREATE TABLE IF NOT EXISTS `{$prefix}article_alias_history` (
             `id` INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
             `article_id` INT UNSIGNED NOT NULL,
@@ -995,7 +997,7 @@ $sqls['model_fields_ukey'] = "CREATE UNIQUE INDEX IF NOT EXISTS {$prefix}model_f
             INDEX (`category_id`)
         ) ENGINE={$engine} DEFAULT CHARSET={$charset}";
 
-        // v1.12.0：角色级投稿栏目授权（按会员角色批量授权栏目），与逐会员授权取并集
+ // 角色级投稿栏目授权（按会员角色批量授权栏目），与逐会员授权取并集
         $sqls['member_role_categories'] = "CREATE TABLE IF NOT EXISTS `{$prefix}member_role_categories` (
             `id` INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
             `role_id` INT UNSIGNED DEFAULT 0,
@@ -1350,7 +1352,7 @@ $sqls['article_favorites'] = "CREATE TABLE IF NOT EXISTS `{$prefix}article_favor
             INDEX (`created_at`)
         ) ENGINE={$engine} DEFAULT CHARSET={$charset}";
 
-        // 波次 3：动态内容模型 / 字段引擎（只增表，不改既有表结构）
+ // 波次 3：动态内容模型 / 字段引擎（只增表，不改既有表结构）
         $sqls['models'] = "CREATE TABLE IF NOT EXISTS `{$prefix}models` (
             `id` INT AUTO_INCREMENT NOT NULL PRIMARY KEY,
             `name` VARCHAR(32) NOT NULL,
@@ -1389,7 +1391,7 @@ $sqls['article_favorites'] = "CREATE TABLE IF NOT EXISTS `{$prefix}article_favor
 KEY `model_fields_sort_idx` (`model_id`, `sort_order`)
         ) ENGINE={$engine} DEFAULT CHARSET={$charset}";
 
-        // B0 业务域：通用业务记录 + 站内信（与 BusinessSchema 定义一致，只增表）
+ // 业务域：通用业务记录 + 站内信（与 BusinessSchema 定义一致，只增表）
         $sqls['business'] = "CREATE TABLE IF NOT EXISTS `{$prefix}business` (
             `id` INT AUTO_INCREMENT NOT NULL PRIMARY KEY,
             `biz_type` VARCHAR(32) NOT NULL DEFAULT '',
@@ -1430,7 +1432,7 @@ KEY `model_fields_sort_idx` (`model_id`, `sort_order`)
             KEY `message_business_idx` (`business_id`)
         ) ENGINE={$engine} DEFAULT CHARSET={$charset}";
 
-        // B0 业务域：表单定义表（业务提交统一入口，按 biz_type 一条）
+ // 业务域：表单定义表（业务提交统一入口，按 biz_type 一条）
         $sqls['form_def'] = "CREATE TABLE IF NOT EXISTS `{$prefix}form_def` (
             `id` INT AUTO_INCREMENT NOT NULL PRIMARY KEY,
             `biz_type` VARCHAR(32) NOT NULL DEFAULT '',
@@ -1442,7 +1444,7 @@ KEY `model_fields_sort_idx` (`model_id`, `sort_order`)
             UNIQUE KEY `form_def_ukey_biz` (`biz_type`)
         ) ENGINE={$engine} DEFAULT CHARSET={$charset}";
 
-        // B2 业务类型表：业务类型的真源（代码 defaults 只作种子）
+ // 业务类型表：业务类型的真源（代码 defaults 只作种子）
         $sqls['business_type'] = "CREATE TABLE IF NOT EXISTS `{$prefix}business_type` (
             `id` INT AUTO_INCREMENT NOT NULL PRIMARY KEY,
             `biz_key` VARCHAR(32) NOT NULL DEFAULT '',
@@ -1471,7 +1473,7 @@ KEY `model_fields_sort_idx` (`model_id`, `sort_order`)
             KEY `business_type_enabled_idx` (`enabled`, `sort_order`)
         ) ENGINE={$engine} DEFAULT CHARSET={$charset}";
 
-        // P0 提交防护：频率限制与短时去重（attempt 尝试 / submit 成功指纹）
+ // 提交防护：频率限制与短时去重（attempt 尝试 / submit 成功指纹）
         $sqls['business_guard'] = "CREATE TABLE IF NOT EXISTS `{$prefix}business_guard` (
             `id` INT AUTO_INCREMENT NOT NULL PRIMARY KEY,
             `scope` VARCHAR(16) NOT NULL DEFAULT 'attempt',
@@ -1486,7 +1488,7 @@ KEY `model_fields_sort_idx` (`model_id`, `sort_order`)
             KEY `business_guard_ip_idx` (`ip`, `create_time`)
         ) ENGINE={$engine} DEFAULT CHARSET={$charset}";
 
-        // P0 流转日志：每次状态变更/撤回/重提留痕，处理意见可追溯
+ // 流转日志：每次状态变更/撤回/重提留痕，处理意见可追溯
         $sqls['business_log'] = "CREATE TABLE IF NOT EXISTS `{$prefix}business_log` (
             `id` INT AUTO_INCREMENT NOT NULL PRIMARY KEY,
             `business_id` INT NOT NULL DEFAULT 0,
@@ -1500,7 +1502,7 @@ KEY `model_fields_sort_idx` (`model_id`, `sort_order`)
             KEY `business_log_biz_idx` (`business_id`, `create_time`)
         ) ENGINE={$engine} DEFAULT CHARSET={$charset}";
 
-        // P3 交易最小骨架：交易记录（金额以分为单位，收款状态人工登记）
+ // 交易最小骨架：交易记录（金额以分为单位，收款状态人工登记）
         $sqls['business_trade'] = "CREATE TABLE IF NOT EXISTS `{$prefix}business_trade` (
             `id` INT AUTO_INCREMENT NOT NULL PRIMARY KEY,
             `business_id` INT NOT NULL DEFAULT 0,
@@ -1518,7 +1520,7 @@ KEY `model_fields_sort_idx` (`model_id`, `sort_order`)
             KEY `business_trade_status_idx` (`pay_status`, `create_time`)
         ) ENGINE={$engine} DEFAULT CHARSET={$charset}";
 
-        // 支付订单：需先付款才受理的业务（应聘保证金）下单时生成
+ // 支付订单：需先付款才受理的业务（应聘保证金）下单时生成
         $sqls['payment_order'] = "CREATE TABLE IF NOT EXISTS `{$prefix}payment_order` (
             `id` INT AUTO_INCREMENT NOT NULL PRIMARY KEY,
             `order_no` VARCHAR(40) NOT NULL DEFAULT '',
@@ -1590,7 +1592,7 @@ define(\'DB_SQLITE_PATH\', __DIR__ . \'/data/' . addslashes($data['db_name']) . 
 define(\'DB_PREFIX\', \'' . addslashes($data['db_prefix']) . '\');
 
 // ===== 后台目录配置 =====
-// 后台目录名，可自由修改（如改为 manage、houtai 等）
+// 后台目录名，可自由修改（如采用 manage、houtai 等）
 define(\'ADMIN_DIR\', \'' . addslashes($data['admin_dir']) . '\');
 
 // ===== 模板配置 =====
@@ -1614,10 +1616,10 @@ define(\'SITE_URL\', \'\');
 define(\'CORE_PATH\', APP_PATH . \'/Core\');
 
 // 当前版本号（语义化版本：主版本.次版本.修订号）
-define(\'QBCMS_VERSION\', \'1.15.1\');
+define(\'QBCMS_VERSION\', \'2.0.0\');
 
 // ===== URL 伪静态配置 =====
-// 开启后，url() 等函数生成伪静态格式（需在 IIS/Apache/Nginx 配置对应 Rewrite 规则）
+// 开启后，url 等函数生成伪静态格式（需在 IIS/Apache/Nginx 配置对应 Rewrite 规则）
 define(\'URL_REWRITE\', true);
 ';
 
@@ -1626,16 +1628,16 @@ define(\'URL_REWRITE\', true);
 
 // ===== 处理安装提交 =====
 if ($action === 'install') {
-// H1 修复：安装锁复查，防止已上线站点被重新初始化
+// H1 安装锁复查，防止已上线站点被重新初始化
     if (file_exists(ROOT_PATH . '/install/.installed') || file_exists(ROOT_PATH . '/install/install.lock')) {
         http_response_code(403);
         exit('系统已安装，如需重装请先删除 install/.installed');
     }
 
-    // ===== 防重复提交：安装进行中锁（原子创建）=====
-    // 安装（建表 + 写入初始数据）耗时较长，用户误以为没点到而重复点击、或刷新重提时，
-    // 会并发执行两条安装请求：重复建表、重复写入初始数据（1062 唯一键冲突），甚至留下半成品数据库。
-    // 这里用 O_CREAT|O_EXCL 原子创建的 .installing 锁保证同一时刻只有一个安装请求在跑。
+ // ===== 防重复提交：安装进行中锁（原子创建）=====
+ // 安装（建表 + 写入初始数据）耗时较长，用户误以为没点到而重复点击、或刷新重提时，
+ // 会并发执行两条安装请求：重复建表、重复写入初始数据（1062 唯一键冲突），甚至留下半成品数据库。
+ // 这里用 O_CREAT|O_EXCL 原子创建的 .installing 锁保证同一时刻只有一个安装请求在跑。
     $installingLockFile = ROOT_PATH . '/install/.installing';
     $installingLockStale = 600; // 10 分钟未结束视为残留锁（安装中断）
     if (file_exists($installingLockFile)) {
@@ -1649,7 +1651,7 @@ if ($action === 'install') {
     }
     $installingLockFp = @fopen($installingLockFile, 'x');
     if ($installingLockFp === false) {
-        // 与另一条安装请求竞争失败：对方正在安装，本条不再继续
+ // 与另一条安装请求竞争失败：对方正在安装，本条不继续
         http_response_code(409);
         renderInstallingPage($installingLockStale);
         exit;
@@ -1659,7 +1661,7 @@ if ($action === 'install') {
         'ip'   => isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '',
     ]));
     @fclose($installingLockFp);
-    // 请求结束（成功、失败回跳或致命错误）即释放；安装完成的最终标识是 .installed
+ // 请求结束（成功、失败回跳或致命错误）即释放；安装完成的最终标识是 .installed
     register_shutdown_function(function () use ($installingLockFile) {
         if (file_exists($installingLockFile)) {
             @unlink($installingLockFile);
@@ -1679,7 +1681,7 @@ if ($action === 'install') {
     $adminPass2 = $_POST['admin_pass2'] ?? '';
     $siteName = $_POST['site_name'] ?? '我的网站';
 
-    // SQLite: 后缀校验与自动生成
+ // SQLite: 后缀校验与自动生成
     if ($dbType === 'sqlite') {
         if (empty($dbSuffix)) {
             $dbSuffix = substr(str_shuffle('abcdefghijklmnopqrstuvwxyz0123456789'), 0, 4);
@@ -1699,7 +1701,7 @@ if ($action === 'install') {
         redirect('index.php?step=2');
     }
 
-    // 连接数据库
+ // 连接数据库
     try {
         if ($dbType === 'sqlite') {
             $dbName = empty($dbSuffix) ? 'qbcms' : 'qbcms_' . $dbSuffix;
@@ -1709,12 +1711,12 @@ if ($action === 'install') {
             }
             $pdo = new PDO('sqlite:' . $sqlitePath);
         } else {
-            // MySQL: 先尝试连接，如果数据库不存在则尝试创建
+ // MySQL: 先尝试连接，如果数据库不存在则尝试创建
             $dsn = "mysql:host={$dbHost};port={$dbPort};charset=utf8mb4";
             $pdo = new PDO($dsn, $dbUser, $dbPass);
             $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
-            // 尝试创建数据库
+ // 尝试创建数据库
             $dbNameEsc = preg_replace('/[^a-zA-Z0-9_]/', '', $dbName);
             $pdo->exec("CREATE DATABASE IF NOT EXISTS `{$dbNameEsc}` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci");
             $pdo->exec("USE `{$dbNameEsc}`");
@@ -1736,11 +1738,12 @@ if ($action === 'install') {
         redirect('index.php?step=2');
     }
 
-    // ===== 覆盖升级：库已存在时先补齐结构，再执行幂等建表/建索引 =====
-    // 场景：把全量包解压覆盖到已运行站点后直接进入安装程序（完成页会删除 install 目录），
-    // 此时 CREATE TABLE IF NOT EXISTS 不会给老表补 articles.alias 列，SQLite 的 alias 唯一索引
-    // 还会因列不存在而让整个安装失败。这里先做 1.12.0 结构升级，让安装流程顺带完成数据库升级。
+ // ===== 覆盖升级：库已存在时先补齐结构，再执行幂等建表/建索引 =====
+ // 场景：把全量包解压覆盖到已运行站点后直接进入安装程序（完成页会删除 install 目录），
+ // 此时 CREATE TABLE IF NOT EXISTS 不会给老表补 articles.alias 列，SQLite 的 alias 唯一索引
+ // 还会因列不存在而让整个安装失败。这里先做 结构升级，让安装流程顺带完成数据库升级。
     $schemaUpgraded = false;
+    $schemaUpgradeFailed = false;
     if (qbcms_up_table_exists($pdo, $dbType, $dbPrefix . 'articles')) {
         $upgradeReport = qbcms_upgrade_schema_1_12_0($pdo, $dbPrefix, $dbType);
         $report14 = qbcms_upgrade_schema_1_14_0($pdo, $dbPrefix, $dbType);
@@ -1755,7 +1758,7 @@ if ($action === 'install') {
         }
     }
 
-    // 建表
+ // 建表
     $sqls = getTableSQL($dbType, $dbPrefix);
     try {
         foreach ($sqls as $name => $sql) {
@@ -1766,8 +1769,19 @@ if ($action === 'install') {
         redirect('index.php?step=2');
     }
 
+ // 结构升级：新装与覆盖升级统一补齐 API / Token / 会员审计结构，幂等执行
+    $report16 = qbcms_upgrade_schema_2_0_0($pdo, $dbPrefix, $dbType);
+    if (empty($report16['ok'])) {
+        // 结构迁移失败必须并入失败状态：不能写安装锁、不能删除 install 目录，
+        // 否则站点会被标记为“已安装 / 结构升级完成”，而会员与 API 因缺列直接 500。
+        $schemaUpgradeFailed = true;
+        $_SESSION['install_warning'] = '2.0.0 数据库结构升级未完全成功：'
+            . implode('；', array_slice($report16['errors'], 0, 3))
+            . '。本次未写入安装锁，保留 install 目录，可重新进入安装向导重试。';
+    }
+
 // 检测数据库是否已存在安装数据（重复安装/覆盖升级场景：保留原有数据并跳过初始数据写入，
-    // 避免 admins.username、settings.name、log_config.module、email_templates.code 等唯一键冲突导致 1062）
+ // 避免 admins.username、settings.name、log_config.module、email_templates.code 等唯一键冲突导致 1062）
     $hasExistingData = false;
     try {
         $stmt = $pdo->query("SELECT COUNT(*) FROM " . $dbPrefix . "admins");
@@ -1778,13 +1792,13 @@ if ($action === 'install') {
 
 if (!$hasExistingData) {
     try {
-    // 创建管理员
+ // 创建管理员
     $hashedPass = password_hash($adminPass, PASSWORD_DEFAULT);
     $now = time();
     $stmt = $pdo->prepare("INSERT INTO {$dbPrefix}admins (username, password, create_time) VALUES (?, ?, ?)");
     $stmt->execute([$adminUser, $hashedPass, $now]);
 
-    // 写入默认设置
+ // 写入默认设置
     $defaults = [
         'site_name' => $siteName,
         'site_email' => '',
@@ -1804,10 +1818,10 @@ if (!$hasExistingData) {
         'site_stats_code' => '',
         'breadcrumb_show_title' => '1', // 文章面包屑默认显示当前标题
         'breadcrumb_title_max' => '30', // 可见标题默认最多 30 字；0=不截断，JSON-LD 始终完整
-        'article_alias_enabled' => '0', // v1.12.0 文章别名单开关：默认关闭，旧站缺省按关闭运行
-        'tpl_cache'             => '1', // v1.14.0 模板缓存：新装默认开启，可随时在后台关闭
-        'comment_audit'         => '1', // v1.14.0 评论审核：新装默认开启，防止违规内容直出
-        'guestbook_audit'       => '1', // v1.14.0 留言审核：新装默认开启，防止违规内容直出
+        'article_alias_enabled' => '0', // 文章别名单开关：默认关闭，已有站点缺省按关闭运行
+        'tpl_cache'             => '1', // 模板缓存：新装默认开启，可随时在后台关闭
+        'comment_audit'         => '1', // 评论审核：新装默认开启，防止违规内容直出
+        'guestbook_audit'       => '1', // 留言审核：新装默认开启，防止违规内容直出
         'captcha_admin_login'   => '1', // 后台登录验证码
         'captcha_member_login'  => '1', // 会员登录验证码
         'captcha_comment'       => '1', // 评论验证码
@@ -1819,8 +1833,8 @@ if (!$hasExistingData) {
         'update_check_interval' => '86400', // 自动检查更新间隔（秒），默认 24 小时
         'update_server_url' => '', // 更新服务器地址，留空使用官方地址
         'sqlite_wal' => '1', // SQLite 并发模式（WAL）：默认开启，减少并发写入 database is locked
-        // 上传文件类型：默认开启 image + doc + video + 常用音频/压缩包（安全与常见需求）
-        // v1.11.0：补上 mp3 / zip / rar——此前默认未勾选，新装用户上传音频与压缩包会被拒，误以为系统故障
+ // 上传文件类型：默认开启 image + doc + video + 常用音频/压缩包（安全与常见需求）
+ // 补上 mp3 / zip / rar——默认未勾选，新装用户上传音频与压缩包会被拒，误以为系统故障
         'upload_allowed_types' => json_encode(array(
             'image'   => array('jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'),
             'doc'     => array('doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'pdf', 'txt'),
@@ -1834,27 +1848,27 @@ if (!$hasExistingData) {
         $stmt->execute([$name, $value]);
     }
 
-    // 写入默认管理员角色
+ // 写入默认管理员角色
     $stmt = $pdo->prepare("INSERT INTO {$dbPrefix}admin_roles (name, description, permissions, status, create_time) VALUES (?, ?, ?, 1, ?)");
     $stmt->execute(['超级管理员', '拥有全部后台权限', '*', $now]);
     $superRoleId = $pdo->lastInsertId();
     $stmt->execute(['内容管理员', '日常内容管理', json_encode(['dashboard','category','article','topic','comment','guestbook','guestbook_category','contribution','recycle','log_view','page','link','link_group','slider','database_backup','cache','template_edit','tag_guide','tag_generator','custom_tag']), $now]);
-    // 将管理员关联到超级管理员角色（必须取第一条插入的 id）
+ // 将管理员关联到超级管理员角色（必须取第一条插入的 id）
     $pdo->exec("UPDATE {$dbPrefix}admins SET role_id = {$superRoleId} WHERE username = " . $pdo->quote($adminUser));
 
-    // 写入默认会员角色
+ // 写入默认会员角色
     $stmt = $pdo->prepare("INSERT INTO {$dbPrefix}member_roles (name, description, permissions, status, create_time) VALUES (?, ?, ?, 1, ?)");
     $stmt->execute(['普通会员', '默认角色，除投稿外的全部前台功能', json_encode(['dashboard', 'profile', 'comment', 'guestbook', 'favorite']), $now]);
     $stmt->execute(['高级会员', '拥有全部前台功能权限（含投稿）', '*', $now]);
 
-    // 写入默认日志配置（全部模块默认开启记录）
+ // 写入默认日志配置（全部模块默认开启记录）
     $logModules = ['category', 'article', 'comment', 'guestbook', 'topic', 'member', 'member_role', 'setting', 'admin', 'role', 'recycle', 'login', 'page', 'tag', 'update'];
     $logStmt = $pdo->prepare("INSERT INTO {$dbPrefix}log_config (module, enabled, record_data, create_time) VALUES (?, 1, 0, ?)");
     foreach ($logModules as $mod) {
         $logStmt->execute([$mod, $now]);
     }
 
-    // 写入默认邮件模板
+ // 写入默认邮件模板
     $emailTpls = [
         ['password_reset', '找回密码验证码', '{site_name} 找回密码验证码',
             '<div style="max-width:600px;margin:0 auto;font-family:Arial,微软雅黑,sans-serif;color:#333;line-height:1.7">' . "\n" . '<h2 style="color:#1a73e8">找回密码</h2>' . "\n" . '<p>您好，{display_name}：</p>' . "\n" . '<p>您正在申请重置 <b>{site_name}</b> 的会员密码，本次验证码为：</p>' . "\n" . '<p style="font-size:28px;font-weight:bold;color:#e64340;letter-spacing:4px;background:#f5f5f5;padding:12px 20px;text-align:center">{code}</p>' . "\n" . '<p>验证码 <b>15 分钟内有效</b>，请勿泄露给他人。如非本人操作，请忽略本邮件。</p>' . "\n" . '<hr style="border:none;border-top:1px solid #eee">' . "\n" . '<p style="color:#999;font-size:12px">此邮件由 {site_name} 系统自动发送，请勿直接回复。</p>' . "\n" . '</div>',
@@ -1880,7 +1894,7 @@ if (!$hasExistingData) {
         $tplStmt->execute($tpl);
     }
     } catch (PDOException $e) {
-        // 初始数据写入失败（如并发重复安装导致唯一键冲突）：明确提示并回跳，不留半成品
+ // 初始数据写入失败（如并发重复安装导致唯一键冲突）：明确提示并回跳，不留半成品
         $_SESSION['install_errors'] = [
             '写入初始数据失败：' . $e->getMessage(),
             '若为重复安装所致，请先清空数据库（或删除 data/ 下的数据库文件）后重新提交。',
@@ -1889,8 +1903,8 @@ if (!$hasExistingData) {
     }
     } // end if (!$hasExistingData) 初始数据段（管理员/设置/角色/日志配置/邮件模板）
 
-    // 后台目录：先按用户填写的名字重命名物理目录，再以磁盘上实际存在的目录写配置。
-    // 旧逻辑先写 config 再改名、且覆盖升级时跳过改名，改名失败就会让 ADMIN_DIR 指向不存在的目录 → 后台 404。
+ // 后台目录：先按用户填写的名字重命名物理目录，再以磁盘上实际存在的目录写配置。
+ // 旧逻辑先写 config 再改名、且覆盖升级时跳过改名，改名失败就会让 ADMIN_DIR 指向不存在的目录 → 后台 404。
     $requestedAdminDir = preg_replace('/[^A-Za-z0-9_-]/', '', (string)$adminDir);
     if ($requestedAdminDir === '') {
         $requestedAdminDir = 'admin';
@@ -1900,7 +1914,7 @@ if (!$hasExistingData) {
     $actualAdminDir = 'admin';
     if ($requestedAdminDir !== 'admin') {
         if (is_dir($newAdminPath)) {
-            // 已改过名或重复执行安装
+ // 已改过名或重复执行安装
             $actualAdminDir = $requestedAdminDir;
         } elseif (is_dir($oldAdminPath)) {
             if (@rename($oldAdminPath, $newAdminPath)) {
@@ -1913,7 +1927,7 @@ if (!$hasExistingData) {
         }
     }
 
-    // 写入配置文件（ADMIN_DIR 以实际存在的目录为准）
+ // 写入配置文件（ADMIN_DIR 以实际存在的目录为准）
     $configData = [
         'db_type' => $dbType,
         'db_host' => $dbHost,
@@ -1926,7 +1940,7 @@ if (!$hasExistingData) {
     ];
     writeConfig($configData);
 
-// N1 修复：安装完成后自动生成目录防护文件（IIS + Apache 双兼容）
+// N1 安装完成后自动生成目录防护文件（IIS + Apache 双兼容）
     $protectFiles = [
         ROOT_PATH . '/data/.htaccess' => "# 禁止直接 HTTP 访问 data/ 目录下任何文件\n<IfModule mod_authz_core.c>\n    Require all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\n    Order deny,allow\n    Deny from all\n</IfModule>\n",
         ROOT_PATH . '/data/web.config' => "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<configuration>\n  <system.webServer>\n    <security>\n      <requestFiltering>\n        <!-- data/ 目录保护。注意: 站点根 web.config 已声明 .db/.sql/.sqlite/.log/.lock/.bak 等扩展名,\n             子目录重复 <add> 同名扩展名会触发 500.19(重复集合项), 因此这里只补充根级未声明的独有项。 -->\n        <fileExtensions allowUnlisted=\"true\">\n          <add fileExtension=\".zip\" allowed=\"false\" />\n          <add fileExtension=\".db-journal\" allowed=\"false\" />\n          <add fileExtension=\".sqlite3\" allowed=\"false\" />\n        </fileExtensions>\n        <hiddenSegments>\n          <add segment=\"logs\" />\n          <add segment=\"backup\" />\n        </hiddenSegments>\n      </requestFiltering>\n    </security>\n  </system.webServer>\n</configuration>",
@@ -1967,20 +1981,26 @@ foreach ($protectFiles as $path => $content) {
         }
     }
 
-    // 创建安装锁文件（.installed 在 Linux 下默认隐藏；同时清理旧版本遗留的 install.lock）
-    // 置于目录防护文件之后，并采用「临时文件 + rename」原子写：若防护文件写入中途发生致命错误，
-    // 不会留下「已标记已安装、却缺少防护文件」的半成品状态（下次访问仍可重新进入安装流程）
-    @unlink(ROOT_PATH . '/install/install.lock');
-    $installedFile = ROOT_PATH . '/install/.installed';
-    $installedTmp  = $installedFile . '.tmp';
-    if (@file_put_contents($installedTmp, date('Y-m-d H:i:s')) === false || !@rename($installedTmp, $installedFile)) {
-        @unlink($installedTmp);
-        file_put_contents($installedFile, date('Y-m-d H:i:s'));
+ // 创建安装锁文件（.installed 在 Linux 下默认隐藏；同时清理既有版本遗留的 install.lock）
+ // 置于目录防护文件之后，并采用「临时文件 + rename」原子写：若防护文件写入中途发生致命错误，
+ // 不会留下「已标记已安装、却缺少防护文件」的半成品状态（下次访问仍可重新进入安装流程）
+    if ($schemaUpgradeFailed) {
+        // 结构升级未完成：不写安装锁，保留 install/ 目录供重试
+        $_SESSION['install_warning'] = ($_SESSION['install_warning'] ?? '')
+            . ' 结构升级未完成，已保留 install 目录；修复数据库问题后重新进入安装向导即可重试（幂等）。';
+    } else {
+        @unlink(ROOT_PATH . '/install/install.lock');
+        $installedFile = ROOT_PATH . '/install/.installed';
+        $installedTmp  = $installedFile . '.tmp';
+        if (@file_put_contents($installedTmp, date('Y-m-d H:i:s')) === false || !@rename($installedTmp, $installedFile)) {
+            @unlink($installedTmp);
+            file_put_contents($installedFile, date('Y-m-d H:i:s'));
+        }
     }
 
-    // 安装成功，进入完成页（携带 done=1 绕过安装锁检测）
-    // 注：install 目录的自动清理在完成页（step=3）渲染后由 shutdown 回调执行，
-    //     避免先重命名导致完成页 404。
+ // 安装成功，进入完成页（携带 done=1 绕过安装锁检测）
+ // 注：install 目录的自动清理在完成页（step=3）渲染后由 shutdown 回调执行，
+ // 避免先重命名导致完成页 404。
     redirect('index.php?step=3&done=1&admin_dir=' . urlencode($actualAdminDir) . ($schemaUpgraded ? '&upgrade=1' . ($schemaUpgradeFailed ? '&upgrade_partial=1' : '') : ''));
 }
 
@@ -2283,7 +2303,7 @@ document.querySelectorAll('input[name="db_type"]').forEach(function(radio) {
     var submitted = false;
     form.addEventListener('submit', function (e) {
         if (submitted) { e.preventDefault(); return; }
-        // 让浏览器原生校验先跑：不通过则不阻断提交，也不置灰
+ // 让浏览器原生校验先跑：不通过则不阻断提交，也不置灰
         if (typeof form.checkValidity === 'function' && !form.checkValidity()) return;
         submitted = true;
         var btn = document.getElementById('btn-install');
@@ -2305,12 +2325,16 @@ document.querySelectorAll('input[name="db_type"]').forEach(function(radio) {
 // 注册 shutdown 回调，待完成页 HTML 全部输出后再执行清理；
 // Windows 下目录被进程锁定导致操作失败时，回退为写入强安装锁并删除入口文件。
 register_shutdown_function(function () {
+    // 结构升级未完成：保留 install/ 供重试，不自动清理
+    if (!empty($_GET['upgrade_partial'])) {
+        return;
+    }
     $installDir = ROOT_PATH . '/install';
     if (!is_dir($installDir)) {
         return;
     }
 
-    // 策略1：尝试直接删除 install 目录及全部内容（最彻底）
+ // 策略1：尝试直接删除 install 目录及全部内容（最彻底）
     $iterator = new RecursiveIteratorIterator(
         new RecursiveDirectoryIterator($installDir, RecursiveDirectoryIterator::SKIP_DOTS),
         RecursiveIteratorIterator::CHILD_FIRST
@@ -2327,13 +2351,13 @@ register_shutdown_function(function () {
         return; // 删除成功
     }
 
-    // 策略2：删除失败则重命名目录（避免直接删除时进程锁定导致失败）
+ // 策略2：删除失败则重命名目录（避免直接删除时进程锁定导致失败）
     $installBak = ROOT_PATH . '/install.bak.' . date('YmdHis');
     if (@rename($installDir, $installBak)) {
         return; // 重命名成功
     }
 
-    // 策略3：最终防线——删除入口文件 + 写入强锁，确保无法重新渲染向导
+ // 策略3：最终防线——删除入口文件 + 写入强锁，确保无法重新渲染向导
     @unlink($installDir . '/index.php');
     file_put_contents($installDir . '/install.lock', '安装已完成，请勿重复访问。如需重装，请删除本文件并恢复 install 目录。');
 });
@@ -2352,8 +2376,8 @@ if ($installWasUpgrade) {
 <h2><?php echo $installHeading; ?></h2>
 <p><?php echo $installWasUpgrade
     ? ($installUpgradePartial
-        ? '站点已有数据，本次尝试补齐 1.12.0 结构但部分失败，详见下方提示；也可进入后台文章编辑页触发运行期自愈，或用 CLI 脚本重试。'
-        : '检测到站点已有数据，本次只补齐 1.12.0 所需的数据表与字段，原有内容未被修改，可直接使用。')
+        ? '站点已有数据，本次尝试补齐 1.12.0 / 1.14.0 / 2.0.0 结构但部分失败，详见下方提示；也可进入后台文章编辑页触发运行期自愈，或用 CLI 脚本重试。'
+        : '检测到站点已有数据，本次只补齐 1.12.0 / 1.14.0 / 2.0.0 所需的数据表与字段，原有内容未被修改，可直接使用。')
     : '网站已初始化完成，可以正常使用了。'; ?></p>
 </div>
 

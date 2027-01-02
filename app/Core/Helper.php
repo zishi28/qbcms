@@ -1,6 +1,6 @@
 <?php
 /**
- * Helper.php — 兼容转发层（v1.2.0+）
+ * Helper.php — 兼容转发层（+）
  * 所有函数已按领域拆分到 Helper/ 目录，本文件保留以确保历史代码零修改运行。
  * 建议新代码按需 use 对应子命名空间。
  */
@@ -11,6 +11,7 @@ require_once __DIR__ . '/Helper/View.php';
 require_once __DIR__ . '/Helper/Database.php';
 require_once __DIR__ . '/Helper/Auth.php';
 require_once __DIR__ . '/Helper/Admin.php';
+require_once __DIR__ . '/Helper/AdminUi.php';
 require_once __DIR__ . '/Helper/Upload.php';
 require_once __DIR__ . '/Helper/Download.php';
 require_once __DIR__ . '/Helper/Category.php';

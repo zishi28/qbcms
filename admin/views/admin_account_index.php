@@ -3,11 +3,11 @@
  * 管理员账号列表视图
  *
  * 接收变量：
- * @var array  $list             管理员列表
- * @var string $error            错误信息
- * @var int    $success          成功标记 (1=编辑, 2=创建, 3=删除)
- * @var array  $admin            当前管理员
- * @var int    $current_admin_id 当前管理员 ID
+ * @var array $list 管理员列表
+ * @var string $error 错误信息
+ * @var int $success 成功标记 (1=编辑, 2=创建, 3=删除)
+ * @var array $admin 当前管理员
+ * @var int $current_admin_id 当前管理员 ID
  */
 ?>
 <?php if (!empty($error)): ?>
@@ -35,28 +35,26 @@
     <div class="panel-header">
         <h3>管理员列表</h3>
     </div>
-    <div class="panel-body" style="padding:0;">
+    <div class="panel-body u-p0">
         <table class="data-table">
             <thead>
                 <tr>
-                    <th style="width:60px;">ID</th>
+                    <th class="w-60">ID</th>
                     <th>用户名</th>
-                    <th style="width:150px;">昵称</th>
+                    <th class="w-150">昵称</th>
                     <th>角色</th>
-                    <th style="width:160px;">最后登录</th>
-                    <th style="width:130px;">登录IP</th>
-                    <th style="width:140px;">操作</th>
+                    <th class="w-160">最后登录</th>
+                    <th class="w-130">登录IP</th>
+                    <th class="w-140">操作</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($list)): ?>
-                <tr>
-                    <td colspan="7" style="text-align:center;padding:40px;color:var(--admin-text-muted);">暂无管理员</td>
-                </tr>
+                <?php echo admin_empty_row(7, '暂无管理员'); ?>
                 <?php else: ?>
                     <?php foreach ($list as $row): ?>
                     <tr>
-                        <td style="text-align:center;"><?php echo (int)$row['id']; ?></td>
+                        <td class="u-center"><?php echo (int)$row['id']; ?></td>
                         <td>
                             <a href="<?php echo admin_url('AdminAccount', 'form', ['id' => $row['id']]); ?>" title="编辑该管理员" style="color:var(--admin-primary);text-decoration:none;"><?php echo e($row['username']); ?></a>
                             <?php if ((int)$row['id'] === $current_admin_id): ?>
@@ -66,7 +64,7 @@
                             <span class="badge badge-super">超级</span>
                             <?php endif; ?>
                         </td>
-                        <td style="font-size:13px;color:var(--admin-text-secondary);">
+                        <td class="u-fs-13 u-secondary">
                             <?php $nicknameText = trim((string)($row['nickname'] ?? '')); ?>
                             <?php echo $nicknameText !== '' ? e($nicknameText) : '<span style="color:#ccc;">-</span>'; ?>
                         </td>
@@ -77,14 +75,14 @@
                             <span style="color:#ccc;">未分配</span>
                             <?php endif; ?>
                         </td>
-                        <td style="font-size:13px;color:var(--admin-text-secondary);">
+                        <td class="u-fs-13 u-secondary">
                             <?php if (!empty($row['login_time']) && $row['login_time'] > 0): ?>
                             <?php echo date('Y-m-d H:i', (int)$row['login_time']); ?>
                             <?php else: ?>
                             <span style="color:#ccc;">-</span>
                             <?php endif; ?>
                         </td>
-                        <td style="font-size:13px;color:var(--admin-text-secondary);">
+                        <td class="u-fs-13 u-secondary">
                             <?php echo e($row['login_ip'] ?: '-'); ?>
                         </td>
                         <td class="td-actions">

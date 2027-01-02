@@ -9,15 +9,15 @@ use qbcms\Core\StageAttachments;
  * 附件汇总
  *
  * 全站业务资料（会员申请材料 + 各环节上传的资料）集中查看、下载与归档：
- *   1. 列表按业务聚合展示，可按来源/可见性/业务类型/关键词筛选；
- *   2. 环节资料可逐项切换「会员可见 / 仅内部」，会员端只显示可见项；
- *   3. 支持导出 CSV 清单，便于归档留痕。
+ * 1. 列表按业务聚合展示，可按来源/可见性/业务类型/关键词筛选；
+ * 2. 环节资料可逐项切换「会员可见 / 仅内部」，会员端只显示可见项；
+ * 3. 支持导出 CSV 清单，便于归档留痕。
  *
  * 权限：复用业务权限键 business，不新增权限点（避免权限迁移）。
  */
 class AttachmentController extends Controller
 {
-    /** 每页条数 */
+ /** 每页条数 */
     const PAGE_SIZE = 50;
 
     public function __construct() {
@@ -25,9 +25,9 @@ class AttachmentController extends Controller
         $this->checkAdminLogin();
     }
 
-    /**
-     * 附件列表
-     */
+ /**
+ * 附件列表
+ */
     public function index() {
         if (!$this->hasPermission('attachment')) {
             $this->adminDisplay('no_permission', ['admin' => $this->getAdmin()]);
@@ -38,7 +38,7 @@ class AttachmentController extends Controller
         $stats      = $this->stats($all);
         $byBusiness = $this->groupByBusiness($all);
 
-        // 只按业务展示：每笔业务一行/一卡，一份打包；资料明细随业务展开
+ // 只按业务展示：每笔业务一行/一卡，一份打包；资料明细随业务展开
         $pageSize   = 20;
         $totalBiz   = count($byBusiness);
         $totalPages = max(1, (int)ceil($totalBiz / $pageSize));
@@ -60,9 +60,9 @@ class AttachmentController extends Controller
         ]);
     }
 
-    /**
-     * 切换环节资料的会员可见性
-     */
+ /**
+ * 切换环节资料的会员可见性
+ */
     public function toggle() {
         if (!$this->hasPermission('attachment')) {
             redirect(admin_url('Dashboard'));
@@ -102,9 +102,9 @@ class AttachmentController extends Controller
         redirect(admin_url('Attachment', 'index', ['changed' => 1]));
     }
 
-    /**
-     * 导出 CSV 清单（按当前筛选）
-     */
+ /**
+ * 导出 CSV 清单（按当前筛选）
+ */
     public function export() {
         if (!$this->hasPermission('attachment')) {
             redirect(admin_url('Dashboard'));
@@ -112,7 +112,7 @@ class AttachmentController extends Controller
         $rows = $this->applyFilter($this->collect(), $this->readFilters());
 
         $filename = 'business_attachments_' . date('Ymd_His') . '.csv';
-        // 屏蔽 PHP 8.5 的弃用提示，避免告警写进 CSV；显式给 escape 参数
+ // 屏蔽 PHP 8.5 的弃用提示，避免告警写进 CSV；显式给 escape 参数
         $prevErr = error_reporting();
         error_reporting($prevErr & ~E_DEPRECATED & ~E_NOTICE & ~E_WARNING);
         header('Content-Type: text/csv; charset=UTF-8');
@@ -143,9 +143,9 @@ class AttachmentController extends Controller
         exit;
     }
 
-    /**
-     * 读取筛选条件
-     */
+ /**
+ * 读取筛选条件
+ */
     private function readFilters() {
         return [
             'source'   => (string)input('source', '', 'get'),
@@ -155,11 +155,11 @@ class AttachmentController extends Controller
         ];
     }
 
-    /**
-     * 汇总全部附件
-     *
-     * @return array
-     */
+ /**
+ * 汇总全部附件
+ *
+ * @return array
+ */
     private function collect() {
         $businesses = [];
         try {
@@ -201,7 +201,7 @@ class AttachmentController extends Controller
             $bizNames = [];
         }
 
-        // 管理员显示名（昵称优先）：环节资料的产生人取附件上传者，历史数据回退到环节处理人
+ // 管理员显示名（昵称优先）：环节资料的产生人取附件上传者，历史数据回退到环节处理人
         $adminMap = [];
         try {
             $adminMap = $this->model('Admin')->displayNameMap();
@@ -227,7 +227,7 @@ class AttachmentController extends Controller
                 'status'         => (int)$b['status'],
             ];
 
-            // 会员申请材料：快照里指向本站上传目录的字段
+ // 会员申请材料：快照里指向本站上传目录的字段
             $items = \model\BusinessModel::decodePayload(isset($b['payload']) ? (string)$b['payload'] : '');
             foreach ($items as $it) {
                 $val = isset($it['value']) ? trim((string)$it['value']) : '';
@@ -251,7 +251,7 @@ class AttachmentController extends Controller
                 ]);
             }
 
-            // 各环节上传的资料（含历史纯路径数据）
+ // 各环节上传的资料（含历史纯路径数据）
             $stages = isset($stageMap[$bid]) ? $stageMap[$bid] : [];
             foreach ($stages as $st) {
                 foreach (StageAttachments::normalize($st['attachments']) as $att) {
@@ -283,9 +283,9 @@ class AttachmentController extends Controller
         return $rows;
     }
 
-    /**
-     * 应用筛选
-     */
+ /**
+ * 应用筛选
+ */
     private function applyFilter(array $rows, array $f) {
         $out = [];
         $kw  = $f['keyword'] !== '' ? mb_strtolower($f['keyword'], 'UTF-8') : '';
@@ -308,9 +308,9 @@ class AttachmentController extends Controller
         return $out;
     }
 
-    /**
-     * 全量统计（不受筛选影响）
-     */
+ /**
+ * 全量统计（不受筛选影响）
+ */
     private function stats(array $rows) {
         $size = 0;
         $visible = 0;
@@ -330,18 +330,18 @@ class AttachmentController extends Controller
         ];
     }
 
-    /**
-     * 上传文件体积（路径不存在时返回 0）
-     */
+ /**
+ * 上传文件体积（路径不存在时返回 0）
+ */
     private function fileSize($path) {
         $rel = preg_replace('#^/uploads#', '', (string)$path);
         $abs = rtrim(UPLOAD_PATH, '/\\') . $rel;
         return is_file($abs) ? (int)filesize($abs) : 0;
     }
 
-    /**
-     * 管理员显示名（账号已删除时回退为「管理员#id」，不暴露空值）
-     */
+ /**
+ * 管理员显示名（账号已删除时回退为「管理员#id」，不暴露空值）
+ */
     private function adminLabel($id, array $adminMap) {
         $id = (int)$id;
         if ($id <= 0) {
@@ -350,9 +350,9 @@ class AttachmentController extends Controller
         return isset($adminMap[$id]) ? (string)$adminMap[$id] : '管理员#' . $id;
     }
 
-    /**
-     * CSV 单元格防公式注入（与业务工作台导出口径一致）
-     */
+ /**
+ * CSV 单元格防公式注入（与业务工作台导出口径一致）
+ */
     private function csvSafe($value) {
         $s = (string)$value;
         if ($s === '') {
@@ -364,12 +364,12 @@ class AttachmentController extends Controller
         return $s;
     }
 
-    /**
-     * 按业务聚合（归档打包入口）
-     *
-     * @param array $rows collect() 的行
-     * @return array
-     */
+ /**
+ * 按业务聚合（归档打包入口）
+ *
+ * @param array $rows collect 的行
+ * @return array
+ */
     private function groupByBusiness(array $rows) {
         $map = [];
         foreach ($rows as $r) {
@@ -411,11 +411,11 @@ class AttachmentController extends Controller
         return $out;
     }
 
-    /**
-     * 按业务打包下载（申请材料 + 全部环节资料，分目录 + 附件清单）
-     *
-     * 归档视角：后台可见的资料全部打包，清单内标注每份资料的会员可见性。
-     */
+ /**
+ * 按业务打包下载（申请材料 + 全部环节资料，分目录 + 附件清单）
+ *
+ * 归档视角：后台可见的资料全部打包，清单内标注每份资料的会员可见性。
+ */
     public function package() {
         if (!$this->hasPermission('attachment')) {
             redirect(admin_url('Dashboard'));
@@ -452,13 +452,13 @@ class AttachmentController extends Controller
         exit;
     }
 
-    /**
-     * 生成业务资料压缩包
-     *
-     * @param array  $row     业务行
-     * @param string $zipPath 目标 zip 路径
-     * @return array ['ok'=>bool,'message'=>string,'count'=>int,'missing'=>int,'receipt'=>string,'title'=>string,'entries'=>string[]]
-     */
+ /**
+ * 生成业务资料压缩包
+ *
+ * @param array $row 业务行
+ * @param string $zipPath 目标 zip 路径
+ * @return array ['ok'=>bool,'message'=>string,'count'=>int,'missing'=>int,'receipt'=>string,'title'=>string,'entries'=>string[]]
+ */
     private function buildArchive(array $row, $zipPath) {
         $bid = (int)$row['id'];
         $rows = [];
@@ -564,9 +564,9 @@ class AttachmentController extends Controller
         ];
     }
 
-    /**
-     * 拼接一行 CSV（转义引号 + 公式注入防护）
-     */
+ /**
+ * 拼接一行 CSV（转义引号 + 公式注入防护）
+ */
     private function csvLine(array $fields) {
         $cells = [];
         foreach ($fields as $v) {
@@ -576,9 +576,9 @@ class AttachmentController extends Controller
         return implode(',', $cells) . "\r\n";
     }
 
-    /**
-     * 文件名/目录名安全化（去掉路径分隔符与非法字符）
-     */
+ /**
+ * 文件名/目录名安全化（去掉路径分隔符与非法字符）
+ */
     private function safeName($name, $max = 60) {
         $s = trim((string)$name);
         $s = preg_replace('#[\\\\/:*?"<>|\r\n\t]#u', '_', $s);
@@ -592,9 +592,9 @@ class AttachmentController extends Controller
         return $s;
     }
 
-    /**
-     * 站点相对路径 → 物理路径
-     */
+ /**
+ * 站点相对路径 → 物理路径
+ */
     private function absPath($path) {
         $rel = preg_replace('#^/uploads#', '', (string)$path);
         return rtrim(UPLOAD_PATH, '/\\') . $rel;

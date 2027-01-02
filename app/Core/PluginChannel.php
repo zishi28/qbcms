@@ -3,13 +3,13 @@
  * PluginChannel - QBCMS 插件在线通道（应用中心 · 在线安装与远端升级）
  *
  * 职责：
- *   1. 接口地址：读取 / 保存插件接口地址（settings.plugin_server_url；留空即仅本地安装）
- *   2. 检查：按节流间隔请求远端清单接口，缓存清单与检查时间（settings.plugin_check_time /
- *      plugin_latest_info / plugin_check_interval）
- *   3. 合并：把「远端清单 + 本地已安装 + 本地磁盘版本」三方合并，标注可安装 / 可升级 / 已最新
- *   4. 下载：仅走 https（本机调试放行 localhost）到临时目录，按清单声明的 sha256/md5/size 校验
- *   5. 安装 / 升级：下载校验通过后交回既有 ZIP 链路（PluginManager::installFromZip /
- *      upgradeFromZip），完整保留签名、白名单、依赖与兼容性校验，不弱化校验强度
+ * 1. 接口地址：读取 / 保存插件接口地址（settings.plugin_server_url；留空即仅本地安装）
+ * 2. 检查：按节流间隔请求远端清单接口，缓存清单与检查时间（settings.plugin_check_time /
+ * plugin_latest_info / plugin_check_interval）
+ * 3. 合并：把「远端清单 + 本地已安装 + 本地磁盘版本」三方合并，标注可安装 / 可升级 / 已最新
+ * 4. 下载：仅走 https（本机调试放行 localhost）到临时目录，按清单声明的 sha256/md5/size 校验
+ * 5. 安装 / 升级：下载校验通过后交回既有 ZIP 链路（PluginManager::installFromZip /
+ * upgradeFromZip），完整保留签名、白名单、依赖与兼容性校验，不弱化校验强度
  *
  * 说明：本类不新建数据表，只读写 settings 键值；下载产物落 cache/plugin_channel/，属可清除缓存。
  *
@@ -21,22 +21,22 @@ use qbcms\Core\PluginManager;
 
 class PluginChannel
 {
-    /** 默认插件清单接口地址（应用中心留空时不使用；界面以占位提示给出，便于一键填入） */
+ /** 默认插件清单接口地址（应用中心留空时不使用；界面以占位提示给出，便于一键填入） */
     const DEFAULT_SOURCE_URL = 'https://update.qbcms.com/api/plugin_list.php';
 
-    /** settings 键名 */
+ /** settings 键名 */
     const SETTING_SOURCE         = 'plugin_server_url';
     const SETTING_CHECK_TIME     = 'plugin_check_time';
     const SETTING_CHECK_INTERVAL = 'plugin_check_interval';
     const SETTING_LATEST_INFO    = 'plugin_latest_info';
 
-    /** @var string 项目根目录 */
+ /** @var string 项目根目录 */
     private $root;
 
-    /** @var string 下载工作目录（cache/plugin_channel） */
+ /** @var string 下载工作目录（cache/plugin_channel） */
     private $workDir;
 
-    /** @var string 最近一次错误 */
+ /** @var string 最近一次错误 */
     private $lastError = '';
 
     public function __construct()
@@ -46,28 +46,28 @@ class PluginChannel
         $this->workDir = rtrim($cache, '/\\') . DIRECTORY_SEPARATOR . 'plugin_channel';
     }
 
-    /**
-     * 最近一次错误信息
-     * @return string
-     */
+ /**
+ * 最近一次错误信息
+ * @return string
+ */
     public function getLastError()
     {
         return $this->lastError;
     }
 
-    /* ================================================================
-     * 一、接口地址
-     * ================================================================ */
+ /* ================================================================
+ * 一、接口地址
+ * ================================================================ */
 
-    /**
-     * 获取插件接口地址
-     *
-     * 语义：从未配置（键不存在）时返回官方默认地址（DEFAULT_SOURCE_URL），即开箱即可检查升级；
-     * 管理员在「应用中心 → 接口设置」显式保存（含清空）后一律以保存值为准——显式保存为空串
-     * 表示关闭在线通道，仅支持本地安装。
-     *
-     * @return string
-     */
+ /**
+ * 获取插件接口地址
+ *
+ * 语义：从未配置（键不存在）时返回官方默认地址（DEFAULT_SOURCE_URL），即开箱即可检查升级；
+ * 管理员在「应用中心 → 接口设置」显式保存（含清空）后一律以保存值为准——显式保存为空串
+ * 表示关闭在线通道，仅支持本地安装。
+ *
+ * @return string
+ */
     public function getSourceUrl()
     {
         $raw = $this->readSetting(self::SETTING_SOURCE, null);
@@ -77,14 +77,14 @@ class PluginChannel
         return trim((string)$raw);
     }
 
-    /**
-     * 保存插件接口地址
-     *
-     * 约束与核心更新源一致：仅接受 http 与 https，留空即关闭在线通道（仅本地安装）。
-     *
-     * @param string $url
-     * @return bool
-     */
+ /**
+ * 保存插件接口地址
+ *
+ * 约束与核心更新源一致：仅接受 http 与 https，留空即关闭在线通道（仅本地安装）。
+ *
+ * @param string $url
+ * @return bool
+ */
     public function setSourceUrl($url)
     {
         $url = trim((string)$url);
@@ -98,20 +98,20 @@ class PluginChannel
         return true;
     }
 
-    /**
-     * 是否已配置在线通道
-     * @return bool
-     */
+ /**
+ * 是否已配置在线通道
+ * @return bool
+ */
     public function isConfigured()
     {
         return $this->getSourceUrl() !== '';
     }
 
-    /**
-     * 校验下载地址：仅允许 https，本机调试场景允许 http://localhost / 127.0.0.1 / [::1]
-     * @param string $url
-     * @return string '' 表示通过；否则返回拒绝原因
-     */
+ /**
+ * 校验下载地址：仅允许 https，本机调试场景允许 http://localhost / 127.0.0.1 / [::1]
+ * @param string $url
+ * @return string '' 表示通过；否则返回拒绝原因
+ */
     public function urlError($url)
     {
         $scheme = strtolower((string)parse_url($url, PHP_URL_SCHEME));
@@ -126,16 +126,16 @@ class PluginChannel
         return '';
     }
 
-    /* ================================================================
-     * 二、检查远端清单（节流 + 缓存）
-     * ================================================================ */
+ /* ================================================================
+ * 二、检查远端清单（节流 + 缓存）
+ * ================================================================ */
 
-    /**
-     * 检查远端插件清单
-     *
-     * @param bool $force 强制刷新（点击「立即检查」时 true）
-     * @return array ['success'=>bool,'cached'=>bool,'message'=>string,'data'=>array]
-     */
+ /**
+ * 检查远端插件清单
+ *
+ * @param bool $force 强制刷新（点击「立即检查」时 true）
+ * @return array ['success'=>bool,'cached'=>bool,'message'=>string,'data'=>array]
+ */
     public function check($force = false)
     {
         $this->lastError = '';
@@ -192,19 +192,19 @@ class PluginChannel
         ];
     }
 
-    /**
-     * 最近一次检查时间（时间戳），无记录返回 0
-     * @return int
-     */
+ /**
+ * 最近一次检查时间（时间戳），无记录返回 0
+ * @return int
+ */
     public function getCachedCheckTime()
     {
         return (int)$this->readSetting(self::SETTING_CHECK_TIME, 0);
     }
 
-    /**
-     * 读取最近一次远端清单（不联网）
-     * @return array
-     */
+ /**
+ * 读取最近一次远端清单（不联网）
+ * @return array
+ */
     public function getCachedInfo()
     {
         $json = $this->readSetting(self::SETTING_LATEST_INFO, '');
@@ -220,22 +220,22 @@ class PluginChannel
         return ['ok' => false, 'checked' => false, 'plugins' => []];
     }
 
-    /* ================================================================
-     * 三、规范化与三方合并
-     * ================================================================ */
+ /* ================================================================
+ * 三、规范化与三方合并
+ * ================================================================ */
 
-    /**
-     * 规范化远端清单：返回 [name => entry] 映射
-     *
-     * entry 结构：
-     *   name/title/description/author/icon/official/requires(来自最新版)
-     *   latest_version / versions（按版本升序）/ latest（最新版条目）
-     *
-     * 版本号形态非法、缺少下载地址或校验值的条目会被剔除，避免把异常数据当插件使用。
-     *
-     * @param array $info check()/getCachedInfo() 返回的数据
-     * @return array
-     */
+ /**
+ * 规范化远端清单：返回 [name => entry] 映射
+ *
+ * entry 结构：
+ * name/title/description/author/icon/official/requires(来自最新版)
+ * latest_version / versions（按版本升序）/ latest（最新版条目）
+ *
+ * 版本号形态非法、缺少下载地址或校验值的条目会被剔除，避免把异常数据当插件使用。
+ *
+ * @param array $info check/getCachedInfo 返回的数据
+ * @return array
+ */
     public function normalizeRemote($info)
     {
         $result = [];
@@ -310,30 +310,30 @@ class PluginChannel
         return $result;
     }
 
-    /**
-     * 从缓存清单取规范化映射
-     * @return array
-     */
+ /**
+ * 从缓存清单取规范化映射
+ * @return array
+ */
     public function getRemotePlugins()
     {
         return $this->normalizeRemote($this->getCachedInfo());
     }
 
-    /**
-     * 三方合并：远端清单 + 已安装 + 本地磁盘
-     *
-     * 输出每个插件的展示与动作依据（纯计算，无副作用，便于单测）：
-     *   - remote_status：installable（远端有、本地未安装） / upgradable（远端版本高于已安装）/
-     *                    latest（已安装且不低于远端） / null（远端无此插件）
-     *   - source：local（仅本地磁盘） / remote（仅远端） / both（两端都有）
-     *   - has_upgrade：磁盘版本 > 已安装版本（沿用既有本地升级语义）
-     *   - remote_upgradable：远端版本 > 已安装版本
-     *
-     * @param array $remote    normalizeRemote() 结果
-     * @param array $installed getInstalled() 结果
-     * @param array $disk      scan() 结果
-     * @return array [name => entry]
-     */
+ /**
+ * 三方合并：远端清单 + 已安装 + 本地磁盘
+ *
+ * 输出每个插件的展示与动作依据（纯计算，无副作用，便于单测）：
+ * - remote_status：installable（远端有、本地未安装） / upgradable（远端版本高于已安装）/
+ * latest（已安装且不低于远端） / null（远端无此插件）
+ * - source：local（仅本地磁盘） / remote（仅远端） / both（两端都有）
+ * - has_upgrade：磁盘版本 > 已安装版本（沿用既有本地升级语义）
+ * - remote_upgradable：远端版本 > 已安装版本
+ *
+ * @param array $remote normalizeRemote 结果
+ * @param array $installed getInstalled 结果
+ * @param array $disk scan 结果
+ * @return array [name => entry]
+ */
     public static function mergeStatus($remote, $installed, $disk)
     {
         $remote = is_array($remote) ? $remote : [];
@@ -375,7 +375,7 @@ class PluginChannel
                 $source = 'local';
             }
 
-            // 展示用的元数据：磁盘 > 远端 优先（本地信息更贴近实际部署）
+ // 展示用的元数据：磁盘 > 远端 优先（本地信息更贴近实际部署）
             $title = ($d['title'] ?? null) ?: (($r['title'] ?? null) ?: (($inst['title'] ?? null) ?: $name));
             $description = ($d['description'] ?? null) ?: (($r['description'] ?? null) ?: '');
             $author = ($d['author'] ?? null) ?: (($r['author'] ?? null) ?: '');
@@ -403,7 +403,7 @@ class PluginChannel
             ];
         }
 
-        // 已安装优先、再按名称排序，保证列表稳定
+ // 已安装优先、再按名称排序，保证列表稳定
         uasort($out, function ($a, $b) {
             if ($a['installed'] !== $b['installed']) {
                 return $a['installed'] ? -1 : 1;
@@ -414,12 +414,12 @@ class PluginChannel
         return $out;
     }
 
-    /**
-     * 从远端插件条目里取指定版本的下载信息
-     * @param array  $entry   normalizeRemote() 的单个条目
-     * @param string $version 目标版本；空则取最新版
-     * @return array|null
-     */
+ /**
+ * 从远端插件条目里取指定版本的下载信息
+ * @param array $entry normalizeRemote 的单个条目
+ * @param string $version 目标版本；空则取最新版
+ * @return array|null
+ */
     public function findVersion($entry, $version = '')
     {
         if (!is_array($entry) || empty($entry['versions'])) {
@@ -437,17 +437,17 @@ class PluginChannel
         return null;
     }
 
-    /* ================================================================
-     * 四、下载
-     * ================================================================ */
+ /* ================================================================
+ * 四、下载
+ * ================================================================ */
 
-    /**
-     * 下载指定插件的指定版本包到临时目录，并按清单声明校验完整性
-     *
-     * @param string $name    插件标识
-     * @param string $version 目标版本
-     * @return array ['success'=>bool,'message'=>string,'path'=>string,'entry'=>array|null]
-     */
+ /**
+ * 下载指定插件的指定版本包到临时目录，并按清单声明校验完整性
+ *
+ * @param string $name 插件标识
+ * @param string $version 目标版本
+ * @return array ['success'=>bool,'message'=>string,'path'=>string,'entry'=>array|null]
+ */
     public function download($name, $version = '')
     {
         $this->lastError = '';
@@ -480,7 +480,7 @@ class PluginChannel
             return ['success' => false, 'message' => '插件包下载失败：' . $this->lastError, 'path' => ''];
         }
 
-        // 完整性校验：size（如有）→ sha256（必需）→ md5（如有）
+ // 完整性校验：size（如有）→ sha256（必需）→ md5（如有）
         $size = (int)$entry['size'];
         if ($size > 0 && (int)filesize($target) !== $size) {
             @unlink($target);
@@ -499,22 +499,22 @@ class PluginChannel
         return ['success' => true, 'message' => '下载完成', 'path' => $target, 'entry' => $entry];
     }
 
-    /* ================================================================
-     * 五、在线安装 / 远端升级
-     * ================================================================ */
+ /* ================================================================
+ * 五、在线安装 / 远端升级
+ * ================================================================ */
 
-    /**
-     * 在线安装插件
-     *
-     * 流程：下载（含 https 校验与 sha256 校验）→ 把经校验的包哈希写入站点白名单
-     *       （信任登记，来源为已配置的 HTTPS 接口）→ 交既有 ZIP 安装链路。
-     * ZIP 安装链路仍执行「白名单哈希 / 官方签名」双通道 + 依赖 + 兼容性 + 结构校验，
-     * 在线来源不降低任何校验强度。
-     *
-     * @param string $name
-     * @param string $version 空则安装最新版
-     * @return array ['success'=>bool,'message'=>string]
-     */
+ /**
+ * 在线安装插件
+ *
+ * 流程：下载（含 https 校验与 sha256 校验）→ 把经校验的包哈希写入站点白名单
+ * （信任登记，来源为已配置的 HTTPS 接口）→ 交既有 ZIP 安装链路。
+ * ZIP 安装链路仍执行「白名单哈希 / 官方签名」双通道 + 依赖 + 兼容性 + 结构校验，
+ * 在线来源不降低任何校验强度。
+ *
+ * @param string $name
+ * @param string $version 空则安装最新版
+ * @return array ['success'=>bool,'message'=>string]
+ */
     public function installOnline($name, $version = '')
     {
         $dl = $this->download($name, $version);
@@ -526,7 +526,7 @@ class PluginChannel
         try {
             $manager = new PluginManager();
 
-            // 兼容性前置判断（核心版本要求），避免下载后才发现装不了
+ // 兼容性前置判断（核心版本要求），避免下载后才发现装不了
             $entry = $dl['entry'];
             $requires = (isset($entry['requires']) && is_array($entry['requires'])) ? $entry['requires'] : [];
             if (!empty($requires['qbcms'])
@@ -534,7 +534,7 @@ class PluginChannel
                 return ['success' => false, 'message' => "插件 {$name} 要求 QBCMS >= {$requires['qbcms']}，当前 " . QBCMS_VERSION];
             }
 
-            // 信任登记：把经 HTTPS 接口校验通过的包哈希写入站点白名单
+ // 信任登记：把经 HTTPS 接口校验通过的包哈希写入站点白名单
             $reg = PluginManager::addToWhitelist($name, $zipPath);
             if (empty($reg['success'])) {
                 return ['success' => false, 'message' => '信任登记失败：' . $reg['message']];
@@ -550,16 +550,16 @@ class PluginChannel
         return $result;
     }
 
-    /**
-     * 远端升级插件
-     *
-     * 流程：下载校验 → 信任登记 → 交既有 ZIP 升级链路（PluginManager::upgradeFromZip）：
-     * 升级前整目录备份、迁移脚本事务化、失败自动还原目录，与本地升级语义一致。
-     *
-     * @param string $name
-     * @param string $version 空则升级到最新版
-     * @return array ['success'=>bool,'message'=>string]
-     */
+ /**
+ * 远端升级插件
+ *
+ * 流程：下载校验 → 信任登记 → 交既有 ZIP 升级链路（PluginManager::upgradeFromZip）：
+ * 升级前整目录备份、迁移脚本事务化、失败自动还原目录，与本地升级语义一致。
+ *
+ * @param string $name
+ * @param string $version 空则升级到最新版
+ * @return array ['success'=>bool,'message'=>string]
+ */
     public function upgradeOnline($name, $version = '')
     {
         $dl = $this->download($name, $version);
@@ -584,17 +584,17 @@ class PluginChannel
         return $result;
     }
 
-    /* ================================================================
-     * 六、设置读写与网络
-     * ================================================================ */
+ /* ================================================================
+ * 六、设置读写与网络
+ * ================================================================ */
 
-    /**
-     * 读取 settings 键（优先 SettingsModel，缺失时回退 site_config）
-     *
-     * @param string $key
-     * @param mixed  $default
-     * @return mixed
-     */
+ /**
+ * 读取 settings 键（优先 SettingsModel，缺失时回退 site_config）
+ *
+ * @param string $key
+ * @param mixed $default
+ * @return mixed
+ */
     private function readSetting($key, $default = '')
     {
         try {
@@ -603,7 +603,7 @@ class PluginChannel
                 return $m->get($key, $default);
             }
         } catch (\Throwable $e) {
-            // 数据库未就绪/表缺失时回退
+ // 数据库未就绪/表缺失时回退
         }
         if (function_exists('site_config')) {
             $val = site_config($key, null);
@@ -612,13 +612,13 @@ class PluginChannel
         return $default;
     }
 
-    /**
-     * 写入 settings 键
-     *
-     * @param string $key
-     * @param string $value
-     * @return bool
-     */
+ /**
+ * 写入 settings 键
+ *
+ * @param string $key
+ * @param string $value
+ * @return bool
+ */
     private function writeSetting($key, $value)
     {
         try {
@@ -628,14 +628,14 @@ class PluginChannel
                 return true;
             }
         } catch (\Throwable $e) {
-            // 落库失败时不影响调用方，交由上层提示
+ // 落库失败时不影响调用方，交由上层提示
         }
         return false;
     }
 
-    /**
-     * GET 文本（curl 优先，SSL 证书校验失败时按本地测试环境降级，与 Updater 同策略）
-     */
+ /**
+ * GET 文本（curl 优先，SSL 证书校验失败时按本地测试环境降级，与 Updater 同策略）
+ */
     private function httpGet($url, $timeout = 15)
     {
         if (function_exists('curl_init')) {
@@ -678,9 +678,9 @@ class PluginChannel
         return $body;
     }
 
-    /**
-     * 流式下载到本地文件
-     */
+ /**
+ * 流式下载到本地文件
+ */
     private function httpDownload($url, $targetFile)
     {
         if (!function_exists('curl_init')) {
@@ -726,9 +726,9 @@ class PluginChannel
         return true;
     }
 
-    /**
-     * 流式下载（无 curl 时）
-     */
+ /**
+ * 流式下载（无 curl 时）
+ */
     private function streamDownload($url, $targetFile, $timeout)
     {
         $ctx = stream_context_create([

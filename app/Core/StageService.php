@@ -3,10 +3,10 @@
  * StageService - 业务阶段引擎（多环节办理的「过程」层）
  *
  * 定位：业务主表（business）表达对外结果状态，本服务表达内部办理过程。
- *   - 阶段模板存 stage_def（按业务类型配置），阶段实例存 business_stage；
- *   - 支持完成 / 退回 / 跳过 / 终止 / 恢复，退回不改变业务主状态；
- *   - 首环节完成不改变主状态，末环节完成后主状态置「已完成」；
- *   - 每次阶段变更写站内信，会员可在「我的业务」查看进度。
+ * - 阶段模板存 stage_def（按业务类型配置），阶段实例存 business_stage；
+ * - 支持完成 / 退回 / 跳过 / 终止 / 恢复，退回不改变业务主状态；
+ * - 首环节完成不改变主状态，末环节完成后主状态置「已完成」；
+ * - 每次阶段变更写站内信，会员可在「我的业务」查看进度。
  *
  * 边界：不写内容模型、不处理金额；交易与内容仍由 BusinessAudit / TradeModel 负责。
  *
@@ -16,22 +16,22 @@ namespace qbcms\Core;
 
 class StageService
 {
-    /** 阶段状态：未开始 */
+ /** 阶段状态：未开始 */
     const ST_PENDING = 0;
-    /** 阶段状态：进行中 */
+ /** 阶段状态：进行中 */
     const ST_ACTIVE = 1;
-    /** 阶段状态：已完成 */
+ /** 阶段状态：已完成 */
     const ST_DONE = 2;
-    /** 阶段状态：已退回（需补充材料） */
+ /** 阶段状态：已退回（需补充材料） */
     const ST_RETURNED = 3;
-    /** 阶段状态：已跳过 */
+ /** 阶段状态：已跳过 */
     const ST_SKIPPED = 4;
-    /** 阶段状态：已终止（不予受理） */
+ /** 阶段状态：已终止（不予受理） */
     const ST_TERMINATED = 5;
 
-    /** @var \qbcms\Core\Database */
+ /** @var \qbcms\Core\Database */
     private $db;
-    /** @var \model\BusinessModel */
+ /** @var \model\BusinessModel */
     private $bizModel;
 
     public function __construct($db = null, $bizModel = null)
@@ -58,7 +58,7 @@ class StageService
         return isset($labels[(int)$status]) ? $labels[(int)$status] : '未知';
     }
 
-    /** 阶段模板（按业务类型） */
+ /** 阶段模板（按业务类型） */
     public function defsFor($bizType)
     {
         return $this->db->fetchAll(
@@ -67,7 +67,7 @@ class StageService
         );
     }
 
-    /** 阶段实例 */
+ /** 阶段实例 */
     public function listFor($businessId)
     {
         return $this->db->fetchAll(
@@ -76,11 +76,11 @@ class StageService
         );
     }
 
-    /**
-     * 为业务初始化阶段实例（幂等）
-     *
-     * 首个环节视为「客户申请」，业务提交即已完成；第二个环节进入进行中。
-     */
+ /**
+ * 为业务初始化阶段实例（幂等）
+ *
+ * 首个环节视为「客户申请」，业务提交即已完成；第二个环节进入进行中。
+ */
     public function ensureForBusiness(array $business)
     {
         $businessId = (int)$business['id'];
@@ -135,7 +135,7 @@ class StageService
         return $created;
     }
 
-    /** 当前进行中阶段 */
+ /** 当前进行中阶段 */
     public function currentStage($businessId)
     {
         return $this->db->fetch(
@@ -144,9 +144,9 @@ class StageService
         );
     }
 
-    /**
-     * 完成某一阶段：写完成信息，激活下一阶段；末阶段完成则业务置「已完成」
-     */
+ /**
+ * 完成某一阶段：写完成信息，激活下一阶段；末阶段完成则业务置「已完成」
+ */
     public function complete($businessId, $stageKey, $handlerId, $note = '', array $attachments = [])
     {
         $businessId = (int)$businessId;
@@ -157,7 +157,7 @@ class StageService
         if (!in_array((int)$stage['status'], [self::ST_ACTIVE, self::ST_RETURNED], true)) {
             return ['ok' => false, 'reason' => 'stage_not_active'];
         }
-        // 收款门槛：涉及收款的环节，必须已有可信资金事实（在线回调或人工确认线下收款）
+ // 收款门槛：涉及收款的环节，必须已有可信资金事实（在线回调或人工确认线下收款）
         $gate = $this->paymentGate($businessId, $stage);
         if (empty($gate['ok'])) {
             return ['ok' => false, 'reason' => 'payment_required', 'trade' => $gate['trade']];
@@ -170,8 +170,8 @@ class StageService
             'finish_time' => $now,
             'update_time' => $now,
         ];
-        // 完成环节不得抹掉已上传的回执：只有显式传入附件时才更新该列
-        //（原先无条件写 ''，导致「先上传回执、再点完成」的记录被清空、界面看不到回执）
+ // 完成环节不得抹掉已上传的回执：只有显式传入附件时才更新该列
+ //（无条件写 ''，导致「先上传回执、再点完成」的记录被清空、界面看不到回执）
         if ($attachments) {
             $fields['attachments'] = json_encode(array_values($attachments), JSON_UNESCAPED_UNICODE);
         }
@@ -194,9 +194,9 @@ class StageService
         return ['ok' => true, 'next' => null, 'finished_all' => true];
     }
 
-    /**
-     * 退回当前阶段（要求补充材料），不改变业务主状态
-     */
+ /**
+ * 退回当前阶段（要求补充材料），不改变业务主状态
+ */
     public function rollback($businessId, $stageKey, $handlerId, $note)
     {
         $businessId = (int)$businessId;
@@ -221,7 +221,7 @@ class StageService
         return ['ok' => true, 'stage' => $stage];
     }
 
-    /** 恢复被退回的阶段（会员补充材料后，或工作人员重新受理） */
+ /** 恢复被退回的阶段（会员补充材料后，或工作人员重新受理） */
     public function resume($businessId, $stageKey, $handlerId = 0, $note = '')
     {
         $stage = $this->findStage((int)$businessId, $stageKey);
@@ -239,7 +239,7 @@ class StageService
         return ['ok' => true];
     }
 
-    /** 跳过当前阶段 */
+ /** 跳过当前阶段 */
     public function skip($businessId, $stageKey, $handlerId, $note = '')
     {
         $businessId = (int)$businessId;
@@ -247,8 +247,8 @@ class StageService
         if (!$stage || (int)$stage['status'] !== self::ST_ACTIVE) {
             return ['ok' => false, 'reason' => 'stage_not_active'];
         }
-        // allow_skip 在此真正生效（此前只有配置、办理端点直接放行）；
-        // 涉及收款的环节一律禁止跳过，避免绕过收款门槛。
+ // allow_skip 在此真正生效（只有配置、办理端点直接放行）；
+ // 涉及收款的环节一律禁止跳过，避免绕过收款门槛。
         $def = $this->stageDef($businessId, (string)$stage['stage_key']);
         if ($def && (int)($def['allow_skip'] ?? 0) !== 1) {
             return ['ok' => false, 'reason' => 'skip_not_allowed'];
@@ -270,7 +270,7 @@ class StageService
                 'status' => self::ST_ACTIVE, 'start_time' => $now, 'update_time' => $now,
             ], 'id = ?', [(int)$next['id']]);
         }
-        // 跳过最后一个环节时同样要办结，否则业务会停在「办理中」且没有当前环节
+ // 跳过最后一个环节时同样要办结，否则业务会停在「办理中」且没有当前环节
         $this->syncBusiness($businessId, $next ? 'processing' : 'done', (int)$handlerId,
             $next ? '跳过环节：' . (string)$stage['name'] : '全部环节办理完成（末环节跳过）');
         if (!$next) {
@@ -279,7 +279,7 @@ class StageService
         return ['ok' => true, 'next' => $next];
     }
 
-    /** 终止（不予受理），业务置「已拒绝」 */
+ /** 终止（不予受理），业务置「已拒绝」 */
     public function terminate($businessId, $stageKey, $handlerId, $note)
     {
         $businessId = (int)$businessId;
@@ -303,7 +303,7 @@ class StageService
         return ['ok' => true];
     }
 
-    /** 阶段进度（供会员端与后台渲染） */
+ /** 阶段进度（供会员端与后台渲染） */
     public function progressFor($businessId)
     {
         $rows = $this->listFor($businessId);
@@ -322,7 +322,7 @@ class StageService
         ];
     }
 
-    /** 取环节实例对应的模板定义（缺表 / 缺列时返回 null，门槛不启用） */
+ /** 取环节实例对应的模板定义（缺表 / 缺列时返回 null，门槛不启用） */
     private function stageDef($businessId, $stageKey)
     {
         try {
@@ -340,11 +340,11 @@ class StageService
         }
     }
 
-    /**
-     * 收款门槛：pay_gate=1 时要求 business_trade.pay_status=已收款 且 paid_time>0。
-     * 唯一资金事实来自「在线支付回调汇入」或「后台确认线下收款」；办理意见里的
-     * 自由文本（如「已到账」）与环节附件都不构成资金事实。
-     */
+ /**
+ * 收款门槛：pay_gate=1 时要求 business_trade.pay_status=已收款 且 paid_time>0。
+ * 唯一资金事实来自「在线支付回调汇入」或「后台确认线下收款」；办理意见里的
+ * 自由文本（如「已到账」）与环节附件都不构成资金事实。
+ */
     private function paymentGate($businessId, array $stage)
     {
         $def = $this->stageDef($businessId, (string)$stage['stage_key']);
@@ -368,10 +368,10 @@ class StageService
         return ['ok' => false, 'reason' => 'payment_required', 'gate' => true, 'trade' => $trade];
     }
 
-    /**
-     * 资金事实回退告警：退款 / 作废导致 pay_status 回退时，不自动回退已完成环节，
-     * 但留下 business_log(event=payment_gate) 与系统日志，避免「钱退了流程显示办结」。
-     */
+ /**
+ * 资金事实回退告警：退款 / 作废导致 pay_status 回退时，不自动回退已完成环节，
+ * 但留下 business_log(event=payment_gate) 与系统日志，避免「钱退了流程显示办结」。
+ */
     public static function paymentGateAlert($businessId, $text)
     {
         try {
@@ -414,7 +414,7 @@ class StageService
         );
     }
 
-    /** 同步业务主状态（仅用状态机允许的流转） */
+ /** 同步业务主状态（仅用状态机允许的流转） */
     private function syncBusiness($businessId, $target, $handlerId, $note)
     {
         $row = $this->bizModel->getById((int)$businessId);
@@ -429,8 +429,8 @@ class StageService
         if (!\model\BusinessModel::canTransition($from, $to)) {
             return false;
         }
-        // 环节办理只推进主状态：不再覆盖业务级「办结/审核意见」(admin_note)，
-        // 也不把列表里已指派的处理人悄悄换成当前操作者；仅在尚未指派时补齐。
+ // 环节办理只推进主状态：不覆盖业务级「办结/审核意见」(admin_note)，
+ // 也不把列表里已指派的处理人悄悄换成当前操作者；仅在尚未指派时补齐。
         $data = [
             'status'      => $to,
             'update_time' => time(),
@@ -451,12 +451,12 @@ class StageService
                 'create_time' => time(),
             ]);
         } catch (\Throwable $e) {
-            // 日志失败不影响流转
+ // 日志失败不影响流转
         }
         return true;
     }
 
-    /** 写站内信 */
+ /** 写站内信 */
     private function notifyMember($businessId, $title, $content)
     {
         try {

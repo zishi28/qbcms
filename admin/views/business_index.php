@@ -3,20 +3,20 @@
  * 业务审核工作台（后台视图）
  *
  * 接收变量：
- * @var array $list       业务记录（含 payload_items 快照）
- * @var int   $total      总数
- * @var int   $totalPages 总页数
- * @var int   $page       当前页
- * @var int   $pageSize   每页条数
- * @var string $view     视图：todo=待办(待处理+处理中) all=全部 status=单个状态
- * @var int   $status    单个状态视图下的状态值：0待处理 1处理中 2已完成 3已拒绝 4已取消
- * @var array $counts    各状态数量（与当前类型/处理人筛选同口径）
- * @var int   $todoTotal 待办总数
- * @var int   $allTotal  全部总数
- * @var string $bizType   业务类型筛选
- * @var array $statusMap  状态文案
- * @var array $bizMap     业务类型定义
- * @var array $admin      管理员信息
+ * @var array $list 业务记录（含 payload_items 快照）
+ * @var int $total 总数
+ * @var int $totalPages 总页数
+ * @var int $page 当前页
+ * @var int $pageSize 每页条数
+ * @var string $view 视图：todo=待办(待处理+处理中) all=全部 status=单个状态
+ * @var int $status 单个状态视图下的状态值：0待处理 1处理中 2已完成 3已拒绝 4已取消
+ * @var array $counts 各状态数量（与当前类型/处理人筛选同口径）
+ * @var int $todoTotal 待办总数
+ * @var int $allTotal 全部总数
+ * @var string $bizType 业务类型筛选
+ * @var array $statusMap 状态文案
+ * @var array $bizMap 业务类型定义
+ * @var array $admin 管理员信息
  */
 
 $done      = (int)input('done', 0, 'get');
@@ -31,7 +31,7 @@ $stageMsg  = (string)input('stage_msg', '', 'get');
 $mine   = isset($mine) ? (int)$mine : 0;
 $admins = isset($admins) && is_array($admins) ? $admins : [];
 // 导出 / 分页参数必须与控制器筛选同口径，直接以 GET 为准：
-// adminDisplay() 旧版形参名为 $view，与传入的 view 键冲突（EXTR_SKIP）会让视图被回退成 todo，
+// adminDisplay 既有形参名为 $view，与传入的 view 键冲突（EXTR_SKIP）会让视图被回退成 todo，
 // 于是在「全部 / 已完成」视图点导出却按待办口径出一张只有表头的空表。
 $view   = strtolower(trim((string)input('view', 'todo', 'get')));
 if (!in_array($view, ['todo', 'all', 'status'], true)) {
@@ -43,7 +43,7 @@ $allTotal  = isset($allTotal) ? (int)$allTotal : 0;
 $postOnly  = isset($postOnly) ? (int)$postOnly : 0;
 
 if (!function_exists('biz_page_url')) {
-    /** 生成工作台列表链接：视图 + 状态 + 类型 + 每页 + 只看我的 + 仅看投稿 */
+ /** 生成工作台列表链接：视图 + 状态 + 类型 + 每页 + 只看我的 + 仅看投稿 */
     function biz_page_url($page, $view = 'todo', $status = 0, $bizType = '', $pageSize = 20, $mine = 0, $post = 0) {
         $params = ['page' => $page, 'view' => $view, 'pageSize' => $pageSize];
         if ($view === 'status') {
@@ -63,12 +63,12 @@ if (!function_exists('biz_page_url')) {
 }
 
 if (!function_exists('biz_value_html')) {
-    /**
-     * 快照值渲染：本站上传路径输出为可点击链接（图片附缩略图），其它值原样转义
-     *
-     * @param mixed $value
-     * @return string
-     */
+ /**
+ * 快照值渲染：本站上传路径输出为可点击链接（图片附缩略图），其它值原样转义
+ *
+ * @param mixed $value
+ * @return string
+ */
     function biz_value_html($value)
     {
         $v = (string)$value;
@@ -189,7 +189,7 @@ $statusKeys = [0 => '待处理', 1 => '处理中', 2 => '已完成', 3 => '已�
 .biz-empty-title { font-size: 14px; color: var(--admin-text-secondary); margin-bottom: 6px; }
 .biz-empty-hint { margin: 0; font-size: 13px; color: var(--admin-text-muted); }
 
-/* 页面宽度不足（扣除侧栏后的内容区放不下六列）时改为竖向排列 */
+/* 页面宽度不足（扣除侧栏后的内容区放不下六列）时采用竖向排列 */
 @media (max-width: 1100px) {
     .biz-table,
     .biz-table tbody,
@@ -295,7 +295,7 @@ $statusKeys = [0 => '待处理', 1 => '处理中', 2 => '已完成', 3 => '已�
         <?php if ($postOnly): ?>
         <input type="hidden" name="post" value="1">
         <?php endif; ?>
-        <label style="font-size:13px;color:var(--admin-text-secondary);">业务类型</label>
+        <label class="u-fs-13 u-secondary">业务类型</label>
         <select name="biz_type" class="form-select-inline" onchange="this.form.submit()">
             <option value="">全部</option>
             <?php foreach ($bizMap as $key => $def): ?>
@@ -308,7 +308,7 @@ $statusKeys = [0 => '待处理', 1 => '处理中', 2 => '已完成', 3 => '已�
             <input type="checkbox" name="mine" value="1" <?php echo $mine ? 'checked' : ''; ?> onchange="this.form.submit()">
             只看我的
         </label>
-        <span style="font-size:13px;color:var(--admin-text-muted);">共 <?php echo (int)$total; ?> 条 · 第 <?php echo (int)$page; ?>/<?php echo (int)$totalPages; ?> 页</span>
+        <span class="u-fs-13 u-muted">共 <?php echo (int)$total; ?> 条 · 第 <?php echo (int)$page; ?>/<?php echo (int)$totalPages; ?> 页</span>
     </form>
     <div class="biz-status-row">
         <span class="biz-status-label">状态</span>
@@ -372,7 +372,7 @@ if ($postOnly) { $stageExportParams['post'] = 1; }
             </select>
             <?php endif; ?>
             <button type="submit" class="btn btn-sm"
-                    onclick="if(!document.querySelectorAll('input[name=\'ids[]\']:checked').length){alert('请先勾选要办理的记录');return false;} return confirm('确认对勾选记录执行批量办理？');">
+                    onclick="if(!document.querySelectorAll('input[name=\'ids[]\']:checked').length){alert('请先勾选要办理的记录');return false;} return confirm('确定对勾选记录执行批量办理吗？');">
                 执行
             </button>
             <span class="biz-toolbar-hint">已办结或状态不允许的记录会自动跳过</span>
@@ -410,7 +410,7 @@ if ($postOnly) { $stageExportParams['post'] = 1; }
                     <div class="biz-title">
                         <?php echo e($row['title']); ?>
                         <?php
-                        // 会员补充资料后状态不变，用标记提示处理人有更新
+ // 会员补充资料后状态不变，用标记提示处理人有更新
                         $hasSupplement = false;
                         foreach ((array)$row['payload_items'] as $pi) {
                             if (isset($pi['name']) && (string)$pi['name'] === '补充资料') {
@@ -449,7 +449,7 @@ if ($postOnly) { $stageExportParams['post'] = 1; }
                     <?php echo e(isset($statusMap[$row['status']]) ? $statusMap[$row['status']] : $row['status']); ?>
                     <div class="biz-handler">
                         <?php $handlerName = isset($row['handler_name']) ? (string)$row['handler_name'] : ''; ?>
-                        <?php echo $handlerName !== '' ? '处理人：' . e($handlerName) : '<span style="color:var(--admin-text-muted);">未指派</span>'; ?>
+                        <?php echo $handlerName !== '' ? '处理人：' . e($handlerName) : '<span class="u-muted">未指派</span>'; ?>
                     </div>
                 </td>
                 <td class="c-stage" data-label="环节">
@@ -468,7 +468,7 @@ if ($postOnly) { $stageExportParams['post'] = 1; }
                             <div class="biz-stage-cur" style="color:var(--admin-success);">全部完成</div>
                         <?php endif; ?>
                     <?php else: ?>
-                        <span style="color:var(--admin-text-muted);">-</span>
+                        <span class="u-muted">-</span>
                     <?php endif; ?>
                 </td>
                 <td class="c-age" data-label="停留">
@@ -493,14 +493,9 @@ if ($postOnly) { $stageExportParams['post'] = 1; }
     </table>
 </div>
 
-    <?php if ((int)$totalPages > 1): ?>
-    <div class="pagination" style="padding:12px;">
-        <?php for ($p = 1; $p <= (int)$totalPages; $p++): ?>
-            <a href="<?php echo biz_page_url($p, $view, $status, $bizType, $pageSize, $mine, $postOnly); ?>"
-               class="<?php echo $p === (int)$page ? 'active' : ''; ?>"><?php echo $p; ?></a>
-        <?php endfor; ?>
-    </div>
-    <?php endif; ?>
+    <?php echo admin_pagination($page, $totalPages, function ($p) use ($view, $status, $bizType, $pageSize, $mine, $postOnly) {
+        return biz_page_url($p, $view, $status, $bizType, $pageSize, $mine, $postOnly);
+    }, ['compact' => true, 'attrs' => 'style="padding:12px;"']); ?>
     <?php endif; ?>
 </div>
 
@@ -544,7 +539,7 @@ if ($postOnly) { $stageExportParams['post'] = 1; }
         var btn = e.target.closest ? e.target.closest('.biz-detail-btn') : null;
         if (!btn) { return; }
         var url = btn.getAttribute('data-url');
-        body.innerHTML = '<p style="color:var(--admin-text-muted);">加载中…</p>';
+        body.innerHTML = '<p class="u-muted">加载中…</p>';
         mask.style.display = 'block';
         fetch(url, { credentials: 'same-origin' })
             .then(function (r) { return r.json(); })
@@ -555,13 +550,13 @@ if ($postOnly) { $stageExportParams['post'] = 1; }
                 }
                 var it = res.item || {};
                 var bizTypeText = it.biz_type_name
-                    ? esc(it.biz_type_name) + ' <span style="color:var(--admin-text-muted);font-size:12px;">（' + esc(it.biz_type) + '）</span>'
+                    ? esc(it.biz_type_name) + ' <span class="u-muted u-fs-12">（' + esc(it.biz_type) + '）</span>'
                     : esc(it.biz_type);
                 var targetText = it.target_title
                     ? (it.target_url
                         ? '<a href="' + esc(it.target_url) + '" target="_blank" rel="noopener" style="color:var(--admin-primary);text-decoration:none;">' + esc(it.target_title) + '</a>'
                         : esc(it.target_title))
-                    : '<span style="color:var(--admin-text-muted);">-</span>';
+                    : '<span class="u-muted">-</span>';
                 var rows = [
                     ['受理编号', it.receipt_no ? '<code style="font-family:Consolas,Monaco,monospace;color:var(--admin-primary);background:var(--admin-primary-light);padding:1px 6px;border-radius:var(--admin-radius);">' + esc(it.receipt_no) + '</code>' : ''],
                     ['记录 ID', esc(it.id)],
@@ -569,7 +564,7 @@ if ($postOnly) { $stageExportParams['post'] = 1; }
                     ['申请对象', targetText],
                     ['业务处理人', it.handler_name
                         ? esc(it.handler_name)
-                        : '<span style="color:var(--admin-text-muted);">未指派</span>'],
+                        : '<span class="u-muted">未指派</span>'],
                     ['标题', esc(it.title)],
                     ['状态', esc(it.status_label || it.status)],
                     ['会员 ID', esc(it.member_id)],
@@ -588,14 +583,14 @@ if ($postOnly) { $stageExportParams['post'] = 1; }
                 var html = '<table style="width:100%;border-collapse:collapse;">';
                 rows.forEach(function (r) {
                     html += '<tr><th style="width:96px;text-align:left;color:var(--admin-text-secondary);font-weight:500;padding:6px 8px 6px 0;vertical-align:top;">'
-                          + r[0] + '</th><td style="padding:6px 0;border-bottom:1px solid var(--admin-border-light);">' + (r[1] || '<span style="color:var(--admin-text-muted);">-</span>') + '</td></tr>';
+                          + r[0] + '</th><td style="padding:6px 0;border-bottom:1px solid var(--admin-border-light);">' + (r[1] || '<span class="u-muted">-</span>') + '</td></tr>';
                 });
                 html += '</table>';
 
                 var urls = it.urls || {};
 
-                // 指派统一放在下方“当前环节办理”表单的「接手人 / 指派」中；
-                // 已完成业务没有当前环节卡，因此详情顶部不再显示重复的指派入口。
+ // 指派统一放在下方“当前环节办理”表单的「接手人 / 指派」中；
+ // 已完成业务没有当前环节卡，因此详情顶部不显示重复的指派入口。
 
                 var items = it.payload_items || [];
                 html += '<div style="margin-top:14px;font-weight:600;color:var(--admin-heading);">提交内容（' + items.length + ' 项）</div>';
@@ -607,7 +602,7 @@ if ($postOnly) { $stageExportParams['post'] = 1; }
                 });
                 html += '</table>';
 
-                // 流转历史：每次状态变更/撤回/重提/补资料的意见，admin_note 覆盖也不丢
+ // 流转历史：每次状态变更/撤回/重提/补资料的意见，admin_note 覆盖也不丢
                 var logs = it.logs || [];
                 html += '<div style="margin-top:16px;font-weight:600;color:var(--admin-heading);">流转记录（' + logs.length + ' 条）</div>';
                 if (!logs.length) {
@@ -632,8 +627,8 @@ if ($postOnly) { $stageExportParams['post'] = 1; }
                     html += '</table>';
                 }
 
-                // ===== 一处办理面板 =====
-                // 业务审核区（办结后出现）→ 环节进度（只读）→ 当前环节办理卡（一次提交）
+ // ===== 一处办理面板 =====
+ // 业务审核区（办结后出现）→ 环节进度（只读）→ 当前环节办理卡（一次提交）
                 var stages = it.stages || [];
                 var sp = it.stage_progress || {};
                 var trade = it.trade || null;
@@ -643,7 +638,7 @@ if ($postOnly) { $stageExportParams['post'] = 1; }
                     if (!curStage && (st.status === 1 || st.status === 3)) { curStage = st; }
                 });
 
-                // 1) 业务审核 / 办结：只在全部环节完成后出现，用时间顺序而非空间并列区分两层状态机
+ // 1) 业务审核 / 办结：只在全部环节完成后出现，用时间顺序而非空间并列区分两层状态机
                 if (allDone) {
                     html += '<div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--admin-border);font-weight:600;color:var(--admin-heading);">业务审核 / 办结</div>';
                     html += '<form method="post" action="' + esc(urls.processing || '') + '" style="margin-top:8px;">'
@@ -666,7 +661,7 @@ if ($postOnly) { $stageExportParams['post'] = 1; }
                           + '</div></form>';
                 }
 
-                // 2) 环节进度：只读展示状态 / 处理人 / 办理意见 / 附件，操作统一在下方办理卡
+ // 2) 环节进度：只读展示状态 / 处理人 / 办理意见 / 附件，操作统一在下方办理卡
                 if (stages.length) {
                     html += '<div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--admin-border);font-weight:600;color:var(--admin-heading);">办理环节（' + (sp.done || 0) + '/' + (sp.total || 0) + '）'
                           + (sp.current ? ' · 当前：' + esc(sp.current) : '') + '</div>';
@@ -689,23 +684,23 @@ if ($postOnly) { $stageExportParams['post'] = 1; }
                                      + '</div>';
                         });
                         if (!atts.length) {
-                            attHtml = '<span style="color:var(--admin-text-muted);font-size:12px;">-</span>';
+                            attHtml = '<span class="u-muted u-fs-12">-</span>';
                         }
-                        var opin = st.note ? esc(st.note) : '<span style="color:var(--admin-text-muted);">-</span>';
+                        var opin = st.note ? esc(st.note) : '<span class="u-muted">-</span>';
                         var gateTag = parseInt(st.pay_gate, 10) === 1 ? ' <span style="font-size:11px;color:var(--admin-danger);">需收款</span>' : '';
                         html += '<tr>'
                               + '<td style="white-space:nowrap;color:var(--admin-text-secondary);padding:5px 10px 5px 0;border-bottom:1px solid var(--admin-border-light);vertical-align:top;">' + esc(st.seq) + '. ' + esc(st.name) + gateTag + '</td>'
                               + '<td style="white-space:nowrap;padding:5px 10px;border-bottom:1px solid var(--admin-border-light);vertical-align:top;"><span style="color:' + badgeColor + ';">' + esc(st.status_label || '') + '</span>'
                               + (st.finish_text ? '<div style="color:var(--admin-text-muted);font-size:11px;margin-top:2px;">' + esc(st.finish_text) + '</div>' : '')
                               + '</td>'
-                              + '<td style="white-space:nowrap;padding:5px 10px;border-bottom:1px solid var(--admin-border-light);color:var(--admin-text-secondary);vertical-align:top;">' + (st.handler_name ? esc(st.handler_name) : '<span style="color:var(--admin-text-muted);">-</span>') + '</td>'
+                              + '<td style="white-space:nowrap;padding:5px 10px;border-bottom:1px solid var(--admin-border-light);color:var(--admin-text-secondary);vertical-align:top;">' + (st.handler_name ? esc(st.handler_name) : '<span class="u-muted">-</span>') + '</td>'
                               + '<td style="padding:5px 10px;border-bottom:1px solid var(--admin-border-light);color:var(--admin-text-secondary);vertical-align:top;">' + opin + '</td>'
                               + '<td style="padding:5px 0;border-bottom:1px solid var(--admin-border-light);vertical-align:top;">' + attHtml + '</td></tr>';
                     });
                     html += '</table>';
                 }
 
-                // 3) 当前环节办理卡：结果 + 办理意见 + 附件 + 会员可见 + 接手人，一次提交
+ // 3) 当前环节办理卡：结果 + 办理意见 + 附件 + 会员可见 + 接手人，一次提交
                 if (curStage) {
                     var gate = parseInt(curStage.pay_gate, 10) === 1;
                     var unpaid = gate && !(trade && parseInt(trade.paid, 10) === 1);
@@ -732,8 +727,8 @@ if ($postOnly) { $stageExportParams['post'] = 1; }
                           + '<div style="margin-bottom:10px;"><label style="display:block;font-size:12px;color:var(--admin-text-secondary);margin-bottom:4px;">办理意见（环节级）<span id="bizHandleReq" style="color:var(--admin-danger);"></span></label>'
                           + '<textarea name="note" id="bizHandleNote" rows="3" style="width:100%;padding:8px;border:1px solid var(--admin-border-light);border-radius:var(--admin-radius-md);font-size:13px;line-height:1.5;box-sizing:border-box;" placeholder="写清本环节的处理情况；退回、跳过、终止时必填"></textarea></div>'
                           + '<div style="margin-bottom:10px;"><label style="display:block;font-size:12px;color:var(--admin-text-secondary);margin-bottom:4px;">上传材料 / 回执（可选，会员可见可勾）</label>'
-                          + '<input type="file" name="file" style="font-size:12px;">'
-                          + ' <label style="font-size:12px;color:var(--admin-text-secondary);"><input type="checkbox" name="member_visible" value="1"> 会员可见</label>'
+                          + '<input class="u-fs-12" type="file" name="file">'
+                          + ' <label class="u-fs-12 u-secondary"><input type="checkbox" name="member_visible" value="1"> 会员可见</label>'
                           + (parseInt(curStage.need_material, 10) === 1 ? '<span style="font-size:11px;color:var(--admin-danger);margin-left:8px;">该环节要求材料后才能完成</span>' : '')
                           + '</div>'
                           + '<div style="margin-bottom:10px;"><label style="display:block;font-size:12px;color:var(--admin-text-secondary);margin-bottom:4px;">接手人 / 指派（可选）</label>'
@@ -789,7 +784,7 @@ function bizHandleCheck() {
         alert('该环节涉及收款，请先到「交易记录」确认收款（或等待在线支付结果汇入）');
         return false;
     }
-    if (a === 'terminate' && !window.confirm('确认终止整个业务？该操作不可撤销。')) { return false; }
+    if (a === 'terminate' && !window.confirm('确定终止整个业务吗？该操作不可撤销。')) { return false; }
     return true;
 }
 </script>

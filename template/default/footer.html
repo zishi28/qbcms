@@ -52,22 +52,22 @@
 (function() {
     var bar = document.getElementById('member-links-bar');
     if (!bar) return;
-    // 仅当 data-static="1"（静态生成页）时才请求补偿
+ // 仅当 data-static="1"（静态生成页）时才请求补偿
     if (bar.getAttribute('data-static') !== '1') return;
-    // 会员状态属私有数据：no-store + 时间戳，避免退出后仍命中旧的 isLoggedIn=true
+ // 会员状态属私有数据：no-store + 时间戳，避免退出后仍命中旧的 isLoggedIn=true
     fetch('/index.php?c=Member&a=apiStatus&_=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
         .then(function(r) { return r.json(); })
         .then(function(data) {
             if (!data) return;
             if (data.isLoggedIn) {
-                // 已登录：替换为会员入口
+ // 已登录：替换为会员入口
                 bar.innerHTML = '<a href="' + data.dashboardUrl + '" class="topbar-user">' + (data.displayName || '会员') + '</a>'
                     + '<a href="' + data.profileUrl + '" class="topbar-link">修改资料</a>'
                     + '<a href="' + data.logoutUrl + '" class="topbar-link topbar-logout">退出</a>';
                 return;
             }
-            // 已退出：清掉静态快照里可能残留的会员链接（旧版曾把登录态烤进静态页），
-            // 再按注册/登录开关回填游客入口
+ // 已退出：清掉静态快照里可能残留的会员链接（既有曾把登录态烤进静态页），
+ // 再按注册/登录开关回填游客入口
             var guest = '';
             if (data.registerUrl) guest += '<a href="' + data.registerUrl + '" class="topbar-link">注册</a>';
             if (data.loginUrl) guest += '<a href="' + data.loginUrl + '" class="topbar-link">登录</a>';

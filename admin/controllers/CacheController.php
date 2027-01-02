@@ -7,12 +7,12 @@ use qbcms\Core\Controller;
  * 缓存管理控制器
  *
  * 功能：
- * - index:  缓存文件列表页（显示 tpl/ + slider/ + tag/ 缓存，含大小、时间统计）
- * - clear:  清除全部前台页面缓存（Ajax/POST）
+ * - index: 缓存文件列表页（显示 tpl/ + slider/ + tag/ 缓存，含大小、时间统计）
+ * - clear: 清除全部前台页面缓存（Ajax/POST）
  */
 class CacheController extends Controller
 {
-    /** 缓存根目录 */
+ /** 缓存根目录 */
     private $cacheDir;
 
     public function __construct() {
@@ -21,17 +21,17 @@ class CacheController extends Controller
         $this->cacheDir = CACHE_PATH;
     }
 
-    /**
-     * 缓存文件列表页
-     */
+ /**
+ * 缓存文件列表页
+ */
     public function index() {
         if (!$this->hasPermission('cache')) {
             $this->adminDisplay('no_permission', ['admin' => $this->getAdmin()]);
             return;
         }
 
-// 缓存口径统一走 Controller::getCacheStats()（域清单唯一来源）：
-        // page = 页面输出/轮播/标签；meta = 模型注册表；static = 静态页面产物（仅概览）
+// 缓存口径统一走 Controller::getCacheStats（域清单唯一来源）：
+ // page = 页面输出/轮播/标签；meta = 模型注册表；static = 静态页面产物（仅概览）
         $pageMeta = self::getCacheStats(['page', 'meta'], 200, false);
         $static   = self::getCacheStats(['static'], 0, true);
 
@@ -63,11 +63,11 @@ class CacheController extends Controller
     }
 
 /**
-     * 清除前台缓存（POST / Ajax）
-     *
-     * 默认清除 page（页面输出/轮播/标签）+ meta（模型注册表）；
-     * 传 include_static=1 时一并清空静态页面产物（会造成全站退回动态渲染，慎用）。
-     */
+ * 清除前台缓存（POST / Ajax）
+ *
+ * 默认清除 page（页面输出/轮播/标签）+ meta（模型注册表）；
+ * 传 include_static=1 时一并清空静态页面产物（会造成全站退回动态渲染，慎用）。
+ */
 public function clear() {
         if (!$this->hasPermission('cache')) {
             $this->json(['success' => false, 'message' => '无权限执行缓存清理']);
@@ -89,9 +89,9 @@ public function clear() {
         ]);
     }
 
-    /**
-     * 格式化文件大小
-     */
+ /**
+ * 格式化文件大小
+ */
     private function formatSize($bytes) {
         if ($bytes < 1024) return $bytes . ' B';
         if ($bytes < 1048576) return round($bytes / 1024, 2) . ' KB';

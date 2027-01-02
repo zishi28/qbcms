@@ -1,5 +1,6 @@
 <?php
 /** @var int $articleCount */
+/** @var int $otherContentCount 非文章类记录总数（单页、专题及自定义内容模型） */
 /** @var int $categoryCount */
 /** @var int $publishedCount */
 /** @var int $pendingComment */
@@ -23,7 +24,7 @@
 <div class="panel" style="border-color:#f59e0b;background:#fffbf0;">
     <div class="panel-body" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
         <span style="font-size:20px;">&#9888;</span>
-        <div style="flex:1;">
+        <div class="u-grow">
             <strong>安全提醒：检测到安装目录 install/ 仍存在</strong>
             <div style="font-size:12px;color:#a16207;margin-top:4px;">请通过 FTP 软件或主机管理面板删除 <code><?php echo e($installPath); ?></code> 整个目录（含 index.php 与锁文件），防止安装向导被他人利用重新初始化站点。删除后前台、后台均可正常访问。</div>
         </div>
@@ -43,6 +44,10 @@
     <div class="stat-card">
         <div class="stat-label">栏目总数</div>
         <div class="stat-value"><?php echo $categoryCount; ?></div>
+    </div>
+    <div class="stat-card" title="包含单页、专题以及自定义内容模型中的记录">
+        <div class="stat-label">非文章类记录</div>
+        <div class="stat-value"><?php echo (int)$otherContentCount; ?></div>
     </div>
 </div>
 
@@ -80,7 +85,7 @@ if ($canBusiness) {
         'color' => '#8b5cf6',
         'href'  => admin_url('Business'),
     ];
-    // 指派给我且未办结：被指派人登录后第一屏即可见；没有指派时不占卡片位
+ // 指派给我且未办结：被指派人登录后第一屏即可见；没有指派时不占卡片位
     if (!empty($myAssignedBusiness)) {
         $quickCards[] = [
             'label' => '指派给我办理',
@@ -131,7 +136,7 @@ if ($canMember) {
     </div>
     <div class="panel-body">
         <table class="data-table">
-            <tr><td>当前管理员</td><td><?php echo e(admin_display_name($admin, '')); ?><?php if (trim((string)($admin['nickname'] ?? '')) !== ''): ?> <span style="color:var(--admin-text-muted);font-size:12px;">（<?php echo e($admin['username'] ?? ''); ?>）</span><?php endif; ?></td></tr>
+            <tr><td>当前管理员</td><td><?php echo e(admin_display_name($admin, '')); ?><?php if (trim((string)($admin['nickname'] ?? '')) !== ''): ?> <span class="u-muted u-fs-12">（<?php echo e($admin['username'] ?? ''); ?>）</span><?php endif; ?></td></tr>
             <tr><td>PHP 版本</td><td><?php echo PHP_VERSION; ?></td></tr>
             <tr><td>数据库类型</td><td><?php echo strtoupper(DB_TYPE); ?></td></tr>
             <tr><td>后台目录</td><td>/<?php echo e(ADMIN_DIR); ?>/</td></tr>

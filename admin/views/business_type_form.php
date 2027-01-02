@@ -3,13 +3,13 @@
  * 业务类型新建 / 编辑视图
  *
  * 接收变量：
- * @var int   $id       0 = 新建
- * @var array $row      当前记录（编辑时）
- * @var array $permMap  会员权限键 => 名称
- * @var array $models   内容模型（name,title）
- * @var array $forms    表单定义（biz_type,name）
+ * @var int $id 0 = 新建
+ * @var array $row 当前记录（编辑时）
+ * @var array $permMap 会员权限键 => 名称
+ * @var array $models 内容模型（name,title）
+ * @var array $forms 表单定义（biz_type,name）
  * @var array $categories 栏目清单（id,name,model）
- * @var array $admin    管理员信息
+ * @var array $admin 管理员信息
  */
 $errorMsg = (string)input('error', '', 'get');
 $isEdit   = !empty($row);
@@ -215,7 +215,10 @@ $val = function ($field, $default = '') use ($row, $isEdit) {
             <textarea name="remark" rows="3" placeholder="内部说明，前台不展示"><?php echo e($val('remark')); ?></textarea>
         </div>
 
-        <button type="submit" class="btn btn-primary">保存</button>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">保存</button>
+            <a href="<?php echo admin_url('BusinessType'); ?>" class="btn btn-secondary">取消</a>
+        </div>
     </form>
 </div>
 
@@ -225,7 +228,7 @@ $val = function ($field, $default = '') use ($row, $isEdit) {
 
 <script>
 (function () {
-    // 默认落库栏目随「落库模型」联动：只列同模型栏目，模型为空时锁定为「不预设」
+ // 默认落库栏目随「落库模型」联动：只列同模型栏目，模型为空时锁定为「不预设」
     var modelSel = document.querySelector('select[name="model"]');
     var catSel   = document.getElementById('defaultCategoryId');
     if (!modelSel || !catSel) { return; }

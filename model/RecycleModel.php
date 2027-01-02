@@ -11,33 +11,33 @@ class RecycleModel extends Model
 {
     protected $table = 'recycle_bin';
 
-    /**
-     * 类型 → 原始表名映射
-     */
+ /**
+ * 类型 → 原始表名映射
+ */
     private static $tableMap = [
         'article'   => 'articles',
         'comment'   => 'comments',
         'guestbook' => 'guestbook',
     ];
 
-    /**
-     * 类型 → 显示名称
-     */
+ /**
+ * 类型 → 显示名称
+ */
     public static $typeLabels = [
         'article'   => '文章',
         'comment'   => '评论',
         'guestbook' => '留言',
     ];
 
-    /**
-     * 将记录存入回收站
-     * @param string $type       记录类型（article/comment/guestbook）
-     * @param array  $record     完整记录数据
-     * @param int    $adminId    操作管理员 ID
-     * @param string $adminName  操作管理员名称
-     */
+ /**
+ * 将记录存入回收站
+ * @param string $type 记录类型（article/comment/guestbook）
+ * @param array $record 完整记录数据
+ * @param int $adminId 操作管理员 ID
+ * @param string $adminName 操作管理员名称
+ */
     public function recycle($type, $record, $adminId, $adminName) {
-        // 根据类型提取标题
+ // 根据类型提取标题
         switch ($type) {
             case 'article':
                 $title = $record['title'] ?? ('文章 #' . ($record['id'] ?? 0));
@@ -68,9 +68,9 @@ class RecycleModel extends Model
         ]);
     }
 
-    /**
-     * 回收站列表（分页 + 类型筛选）
-     */
+ /**
+ * 回收站列表（分页 + 类型筛选）
+ */
     public function getList($page = 1, $pageSize = 15, $typeFilter = '') {
         $where = '1=1';
         $params = [];
@@ -92,11 +92,11 @@ class RecycleModel extends Model
         ];
     }
 
-    /**
-     * 恢复记录到原表
-     * @param int $id 回收站记录 ID
-     * @return array ['success' => bool, 'message' => string, 'new_id' => int|null]
-     */
+ /**
+ * 恢复记录到原表
+ * @param int $id 回收站记录 ID
+ * @return array ['success' => bool, 'message' => string, 'new_id' => int|null]
+ */
     public function restore($id) {
         $record = $this->findById($id);
         if (!$record) {
@@ -116,12 +116,12 @@ class RecycleModel extends Model
         $tableName = self::$tableMap[$type];
         $originalId = (int)$record['original_id'];
 
-        // 尝试用原 ID 恢复
+ // 尝试用原 ID 恢复
         $newId = null;
         try {
             $newId = $this->db->insert($tableName, $data);
         } catch (\Exception $e) {
-            // 原 ID 已被占用，去掉 id 字段重新插入
+ // 原 ID 已被占用，去掉 id 字段重新插入
             unset($data['id']);
             try {
                 $newId = $this->db->insert($tableName, $data);
@@ -130,36 +130,36 @@ class RecycleModel extends Model
             }
         }
 
-        // 从回收站删除
+ // 从回收站删除
         $this->deleteById($id);
 
         return ['success' => true, 'message' => '已恢复', 'new_id' => $newId];
     }
 
-    /**
-     * 彻底删除（仅从回收站清除，原表数据已不存在）
-     */
+ /**
+ * 彻底删除（仅从回收站清除，原表数据已不存在）
+ */
     public function destroy($id) {
         return $this->deleteById($id);
     }
 
-    /**
-     * 清空回收站
-     */
+ /**
+ * 清空回收站
+ */
     public function clearAll() {
         return $this->delete('1=1');
     }
 
-    /**
-     * 获取类型标签
-     */
+ /**
+ * 获取类型标签
+ */
     public static function getTypeLabel($type) {
         return self::$typeLabels[$type] ?? $type;
     }
 
-    /**
-     * 获取所有类型列表
-     */
+ /**
+ * 获取所有类型列表
+ */
     public static function getTypes() {
         return array_keys(self::$tableMap);
     }

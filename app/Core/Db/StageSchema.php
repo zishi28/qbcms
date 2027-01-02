@@ -10,19 +10,19 @@ use qbcms\Core\Database;
  * 安装包与升级包未带建表与种子，新站点/新业务类型会出现「无环节、无进度」。
  *
  * 边界：幂等建表；只在某业务类型完全没有环节时写入该类型的初始种子，
- *       不覆盖运营已调整过的配置（改名、调序、启停都保留）。
+ * 不覆盖运营已调整过的配置（改名、调序、启停都保留）。
  */
 class StageSchema
 {
-    /** 表名（不含前缀） */
+ /** 表名（不含前缀） */
     const TABLE = 'stage_def';
 
-    /**
-     * 幂等补齐表与初始环节
-     *
-     * @param DDL|null $ddl
-     * @return array ['created'=>bool,'seeded'=>int]
-     */
+ /**
+ * 幂等补齐表与初始环节
+ *
+ * @param DDL|null $ddl
+ * @return array ['created'=>bool,'seeded'=>int]
+ */
     public static function ensure(?DDL $ddl = null)
     {
         $ddl = $ddl ?: new DDL();
@@ -38,7 +38,7 @@ class StageSchema
                 'need_material'    => ['type' => 'int', 'nullable' => false, 'default' => 0],
                 'allow_rollback'   => ['type' => 'int', 'nullable' => false, 'default' => 0],
                 'allow_skip'       => ['type' => 'int', 'nullable' => false, 'default' => 0],
-                // 收款门槛：1=涉及收款的环节，完成/跳过前必须已确认收款（在线回调或人工登记）
+ // 收款门槛：1=涉及收款的环节，完成/跳过前必须已确认收款（在线回调或人工登记）
                 'pay_gate'         => ['type' => 'int', 'nullable' => false, 'default' => 0],
                 'notify_on_enter'  => ['type' => 'int', 'nullable' => false, 'default' => 1],
                 'notify_on_finish' => ['type' => 'int', 'nullable' => false, 'default' => 0],
@@ -55,7 +55,7 @@ class StageSchema
             $out['created'] = true;
         }
 
-        // 幂等补列：历史库已建表时按当前定义补齐（只增列，带默认值，不改写既有数据）
+ // 幂等补列：历史库已建表时按当前定义补齐（只增列，带默认值，不改写既有数据）
         try {
             $ddl->addColumn(self::TABLE, 'pay_gate', ['type' => 'int', 'nullable' => false, 'default' => 0]);
         } catch (\Throwable $e) {
@@ -94,18 +94,18 @@ class StageSchema
                 }
             }
         } catch (\Throwable $e) {
-            // 建表/写入失败不阻断入口：配置页会提示，业务侧保持无阶段
+ // 建表/写入失败不阻断入口：配置页会提示，业务侧保持无阶段
         }
         return $out;
     }
 
-    /**
-     * 初始环节种子（业务办理标准 11 环节）
-     *
-     * 每项：[stage_key, name, need_material, allow_rollback, allow_skip, notify_on_enter, notify_on_finish]
-     *
-     * @return array<string,array<int,array>>
-     */
+ /**
+ * 初始环节种子（业务办理标准 11 环节）
+ *
+ * 每项：[stage_key, name, need_material, allow_rollback, allow_skip, notify_on_enter, notify_on_finish]
+ *
+ * @return array<string,array<int,array>>
+ */
     public static function seeds()
     {
         return [

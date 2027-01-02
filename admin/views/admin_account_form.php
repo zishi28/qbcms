@@ -3,10 +3,10 @@
  * 管理员创建/编辑表单视图
  *
  * 接收变量：
- * @var array|null  $editAdmin  管理员数据（编辑时有值）
- * @var array       $roles      角色列表
- * @var string      $error      错误信息
- * @var array       $admin      当前管理员
+ * @var array|null $editAdmin 管理员数据（编辑时有值）
+ * @var array $roles 角色列表
+ * @var string $error 错误信息
+ * @var array $admin 当前管理员
  */
 
 $isEdit = !empty($editAdmin);
@@ -81,7 +81,7 @@ if ($isEdit && !empty($editAdmin['role_name'])) {
                     <option value="0">-- 请选择角色 --</option>
                     <?php foreach ($roles as $role): ?>
                     <?php
-                    // 处理编码
+ // 处理编码
                     $rName = $role['name'];
                     if (is_string($rName)) {
                         $rName = $rName;
@@ -125,7 +125,7 @@ if ($isEdit && !empty($editAdmin['role_name'])) {
 .admin-form .form-group select:focus { border-color: #1a73e8; outline: none; }
 .admin-form .required { color: #ff4d4f; }
 
-.form-actions { margin-top: 24px; display: flex; gap: 10px; align-items: center; }
+
 
 .btn { display: inline-block; padding: 8px 18px; border: none; border-radius: 4px; color: var(--admin-surface); font-size: 14px; cursor: pointer; text-decoration: none; }
 </style>

@@ -38,7 +38,7 @@ spl_autoload_register(function ($class) {
         }
     }
 
-    // 插件命名空间（plugin\... 与 qbcms\Plugin\...）统一解析
+ // 插件命名空间（plugin\... 与 qbcms\Plugin\...）统一解析
     $pluginFile = \qbcms\Core\PluginClassLoader::resolve($class);
     if ($pluginFile !== null) {
         require $pluginFile;
@@ -51,7 +51,7 @@ require APP_PATH . '/Core/Helper.php';
 // ===== 动态内容模型 · 前台标签注册 =====
 // 后台进程内也会渲染前台模板（如 StaticHtml 全站静态生成经 controller\ContentController），
 // 若此处不注册，View 会把未注册块标签的标签体原样输出（模型栏目静态页只剩一行 [field:all]）。
-// register() 幂等，与 index.php 共用同一实现。
+// register 幂等，与 index.php 共用同一实现。
 \qbcms\Core\DynamicContentTag::register();
 
 // 系统版本号标签：静态生成在后台进程内渲染前台模板，此处不注册则 {qbcms:version}
@@ -67,22 +67,29 @@ if (class_exists('\\qbcms\\Core\\MarketTag')) {
     \qbcms\Core\MarketTag::register();
 }
 
-// ===== 业务化运行期幂等自愈（B0–B2） =====
+// ===== 业务化运行期幂等自愈（–） =====
 // 与前台同一入口：默认业务表单定义、会员业务权限键、旧插件登记清理（带完成标记，幂等）
 try {
     \qbcms\Core\BizMigration::ensure();
 } catch (\Throwable $e) {
-    // 自愈失败不得阻断后台访问
+ // 自愈失败不得阻断后台访问
 }
 
 // ===== 管理员表结构自愈：昵称列（幂等，只加列；失败时显示层自动回退用户名） =====
 try {
     \qbcms\Core\Db\AdminSchema::ensure(new \qbcms\Core\Db\DDL());
 } catch (\Throwable $e) {
-    // 升级失败不阻断后台
+ // 升级失败不阻断后台
 }
 
-// 错误处理（L6 修复：与前台一致，非 DEBUG 时压制错误输出，防止路径等信息泄露）
+// ===== 媒体可见性列自愈（2.0.0，与前台同一入口；后台媒体/附件页读同一张表） =====
+try {
+    \qbcms\Core\Db\MediaMigration::ensure();
+} catch (\Throwable $e) {
+ // 升级失败不阻断后台
+}
+
+// 错误处理（与前台一致，非 DEBUG 时压制错误输出，防止路径等信息泄露）
 if (DEBUG_MODE) {
     error_reporting(E_ALL);
     ini_set('display_errors', 1);
@@ -95,11 +102,11 @@ if (DEBUG_MODE) {
 ensure_session();
 
 // 检查是否已安装：锁文件存在，或 install 目录已被用户删除（安全习惯）
-// 锁文件为 .installed（Linux 下默认隐藏）；兼容旧版本生成的 install.lock
+// 锁文件为 .installed（Linux 下默认隐藏）；兼容既有版本生成的 install.lock
 $installLock = file_exists(INSTALL_PATH . '/.installed') ? INSTALL_PATH . '/.installed' : INSTALL_PATH . '/install.lock';
 $installDir  = INSTALL_PATH;
 if (!file_exists($installLock) && is_dir($installDir)) {
-    // install 目录仍在但无锁文件，视为未安装，跳转安装程序
+ // install 目录仍在但无锁文件，视为未安装，跳转安装程序
     $base = dirname(dirname($_SERVER['SCRIPT_NAME']));
     if ($base === '/' || $base === '\\') { $base = ''; }
     redirect(base_url() . $base . '/install/index.php');
@@ -139,7 +146,7 @@ if (preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', $rawController)) {
     $controllerName = ucfirst($rawController); // 保留菜单/链接给出的原始大小写
     $controllersDir = __DIR__ . '/controllers';
     if (!is_file($controllersDir . '/' . $controllerName . 'Controller.php')) {
-        // 兼容手输全小写等写法：精确文件缺失时才按文件名做大小写不敏感匹配
+ // 兼容手输全小写等写法：精确文件缺失时才按文件名做大小写不敏感匹配
         foreach ((array)@scandir($controllersDir) as $controllerFile) {
             if (substr($controllerFile, -4) === '.php'
                 && strcasecmp($controllerFile, $controllerName . 'Controller.php') === 0) {
@@ -150,14 +157,14 @@ if (preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', $rawController)) {
     }
 }
 
-// L5 修复：控制器名/方法名白名单校验，防止类名注入
+// 控制器名/方法名白名单校验，防止类名注入
 if (!preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', $controllerName)
     || !preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', $actionName)) {
     $controllerName = 'Login';
     $actionName = 'index';
 }
 
-// 解析后的控制器名回写，供基类 checkAdminPermission() 计算权限键（如 content_model）
+// 解析后的控制器名回写，供基类 checkAdminPermission 计算权限键（如 content_model）
 $_GET['c'] = $controllerName;
 
 $class = '\\adminc\\' . $controllerName . 'Controller';
@@ -178,7 +185,7 @@ if (!class_exists($class)) {
             }
         }
     } catch (\Throwable $e) {
-        // 插件系统异常不阻断后台访问
+ // 插件系统异常不阻断后台访问
     }
 }
 
@@ -190,6 +197,13 @@ if (!class_exists($class)) {
 }
 
 $controller = new $class();
+
+// Webhook 出站订阅：登记请求结束时的队列投递（开关关闭时为空操作）
+try {
+    \qbcms\Core\Api\Webhook::boot();
+} catch (\Throwable $e) {
+ // 通知通道异常不阻断后台访问
+}
 
 // 方法不存在时回退到 index
 if (!method_exists($controller, $actionName)) {

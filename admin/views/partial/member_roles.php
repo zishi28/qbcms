@@ -6,12 +6,12 @@
  * 统一文案：「谁可以看」+「不选表示任意登录会员」，避免多处各写一套。
  */
 if (!function_exists('admin_member_roles_box')) {
-    /**
-     * @param array  $roleItems      角色列表 [['id'=>int,'name'=>string], ...]
-     * @param int[]  $selectedRoleIds 已选角色 ID
-     * @param array  $opts           id / class / title / hint / inlineStyle / inputName
-     * @return string HTML
-     */
+ /**
+ * @param array $roleItems 角色列表 [['id'=>int,'name'=>string], ...]
+ * @param int[] $selectedRoleIds 已选角色 ID
+ * @param array $opts id / class / title / hint / inlineStyle / inputName
+ * @return string HTML
+ */
     function admin_member_roles_box(array $roleItems, array $selectedRoleIds, array $opts = [])
     {
         $inputName   = isset($opts['inputName']) && $opts['inputName'] !== '' ? (string)$opts['inputName'] : 'member_roles[]';

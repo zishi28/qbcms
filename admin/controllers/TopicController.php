@@ -14,14 +14,14 @@ class TopicController extends Controller
         $this->checkAdminLogin();
     }
 
-    /**
-     * 专题列表
-     */
+ /**
+ * 专题列表
+ */
 public function index() {
         $topicModel = $this->model('Topic');
         $topics = $topicModel->getAll();
 
-        // 一次分组统计各专题文章数（列表不再逐行 count）
+ // 一次分组统计各专题文章数（列表不逐行 count）
         $articleCounts = [];
         try {
             $db = \qbcms\Core\Database::getInstance();
@@ -43,9 +43,9 @@ public function index() {
         ]);
     }
 
-    /**
-     * 新增专题
-     */
+ /**
+ * 新增专题
+ */
     public function create() {
         $topicModel = $this->model('Topic');
 
@@ -63,9 +63,9 @@ public function index() {
         ]);
     }
 
-    /**
-     * 编辑专题
-     */
+ /**
+ * 编辑专题
+ */
     public function edit() {
         $topicModel = $this->model('Topic');
         $id = (int)input('id', 0, 'get');
@@ -93,11 +93,11 @@ public function index() {
         ]);
     }
 
-    /**
-     * 删除专题
-     */
+ /**
+ * 删除专题
+ */
     public function delete() {
-        // M1 修复：删除操作强制 POST，防止 CSRF 诱导
+ // 删除操作强制 POST，防止 CSRF 诱导
         if (PHP_SAPI !== 'cli' && $_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect(admin_url('Topic'));
         }
@@ -113,7 +113,7 @@ $topic = $topicModel->findById($id);
         if ($result === true) {
             Log::record('topic', 'delete', $id, $topic['title'] ?? '');
 
-            // 静态化：专题记录已出库，传入别名以定位待删除的静态文件
+ // 静态化：专题记录已出库，传入别名以定位待删除的静态文件
             \qbcms\Core\StaticHtml::trigger('topic', ['id' => $id, 'alias' => $topic['alias'] ?? ''], 'delete');
             $this->clearTplCache();
 
@@ -124,8 +124,8 @@ $topic = $topicModel->findById($id);
     }
 
 /**
-     * 获取可选的专题模板列表（递归扫描子目录）
-     */
+ * 获取可选的专题模板列表（递归扫描子目录）
+ */
     private function getTopicTemplates() {
         $templates = [];
         $dir = TEMPLATE_PATH . '/' . site_config('template', DEFAULT_TEMPLATE);
@@ -137,19 +137,19 @@ $topic = $topicModel->findById($id);
         return $templates;
     }
 
-    /**
-     * 专题列表页模板候选（只列列表类，避免把详情模板选进聚合页）
-     */
+ /**
+ * 专题列表页模板候选（只列列表类，避免把详情模板选进聚合页）
+ */
     private function getTopicListTemplates() {
         $dir = TEMPLATE_PATH . '/' . site_config('template', DEFAULT_TEMPLATE);
         return \scan_list_templates($dir, ['topic_list']);
     }
 
-    /**
-     * 专题列表页设置（/topic/ 的封面图、SEO 与模板）
-     *
-     * 单个专题的封面与模板仍在该专题编辑页维护，这里只管聚合页本身。
-     */
+ /**
+ * 专题列表页设置（/topic/ 的封面图、SEO 与模板）
+ *
+ * 单个专题的封面与模板仍在该专题编辑页维护，这里只管聚合页本身。
+ */
     public function settings() {
         if (!$this->hasPermission('topic')) {
             $this->adminDisplay('no_permission', ['admin' => $this->getAdmin()]);
@@ -167,9 +167,9 @@ $topic = $topicModel->findById($id);
         ]);
     }
 
-    /**
-     * 保存专题列表页设置
-     */
+ /**
+ * 保存专题列表页设置
+ */
     public function saveSettings() {
         if (!$this->hasPermission('topic')) {
             $this->adminDisplay('no_permission', ['admin' => $this->getAdmin()]);
@@ -189,14 +189,14 @@ $topic = $topicModel->findById($id);
         try {
             \qbcms\Core\StaticHtml::trigger('topic', 0, 'edit');
         } catch (\Throwable $e) {
-            // 静态刷新失败不影响设置保存
+ // 静态刷新失败不影响设置保存
         }
         redirect(admin_url('Topic', 'settings') . '&saved=1');
     }
 
-    /**
-     * 保存专题数据（创建或更新）
-     */
+ /**
+ * 保存专题数据（创建或更新）
+ */
     private function store($topicModel, $id) {
         $title       = input('title', '', 'post');
         $alias       = input('alias', '', 'post');
@@ -212,13 +212,13 @@ $topic = $topicModel->findById($id);
             redirect($url . '&error=' . urlencode('专题标题不能为空'));
         }
 
-        // 别名格式校验：只允许字母、数字、短横线
+ // 别名格式校验：只允许字母、数字、短横线
         if (!empty($alias)) {
             $alias = preg_replace('/[^a-zA-Z0-9\-]/', '', $alias);
             $alias = trim($alias, '-');
         }
 
-        // 别名唯一性校验
+ // 别名唯一性校验
         if (!empty($alias) && $topicModel->aliasExists($alias, $id)) {
             $action = $id > 0 ? 'edit' : 'create';
             $url = $id > 0 ? admin_url('Topic', $action, ['id' => $id]) : admin_url('Topic', $action);
@@ -247,7 +247,7 @@ if ($id > 0) {
             $savedId = (int)$newId;
         }
 
-        // 静态化：重新生成专题详情与专题列表
+ // 静态化：重新生成专题详情与专题列表
         \qbcms\Core\StaticHtml::trigger('topic', $savedId, $id > 0 ? 'edit' : 'publish');
         $this->clearTplCache();
 

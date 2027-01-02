@@ -6,11 +6,11 @@
  * 招聘表 52 列里只有 15 个活跃字段，29 个幽灵列既拖慢写入，也让「建完可用」失真。
  *
  * 处理纪律：
- *   1. 只处理「物理表有、模型可写列没有」的列，系统列与活跃字段永不进入清理范围；
- *   2. 清理前必须备份数据库（SQLite 直接复制文件），备份失败即中止；
- *   3. SQLite 走 ALTER TABLE DROP COLUMN（3.35+ 原生支持，保留其余列与索引）；
- *      MySQL 要求维护窗口，本类只给建议、不自动执行；
- *   4. 任何一步失败回滚，并在操作日志留痕。
+ * 1. 只处理「物理表有、模型可写列没有」的列，系统列与活跃字段永不进入清理范围；
+ * 2. 清理前必须备份数据库（SQLite 直接复制文件），备份失败即中止；
+ * 3. SQLite 走 ALTER TABLE DROP COLUMN（3.35+ 原生支持，保留其余列与索引）；
+ * MySQL 要求维护窗口，本类只给建议、不自动执行；
+ * 4. 任何一步失败回滚，并在操作日志留痕。
  *
  * @package qbcms\Core
  */
@@ -18,7 +18,7 @@ namespace qbcms\Core;
 
 class FieldLifecycle
 {
-    /** @var \qbcms\Core\Database */
+ /** @var \qbcms\Core\Database */
     private $db;
 
     public function __construct($db = null)
@@ -26,12 +26,12 @@ class FieldLifecycle
         $this->db = $db ?: Database::getInstance();
     }
 
-    /**
-     * 单模型体检：返回活跃字段、幽灵列与建议
-     *
-     * @param string $name 模型标识
-     * @return array ['ok'=>bool,'reason'=>string,'model'=>string,'table'=>string,'active'=>array,'ghost'=>array,'rows'=>int]
-     */
+ /**
+ * 单模型体检：返回活跃字段、幽灵列与建议
+ *
+ * @param string $name 模型标识
+ * @return array ['ok'=>bool,'reason'=>string,'model'=>string,'table'=>string,'active'=>array,'ghost'=>array,'rows'=>int]
+ */
     public function report($name)
     {
         $name = strtolower(trim((string)$name));
@@ -74,10 +74,10 @@ class FieldLifecycle
         ];
     }
 
-    /**
-     * 全部自定义模型的体检结果
-     * @return array
-     */
+ /**
+ * 全部自定义模型的体检结果
+ * @return array
+ */
     public function reportAll()
     {
         $out = [];
@@ -90,14 +90,14 @@ class FieldLifecycle
         return $out;
     }
 
-    /**
-     * 清理幽灵列（默认只做 SQLite；MySQL 返回维护提示）
-     *
-     * @param string $name    模型标识
-     * @param array  $columns 要删除的列名（必须是体检结果中的幽灵列）
-     * @param string $actor   操作人（写日志）
-     * @return array ['ok'=>bool,'reason'=>string,'dropped'=>array,'backup'=>string]
-     */
+ /**
+ * 清理幽灵列（默认只做 SQLite；MySQL 返回维护提示）
+ *
+ * @param string $name 模型标识
+ * @param array $columns 要删除的列名（必须是体检结果中的幽灵列）
+ * @param string $actor 操作人（写日志）
+ * @return array ['ok'=>bool,'reason'=>string,'dropped'=>array,'backup'=>string]
+ */
     public function cleanup($name, array $columns, $actor = '')
     {
         $report = $this->report($name);
@@ -172,10 +172,10 @@ class FieldLifecycle
         return ['ok' => true, 'reason' => '', 'dropped' => $dropped, 'backup' => $backup];
     }
 
-    /**
-     * 备份数据库文件（仅 SQLite）
-     * @return string 备份文件绝对路径；失败返回空串
-     */
+ /**
+ * 备份数据库文件（仅 SQLite）
+ * @return string 备份文件绝对路径；失败返回空串
+ */
     private function backupDatabase()
     {
         if (!defined('DB_SQLITE_PATH') || (string)DB_SQLITE_PATH === '' || !is_file(DB_SQLITE_PATH)) {
@@ -192,7 +192,7 @@ class FieldLifecycle
         return $target;
     }
 
-    /** 物理列（name => type/notnull/default/pk） */
+ /** 物理列（name => type/notnull/default/pk） */
     private function columns($table)
     {
         $out = [];
@@ -216,7 +216,7 @@ class FieldLifecycle
         return $out;
     }
 
-    /** 表是否存在 */
+ /** 表是否存在 */
     private function hasTable($table)
     {
         try {

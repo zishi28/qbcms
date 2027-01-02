@@ -491,7 +491,7 @@
 <script src="/static/vendor/swiper/swiper-bundle.min.js"></script>
 <script>
 (function () {
-    // 详情主图缺图占位
+ // 详情主图缺图占位
     window.productDetailNoImage = function (img) {
         var box = img.parentNode;
         if (!box) return;
@@ -501,7 +501,7 @@
         box.replaceChild(ph, img);
     };
 
-    // ===== 产品画廊：图集优先；图集为空回退封面；多图可左右滑动 =====
+ // ===== 产品画廊：图集优先；图集为空回退封面；多图可左右滑动 =====
     var swiperEl = document.getElementById('productSwiper');
     var wrapper = document.getElementById('productSwiperWrapper');
     var thumbsEl = document.getElementById('productThumbs');
@@ -586,7 +586,7 @@
         }
     }
 
-    // 价格为空 -> 面议
+ // 价格为空 -> 面议
     var priceBar = document.getElementById('priceBar');
     if (priceBar) {
         var price = (priceBar.getAttribute('data-price') || '').trim();
@@ -601,7 +601,7 @@
         }
     }
 
-    // 库存状态
+ // 库存状态
     var stockEl = document.querySelector('.product-stock');
     if (stockEl) {
         var stock = parseInt(stockEl.getAttribute('data-stock'), 10);
@@ -614,7 +614,7 @@
         }
     }
 
-    // 品牌 / 货号为空时隐藏对应行与顶部徽标
+ // 品牌 / 货号为空时隐藏对应行与顶部徽标
     function blank(v) { return (v || '').trim() === '' || v === 'null'; }
     var brandBadge = document.querySelector('.brand-badge');
     var brandRow = document.querySelector('[data-brand-row]');
@@ -625,11 +625,11 @@
     if (skuTop && blank(skuTop.textContent.replace('货号：', ''))) skuTop.style.display = 'none';
     if (skuRow && blank(skuRow.getAttribute('data-sku-row'))) skuRow.parentNode.style.display = 'none';
 
-    // 简介为空隐藏区块
+ // 简介为空隐藏区块
     var descBlock = document.querySelector('[data-desc]');
     if (descBlock && blank(descBlock.textContent)) descBlock.style.display = 'none';
 
-    // 详情正文 / 规格参数：仅当内部正文容器为空时才隐藏整个区块（标题不计入判空）
+ // 详情正文 / 规格参数：仅当内部正文容器为空时才隐藏整个区块（标题不计入判空）
     function hideSectionIfEmpty(blockSel, bodySel) {
         var block = document.querySelector(blockSel);
         if (!block) return;
@@ -639,7 +639,7 @@
     hideSectionIfEmpty('[data-content-block]', '.product-detail-content');
     hideSectionIfEmpty('[data-specs-block]', '.specs-text');
 
-    // 相关产品：去掉当前产品自身；缺图占位；空价处理
+ // 相关产品：去掉当前产品自身；缺图占位；空价处理
     var relatedWrap = document.getElementById('relatedProducts');
     if (relatedWrap) {
         var thisId = {var:id};
@@ -657,12 +657,12 @@
                 }
             }
         });
-        // 全部隐藏后收起相关区块
+ // 全部隐藏后收起相关区块
         var visible = relatedWrap.querySelectorAll('.related-card:not([style*="display: none"])');
         if (visible.length === 0) relatedWrap.style.display = 'none';
     }
 
-    // 相关产品缺图
+ // 相关产品缺图
     window.relatedNoImage = function (img) {
         var box = img.parentNode;
         if (!box) return;
@@ -672,7 +672,7 @@
         box.replaceChild(ph, img);
     };
 
-    // 咨询询价：当前静态站未接入下单，给出联系入口提示
+ // 咨询询价：当前静态站未接入下单，给出联系入口提示
     window.productInquiry = function () {
         var bar = document.querySelector('.topbar-member');
         alert('如需报价或咨询，请通过网站底部联系方式与我们联系，谢谢！');

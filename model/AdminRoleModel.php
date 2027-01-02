@@ -11,42 +11,42 @@ class AdminRoleModel extends Model
 {
     protected $table = 'admin_roles';
 
-    /**
-     * 获取所有角色
-     */
+ /**
+ * 获取所有角色
+ */
     public function getAllRoles() {
         return $this->findAll('*', '1=1', [], 'id ASC');
     }
 
-    /**
-     * 按 ID 获取角色
-     */
+ /**
+ * 按 ID 获取角色
+ */
     public function getById($id) {
         return $this->findById($id);
     }
 
-    /**
-     * 创建角色
-     */
+ /**
+ * 创建角色
+ */
     public function createRole($data) {
         return $this->insert($data);
     }
 
-    /**
-     * 更新角色
-     */
+ /**
+ * 更新角色
+ */
     public function updateRole($id, $data) {
         return $this->updateById($id, $data);
     }
 
-    /**
-     * 删除角色（不可删除超级管理员角色和有管理员关联的角色）
-     */
+ /**
+ * 删除角色（不可删除超级管理员角色和有管理员关联的角色）
+ */
     public function deleteRole($id) {
         if ($id == 1) {
             return false; // 超级管理员角色不可删除
         }
-        // 检查是否有管理员关联
+ // 检查是否有管理员关联
         $adminModel = new AdminModel();
         $count = $adminModel->count('role_id = ?', [$id]);
         if ($count > 0) {
@@ -55,18 +55,18 @@ class AdminRoleModel extends Model
         return $this->deleteById($id);
     }
 
-    /**
-     * 获取角色数量
-     */
+ /**
+ * 获取角色数量
+ */
     public function countRoles() {
         return $this->count();
     }
 
-    /**
-     * 权限点定义映射
-     * key = 控制器名（小写），value = 显示名称
-     * 新增后台功能时，在此处添加对应权限点即可
-     */
+ /**
+ * 权限点定义映射
+ * key = 控制器名（小写），value = 显示名称
+ * 新增后台功能时，在此处添加对应权限点即可
+ */
     public static function basePermissionMap() {
         $map = [
             'dashboard'          => '控制台',
@@ -85,9 +85,9 @@ class AdminRoleModel extends Model
             'business_type'      => '业务类型',
 'business_form'      => '表单管理',
 'business_trade'     => '交易记录',
-            // 办理环节：独立权限键（不与 business_ 前缀重叠，避免只授予环节配置时顺带获得业务办理权限）
+ // 办理环节：独立权限键（不与 business_ 前缀重叠，避免只授予环节配置时顺带获得业务办理权限）
             'stage_def'          => '办理环节',
-            // 附件汇总：独立权限键（不与 business 前缀重叠，避免只授予附件汇总时顺带获得业务办理权限）
+ // 附件汇总：独立权限键（不与 business 前缀重叠，避免只授予附件汇总时顺带获得业务办理权限）
             'attachment'         => '附件汇总',
             'payment'            => '支付订单',
             'admin_role'         => '管理角色',
@@ -114,6 +114,12 @@ class AdminRoleModel extends Model
             'tag_generator'      => '标签生成器',
             'custom_tag'         => '自定义标签',
             'api_app'            => '接口应用',
+ // 「更多工具」内的运维类工具：各自独立权限键，避免只开体检就顺带获得扫描与删除能力
+            'tools_health'       => '站点体检',
+            'tools_security'     => '安全扫描',
+            'tools_api_debug'    => 'API 调试台',
+            'tools_orphan'       => '孤儿文件清理',
+            'tools_webhook'      => 'Webhook 订阅',
             'plugin'             => '应用中心（总览）',
             'plugin.install'     => '插件安装',
             'plugin.uninstall'   => '插件卸载',
@@ -121,19 +127,19 @@ class AdminRoleModel extends Model
             'plugin.disable'     => '插件停用',
             'plugin.config'      => '插件配置',
         ];
-        // 合并已安装插件声明的动态权限节点
+ // 合并已安装插件声明的动态权限节点
         $dynamic = self::getDynamicPluginPermissions();
-        // 合并已启用动态内容模型的权限节点（按模型粒度授权）
+ // 合并已启用动态内容模型的权限节点（按模型粒度授权）
         $modelPerms = self::getDynamicModelPermissions();
         return array_merge($map, $dynamic, $modelPerms);
     }
 
-    /**
-     * 权限点映射（授权页最终口径）
-     *
-     * 代码内默认为底，permission_defs 里运营改过的名称覆盖同名项；
-     * 注册表不可用时静默回退，不阻断授权页。
-     */
+ /**
+ * 权限点映射（授权页最终口径）
+ *
+ * 代码内默认为底，permission_defs 里运营改过的名称覆盖同名项；
+ * 注册表不可用时静默回退，不阻断授权页。
+ */
     public static function getPermissionMap() {
         $baseMap = self::basePermissionMap();
         $map = $baseMap;
@@ -142,15 +148,15 @@ class AdminRoleModel extends Model
                 $reg = new \qbcms\Core\PermissionRegistry();
                 foreach ($reg->labels('admin') as $k => $v) {
                     if ($k !== '' && $v !== '') {
-                        // 插件权限只随「已启用插件」出现在授权页。停用或卸载后即使
-                        // permission_defs 仍有历史行，也不能把该键重新带回。
+ // 插件权限只随「已启用插件」出现在授权页。停用或卸载后即使
+ // permission_defs 仍有历史行，也不能把该键重新带回。
                         if (strpos((string)$k, 'plugin.') === 0 && !isset($baseMap[$k])) {
                             continue;
                         }
                         $map[$k] = $v;
                     }
                 }
-                // 注册表停用的权限点必须从授权页移除，否则代码默认清单会把它又带回来
+ // 注册表停用的权限点必须从授权页移除，否则代码默认清单会把它又带回来
                 foreach ($reg->disabled('admin') as $k) {
                     unset($map[$k]);
                 }
@@ -160,11 +166,11 @@ class AdminRoleModel extends Model
         return $map;
     }
 
-    /**
-     * 获取已启用插件声明的动态权限节点
-     * 仅加载数据库中 enabled=1 的插件权限，未安装或未启用的插件不显示
-     * @return array [permKey => label]
-     */
+ /**
+ * 获取已启用插件声明的动态权限节点
+ * 仅加载数据库中 enabled=1 的插件权限，未安装或未启用的插件不显示
+ * @return array [permKey => label]
+ */
     public static function getDynamicPluginPermissions() {
         $result = [];
         $pluginDir = APP_PATH . '/plugins';
@@ -172,7 +178,7 @@ class AdminRoleModel extends Model
             return $result;
         }
 
-        // 查询数据库获取已启用的插件列表，未安装/未启用的插件不加载权限
+ // 查询数据库获取已启用的插件列表，未安装/未启用的插件不加载权限
         try {
             $db = \qbcms\Core\Database::getInstance();
             $rows = $db->fetchAll("SELECT name FROM " . $db->table('plugins') . " WHERE enabled = 1");
@@ -205,13 +211,13 @@ class AdminRoleModel extends Model
         return $result;
     }
 
-    /**
-     * 获取已启用动态内容模型的权限节点
-     * 为每个已启用的自定义模型（非系统内置）追加「{模型标题}管理」权限点，
-     * 用于把单个模型的内容管理权限按模型粒度授予角色。
-     * 权限键为 content_model_{模型名}，与控制器级权限的前缀匹配天然兼容。
-     * @return array [permKey => label]
-     */
+ /**
+ * 获取已启用动态内容模型的权限节点
+ * 为每个已启用的自定义模型（非系统内置）追加「{模型标题}管理」权限点，
+ * 用于把单个模型的内容管理权限按模型粒度授予角色。
+ * 权限键为 content_model_{模型名}，与控制器级权限的前缀匹配天然兼容。
+ * @return array [permKey => label]
+ */
     public static function getDynamicModelPermissions() {
         $result = [];
         try {
@@ -230,17 +236,17 @@ class AdminRoleModel extends Model
         return $result;
     }
 
-    /**
-     * 注册插件权限节点（安装时调用）
-     * 自动将新权限追加到超级管理员角色
-     * @param string $pluginName 插件标识名
-     * @param array  $permissions 权限节点列表 [['key'=>'...','label'=>'...'],...]
-     */
+ /**
+ * 注册插件权限节点（安装时调用）
+ * 自动将新权限追加到超级管理员角色
+ * @param string $pluginName 插件标识名
+ * @param array $permissions 权限节点列表 [['key'=>'...','label'=>'...'],...]
+ */
     public function registerPluginPermissions($pluginName, array $permissions) {
         if (empty($permissions)) {
             return;
         }
-        // 只处理超级管理员角色（id=1），其他角色保持现有权限不变
+ // 只处理超级管理员角色（id=1），其他角色保持现有权限不变
         $role = $this->findById(1);
         if (!$role) {
             return;
@@ -263,11 +269,11 @@ class AdminRoleModel extends Model
         $this->updateById(1, ['permissions' => self::encodePermissions($merged)]);
     }
 
-    /**
-     * 注销插件权限节点（卸载时调用）
-     * 从所有角色中移除该插件注册的权限键
-     * @param string $pluginName 插件标识名
-     */
+ /**
+ * 注销插件权限节点（卸载时调用）
+ * 从所有角色中移除该插件注册的权限键
+ * @param string $pluginName 插件标识名
+ */
     public function unregisterPluginPermissions($pluginName, array $permissionKeys = []) {
         $prefix = 'plugin.' . $pluginName . '.';
         $explicit = [];
@@ -284,7 +290,7 @@ class AdminRoleModel extends Model
                 continue; // 超级权限无需清理
             }
             $filtered = array_filter($perms, function ($p) use ($prefix, $pluginName, $explicit) {
-                // 移除插件的命名空间键，以及 plugin.json 明确声明的非前缀权限键
+ // 移除插件的命名空间键，以及 plugin.json 明确声明的非前缀权限键
                 return strpos($p, $prefix) !== 0
                     && $p !== 'plugin.' . $pluginName
                     && !isset($explicit[(string)$p]);
@@ -296,11 +302,11 @@ class AdminRoleModel extends Model
         }
     }
 
-    /**
-     * 解析角色权限为数组
-     * @param string $permissions 权限字段值（'*' 或 JSON 数组）
-     * @return array 权限列表，'*' 返回 ['*']
-     */
+ /**
+ * 解析角色权限为数组
+ * @param string $permissions 权限字段值（'*' 或 JSON 数组）
+ * @return array 权限列表，'*' 返回 ['*']
+ */
     public static function parsePermissions($permissions) {
         if ($permissions === '*' || $permissions === null) {
             return ['*'];
@@ -309,11 +315,11 @@ class AdminRoleModel extends Model
         return is_array($arr) ? $arr : [];
     }
 
-    /**
-     * 将权限数组编码为存储格式
-     * @param array $perms 权限数组
-     * @return string '*' 或 JSON 字符串
-     */
+ /**
+ * 将权限数组编码为存储格式
+ * @param array $perms 权限数组
+ * @return string '*' 或 JSON 字符串
+ */
 public static function encodePermissions($perms) {
         if (in_array('*', $perms)) {
             return '*';
@@ -321,16 +327,16 @@ public static function encodePermissions($perms) {
         return json_encode(array_values(array_unique($perms)));
     }
 
-    /**
-     * 计算提交权限集中超出操作者自身权限的项（M-01 提权防护）
-     *
-     * 操作者为 '*' 时视为全权，不设限；否则逐项比对，通配 '*' 本身也算越权，
-     * 避免非超管通过伪造 POST 把角色写成全权。
-     *
-     * @param array $perms      提交的权限集
-     * @param array $actorPerms 操作者当前权限集
-     * @return array 超出的权限项（去重）
-     */
+ /**
+ * 计算提交权限集中超出操作者自身权限的项（M-01 提权防护）
+ *
+ * 操作者为 '*' 时视为全权，不设限；否则逐项比对，通配 '*' 本身也算越权，
+ * 避免非超管通过伪造 POST 把角色写成全权。
+ *
+ * @param array $perms 提交的权限集
+ * @param array $actorPerms 操作者当前权限集
+ * @return array 超出的权限项（去重）
+ */
     public static function excessPerms($perms, $actorPerms) {
         $actor = array_map('strval', (array)$actorPerms);
         if (in_array('*', $actor, true)) {

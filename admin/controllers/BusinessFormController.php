@@ -7,13 +7,13 @@ use qbcms\Core\Db\BusinessSchema;
 use qbcms\Core\FormService;
 
 /**
- * 表单管理（B3 后台）
+ * 表单管理（ 后台）
  *
  * 定位：表单定义表 qbcms_form_def 的后台维护入口。
- *   - 列表：表单名 / 绑定业务类型 / 字段数 / 业务量 / 更新时间
- *   - 编辑：字段名、显示名、类型、必填、选项、占位提示、排序；保存前走 FormService::parseFields 规范化
- *   - 预览：按当前定义渲染真实表单控件
- *   - 删除：被业务类型引用或已有业务记录时拦截
+ * - 列表：表单名 / 绑定业务类型 / 字段数 / 业务量 / 更新时间
+ * - 编辑：字段名、显示名、类型、必填、选项、占位提示、排序；保存前走 FormService::parseFields 规范化
+ * - 预览：按当前定义渲染真实表单控件
+ * - 删除：被业务类型引用或已有业务记录时拦截
  *
  * 权限键：business_form
  */
@@ -44,20 +44,20 @@ class BusinessFormController extends Controller
         return $this->db->table(BusinessSchema::TABLE_BUSINESS_TYPE);
     }
 
-    /**
-     * 列表
-     */
+ /**
+ * 列表
+ */
     public function index()
     {
         if (!$this->requirePerm()) {
             return;
         }
         $forms = new FormService();
-        // 首次进入时播种内置表单定义（幂等）
+ // 首次进入时播种内置表单定义（幂等）
         $seed = $forms->seedDefaults();
 
-        // 内部键（如 contribute 投稿表单）由投稿模块内置维护：不在表单管理列表显示，也不允许删除。
-        // 其定义仍保留在库与 FormService 默认值中，文章投稿流程依赖它（fieldsFor/submit/getDefinition）。
+ // 内部键（如 contribute 投稿表单）由投稿模块内置维护：不在表单管理列表显示，也不允许删除。
+ // 其定义仍保留在库与 FormService 默认值中，文章投稿流程依赖它（fieldsFor/submit/getDefinition）。
         $rows = array_values(array_filter(
             $this->db->fetchAll('SELECT * FROM ' . $this->defTable() . ' ORDER BY id ASC'),
             function ($r) {
@@ -97,14 +97,14 @@ class BusinessFormController extends Controller
             ];
         }
 
-        // 尚未建表单的业务类型（可用于新建）
+ // 尚未建表单的业务类型（可用于新建）
         $missing = [];
         $defined = [];
         foreach ($rows as $r) {
             $defined[(string)$r['biz_type']] = true;
         }
         foreach ($types as $k => $t) {
-            // 内部键不从「未建表单」清单里发起新建（其表单由专用模块独占）
+ // 内部键不从「未建表单」清单里发起新建（其表单由专用模块独占）
             if (BizRegistry::isInternal((string)$k)) {
                 continue;
             }
@@ -121,9 +121,9 @@ class BusinessFormController extends Controller
         ]);
     }
 
-    /**
-     * 新建 / 编辑表单
-     */
+ /**
+ * 新建 / 编辑表单
+ */
     public function form()
     {
         if (!$this->requirePerm()) {
@@ -134,7 +134,7 @@ class BusinessFormController extends Controller
         $def     = $bizType !== '' ? $forms->getDefinition($bizType) : null;
         $fields  = $def ? FormService::parseFields($def) : [];
 
-        // 可选业务类型：已有表单的和尚未建表单的都要能选
+ // 可选业务类型：已有表单的和尚未建表单的都要能选
         $typeRows = [];
         try {
             $typeRows = $this->db->fetchAll('SELECT biz_key, name FROM ' . $this->typeTable() . ' ORDER BY sort_order ASC, id ASC');
@@ -152,9 +152,9 @@ class BusinessFormController extends Controller
         ]);
     }
 
-    /**
-     * 保存表单定义
-     */
+ /**
+ * 保存表单定义
+ */
     public function save()
     {
         if (!$this->requirePerm()) {
@@ -174,7 +174,7 @@ class BusinessFormController extends Controller
             return;
         }
 
-        // 收集字段行（并行数组）
+ // 收集字段行（并行数组）
         $names   = isset($_POST['f_name']) ? (array)$_POST['f_name'] : [];
         $labels  = isset($_POST['f_label']) ? (array)$_POST['f_label'] : [];
         $types   = isset($_POST['f_type']) ? (array)$_POST['f_type'] : [];
@@ -223,7 +223,7 @@ class BusinessFormController extends Controller
             ];
         }
 
-        // 走内核规范化（类型白名单、保留字段、去重）
+ // 走内核规范化（类型白名单、保留字段、去重）
         $clean = FormService::parseFields(['fields' => $rows]);
         if (empty($clean)) {
             redirect($back . '&error=' . urlencode('至少需要一个合法字段'));
@@ -237,7 +237,7 @@ class BusinessFormController extends Controller
             return;
         }
 
-        // 若该业务类型尚未绑定表单，自动绑定，避免「建了表单但业务仍不可用」
+ // 若该业务类型尚未绑定表单，自动绑定，避免「建了表单但业务仍不可用」
         try {
             $type = $this->db->fetch('SELECT id, form_key FROM ' . $this->typeTable() . ' WHERE biz_key = ? LIMIT 1', [$bizType]);
             if ($type && (string)$type['form_key'] === '') {
@@ -248,15 +248,15 @@ class BusinessFormController extends Controller
                 BizRegistry::flushCache();
             }
         } catch (\Throwable $e) {
-            // 业务类型表缺失时忽略，保持表单保存结果
+ // 业务类型表缺失时忽略，保持表单保存结果
         }
 
         redirect(admin_url('BusinessForm') . '&saved=1');
     }
 
-    /**
-     * 预览：按当前定义渲染真实控件
-     */
+ /**
+ * 预览：按当前定义渲染真实控件
+ */
     public function preview()
     {
         if (!$this->requirePerm()) {
@@ -291,9 +291,9 @@ class BusinessFormController extends Controller
             . $html . '</div></body></html>';
     }
 
-    /**
-     * 删除表单定义
-     */
+ /**
+ * 删除表单定义
+ */
 public function delete()
     {
         if (PHP_SAPI !== 'cli' && (!isset($_SERVER['REQUEST_METHOD']) || $_SERVER['REQUEST_METHOD'] !== 'POST')) {
@@ -308,12 +308,12 @@ public function delete()
             redirect(admin_url('BusinessForm') . '&error=' . urlencode('参数缺失'));
             return;
         }
-        // 内部键的表单由专用模块独占（如 contribute 的投稿表单），不允许从表单管理中删除
+ // 内部键的表单由专用模块独占（如 contribute 的投稿表单），不允许从表单管理中删除
         if (BizRegistry::isInternal($bizType)) {
             redirect(admin_url('BusinessForm') . '&error=' . urlencode('该表单由投稿模块专用，不可删除'));
             return;
         }
-        // 被业务类型引用时不可删
+ // 被业务类型引用时不可删
         try {
             $bound = $this->db->fetch(
                 'SELECT id FROM ' . $this->typeTable() . ' WHERE form_key = ? LIMIT 1',
@@ -324,9 +324,9 @@ public function delete()
                 return;
             }
         } catch (\Throwable $e) {
-            // 表缺失时不阻断
+ // 表缺失时不阻断
         }
-        // 已有业务记录时不可删（历史快照仍可查看，但表单不应失去定义）
+ // 已有业务记录时不可删（历史快照仍可查看，但表单不应失去定义）
         $n = (int)$this->db->fetchColumn(
             'SELECT COUNT(*) FROM ' . $this->db->table(BusinessSchema::TABLE_BUSINESS) . ' WHERE biz_type = ?',
             [$bizType]

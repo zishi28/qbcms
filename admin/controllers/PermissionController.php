@@ -8,7 +8,7 @@ use qbcms\Core\PermissionRegistry;
  * 权限点管理
  *
  * 权限键的「名称 / 分组 / 排序 / 启停」由 permission_defs 维护；
- * 授权页（管理角色、会员角色）从这里取名称，新增功能不再只能改代码。
+ * 授权页（管理角色、会员角色）从这里取名称，新增功能可通过配置接入，无需改代码。
  */
 class PermissionController extends Controller
 {
@@ -46,9 +46,9 @@ class PermissionController extends Controller
         ]);
     }
 
-    /**
-     * 批量保存列表中的权限点名称 / 分组 / 排序 / 状态
-     */
+ /**
+ * 批量保存列表中的权限点名称 / 分组 / 排序 / 状态
+ */
     public function saveAll()
     {
         if (PHP_SAPI !== 'cli' && (!isset($_SERVER['REQUEST_METHOD']) || $_SERVER['REQUEST_METHOD'] !== 'POST')) {

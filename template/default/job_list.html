@@ -232,12 +232,12 @@
     function blank(v) { return !v || v.trim() === '' || v.trim() === 'null'; }
 
     document.querySelectorAll('.job-card').forEach(function (card) {
-        // 推荐 / 置顶角标
+ // 推荐 / 置顶角标
         card.querySelectorAll('.job-badge').forEach(function (b) {
             if ((b.getAttribute('data-on') || '').trim() === '1') { b.classList.add('on'); }
         });
 
-        // 薪资为空 → 面议
+ // 薪资为空 → 面议
         var salary = card.querySelector('.job-salary');
         if (salary) {
             var s = (salary.getAttribute('data-salary') || '').trim();
@@ -250,7 +250,7 @@
             }
         }
 
-        // 元信息空值隐藏
+ // 元信息空值隐藏
         card.querySelectorAll('.job-meta .chip').forEach(function (chip) {
             var v = (chip.getAttribute('data-dept') || chip.getAttribute('data-addr') || chip.getAttribute('data-edu') || chip.getAttribute('data-exp') || '').trim();
             if (chip.hasAttribute('data-num')) {
@@ -261,7 +261,7 @@
             }
         });
 
-        // 截止日期：已过期 / 7 天内高亮
+ // 截止日期：已过期 / 7 天内高亮
         var dl = card.querySelector('.deadline');
         if (dl) {
             var end = (dl.getAttribute('data-end') || '').trim();

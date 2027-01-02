@@ -11,10 +11,10 @@ class SettingsModel extends Model
 {
     protected $table = 'settings';
 
-    /**
-     * 获取所有设置
-     * @return array [name => value]
-     */
+ /**
+ * 获取所有设置
+ * @return array [name => value]
+ */
     public function getAll() {
         $rows = $this->findAll();
         $result = [];
@@ -24,17 +24,17 @@ class SettingsModel extends Model
         return $result;
     }
 
-    /**
-     * 获取单个设置
-     */
+ /**
+ * 获取单个设置
+ */
     public function get($name, $default = '') {
         $row = $this->find('name = ?', [$name]);
         return $row ? $row['value'] : $default;
     }
 
-    /**
-     * 设置值（不存在则创建，存在则更新）
-     */
+ /**
+ * 设置值（不存在则创建，存在则更新）
+ */
     public function set($name, $value) {
         $existing = $this->find('name = ?', [$name]);
         if ($existing) {
@@ -42,16 +42,16 @@ class SettingsModel extends Model
         } else {
             $this->insert(['name' => $name, 'value' => $value]);
         }
-        // 清除 site_config() 静态缓存，确保后续读取到最新值
+ // 清除 site_config 静态缓存，确保后续读取到最新值
         if (function_exists('clear_site_config')) {
             clear_site_config();
         }
     }
 
-    /**
-     * 批量设置
-     * @param array $data [name => value]
-     */
+ /**
+ * 批量设置
+ * @param array $data [name => value]
+ */
     public function setBatch($data) {
         foreach ($data as $name => $value) {
             $this->set($name, $value);
